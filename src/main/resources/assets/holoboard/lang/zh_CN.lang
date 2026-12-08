@@ -1,0 +1,121 @@
+tile.holoboard.recipe_display.name=配方展示方块
+
+holoboard.recipe_display.no_permission=只有放置者或管理员可以编辑这个展示方块
+holoboard.recipe_display.need_nei=需要安装 NEI 才能展示配方
+holoboard.recipe_display.unset=右键后在 NEI 里把配方加入书签
+holoboard.recipe_display.unresolved=找不到这条配方了
+holoboard.recipe_display.no_framebuffer=此客户端未启用帧缓冲
+holoboard.recipe_display.recipe_set=已展示新加入书签的配方
+holoboard.recipe_display.recipe_too_long=这条配方带的物品数据太多，无法展示
+
+holoboard.gui.hint=在这个界面（或从这里打开的配方页）里用 NEI 把配方加入书签，就会展示最新加入的那条配方。
+holoboard.gui.recipe=当前配方：%s
+holoboard.gui.recipe.unset=当前配方：未设置
+holoboard.gui.recipe.unknown=当前配方：加载中或找不到
+holoboard.gui.rotation=旋转：
+holoboard.gui.scale=缩放：
+holoboard.gui.offset_x=X 偏移：
+holoboard.gui.offset_y=Y 偏移：
+holoboard.gui.offset_z=Z 偏移：
+holoboard.gui.direction.locked=方向：锁定
+holoboard.gui.direction.follow=方向：跟随玩家
+holoboard.gui.double_sided.on=双面：开
+holoboard.gui.double_sided.off=双面：关
+holoboard.gui.item_tooltips.on=物品提示：开
+holoboard.gui.item_tooltips.off=物品提示：关
+
+tile.holoboard.holographic_sign.name=全息告示牌
+tile.holoboard.link_holographic_sign.name=超链接全息告示牌
+tile.holoboard.raw_json_holographic_sign.name=原始 JSON 全息告示牌
+
+holoboard.sign.tooltip.holographic_sign=悬浮文字，用 & 加代码设置颜色
+holoboard.sign.tooltip.link_holographic_sign=右键打开链接（会先询问）
+holoboard.sign.tooltip.raw_json_holographic_sign=每行一个 JSON 文本组件，支持悬浮和点击事件
+holoboard.sign.no_permission=只有放置者或管理员可以编辑这块告示牌
+holoboard.sign.bad_url=这块告示牌上不是 http 或 https 链接
+holoboard.sign.command_disabled=这块告示牌上的命令已被禁用
+
+holoboard.sign.gui.title.holographic_sign=编辑全息告示牌
+holoboard.sign.gui.title.link_holographic_sign=编辑超链接全息告示牌
+holoboard.sign.gui.title.raw_json_holographic_sign=编辑原始 JSON 全息告示牌
+holoboard.sign.gui.scale=缩放：
+holoboard.sign.gui.x_rotation=X 旋转：
+holoboard.sign.gui.y_rotation=Y 旋转：
+holoboard.sign.gui.x_offset=X 偏移：
+holoboard.sign.gui.y_offset=Y 偏移：
+holoboard.sign.gui.z_offset=Z 偏移：
+holoboard.sign.gui.align.left=对齐：左
+holoboard.sign.gui.align.center=对齐：居中
+holoboard.sign.gui.align.right=对齐：右
+holoboard.sign.gui.shadow.on=阴影：开
+holoboard.sign.gui.shadow.off=阴影：关
+holoboard.sign.gui.background.on=底板：开
+holoboard.sign.gui.background.off=底板：关
+holoboard.sign.gui.lock.on=方向：锁定
+holoboard.sign.gui.lock.off=方向：朝向玩家
+holoboard.sign.gui.bidirectional.on=双面：开
+holoboard.sign.gui.bidirectional.off=双面：关
+holoboard.sign.gui.lit.on=发光：开
+holoboard.sign.gui.lit.off=发光：关
+holoboard.sign.gui.lines=文字行（& 加代码设置颜色）：
+holoboard.sign.gui.json_lines=JSON 文本，每行一个组件：
+holoboard.sign.gui.link_text=文字：
+holoboard.sign.gui.link_url=链接（http 或 https）：
+holoboard.sign.gui.placeholders=占位符：{online} {player} {score:名字:计分项}，名字写 * 取最高分
+holoboard.sign.gui.color=颜色（十六进制）：
+
+tile.holoboard.machine_status.name=机器状态展示方块
+
+holoboard.machine_status.item.hint=潜行右键一台机器记下它，再把本方块放在附近
+holoboard.machine_status.item.target=已记录的机器：%s, %s, %s（维度 %s）
+holoboard.machine_status.item.place=放在机器的范围内即可显示它的状态
+
+holoboard.machine_status.no_permission=只有放置者或管理员可以编辑这个展示方块
+holoboard.machine_status.recorded=已记录 %s, %s, %s 处的方块，把展示方块放在它附近即可
+holoboard.machine_status.bound=状态展示方块现在显示 %s, %s, %s 处的方块
+holoboard.machine_status.rebind.start=请在 30 秒内潜行右键要显示的机器
+holoboard.machine_status.bind.not_loaded=该位置没有加载
+holoboard.machine_status.bind.empty=那里没有方块
+holoboard.machine_status.bind.self=状态展示方块不能显示另一个状态展示方块
+holoboard.machine_status.bind.not_owner=只有这台机器的主人可以把它显示在展示方块上
+holoboard.machine_status.bind.too_far=机器离展示方块太远
+holoboard.machine_status.bind.other_dimension=记录的机器在另一个维度
+
+holoboard.machine_status.unbound=拿着本方块潜行右键一台机器，或打开展示方块点「重新绑定」
+holoboard.machine_status.out_of_view=机器超出了你的显示范围
+holoboard.machine_status.not_loaded=机器所在区域没有加载
+holoboard.machine_status.too_far=机器离展示方块太远
+holoboard.machine_status.removed=%s, %s, %s 处的机器已被移除
+holoboard.machine_status.position=位置：%s, %s, %s
+holoboard.machine_status.need_waila=安装 Waila 后可显示详细状态
+holoboard.machine_status.error=无法显示这台机器的状态
+holoboard.machine_status.no_framebuffer=此客户端的帧缓冲已关闭
+
+holoboard.machine_status.gui.target=机器：%s, %s, %s %s
+holoboard.machine_status.gui.target.none=机器：未绑定
+holoboard.machine_status.gui.on=开
+holoboard.machine_status.gui.off=关
+holoboard.machine_status.gui.icon=图标：%s
+holoboard.machine_status.gui.head=名称：%s
+holoboard.machine_status.gui.body=详细信息：%s
+holoboard.machine_status.gui.tail=模组名：%s
+holoboard.machine_status.gui.advanced=高级信息：%s
+holoboard.machine_status.gui.rebind=重新绑定
+holoboard.machine_status.gui.unbind=解除绑定
+holoboard.machine_status.gui.bind=绑定
+holoboard.machine_status.gui.bad_coordinates=X、Y、Z 请填整数
+
+item.holoboard.examine_holo_glass.name=全息透视眼镜
+
+holoboard.glass.tooltip=手持或戴在头上时，隔墙显示选中的方块
+holoboard.glass.tooltip.use=右键：选择方块。潜行右键：戴上
+holoboard.glass.tooltip.none=未选择任何方块
+holoboard.glass.group.holoboard=HoloBoard 方块
+holoboard.glass.group.invisible=隐形方块
+holoboard.glass.group.command_block=命令方块
+holoboard.glass.group.spawner=刷怪笼
+holoboard.glass.screen.title=全息透视眼镜
+holoboard.glass.screen.hint=手持或戴着眼镜时，选中的方块会隔墙显示轮廓
+holoboard.glass.screen.group=%s：%s
+holoboard.glass.screen.on=开
+holoboard.glass.screen.off=关
