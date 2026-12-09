@@ -23,6 +23,7 @@ import io.netty.buffer.ByteBuf;
 public class TileRecipeDisplay extends TileEntity implements PanelMount.Mountable {
 
     private static final double RENDER_REACH_BASE = 0.5, RENDER_REACH_PER_SCALE = 0.02, MIN_RENDER_REACH = 3;
+    private static final double MOUNTED_VIEW_SCALE = 0.6;
     public static final int MAX_RECIPE_LENGTH = 32768;
     public static final int MAX_RECIPE_BYTES = 65535;
 
@@ -99,6 +100,20 @@ public class TileRecipeDisplay extends TileEntity implements PanelMount.Mountabl
     @Override
     public void onDataPacket(NetworkManager manager, S35PacketUpdateTileEntity packet) {
         readDisplay(packet.func_148857_g());
+    }
+
+    // Every drawn display holds a full-size canvas, however small it looks from far away.
+    @Override
+    @SideOnly(Side.CLIENT)
+    public double getMaxRenderDistanceSquared() {
+        final double viewScale = settings.isMounted() ? MOUNTED_VIEW_SCALE
+            : (double) settings.scale / PanelPlacement.DEFAULT_SCALE;
+        final double centerDistance = Math.max(
+            Math.abs(settings.centerX() - 0.5),
+            Math.max(Math.abs(settings.centerY() - 0.5), Math.abs(settings.centerZ() - 0.5)));
+        final double reach = Math.max(RecipeDisplays.MIN_VIEW_DISTANCE, RecipeDisplays.viewDistance * viewScale)
+            + centerDistance;
+        return reach * reach;
     }
 
     @Override

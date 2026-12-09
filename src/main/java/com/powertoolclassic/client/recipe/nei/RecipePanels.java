@@ -45,6 +45,7 @@ public class RecipePanels {
     private static final int PIXELS_PER_UNIT = 4;
     private static final double HOVER_RANGE_BLOCKS = 8;
     private static final double SMOOTH_ANIMATION_BLOCKS = 12;
+    private static final int MAX_SMOOTH_PANELS = 3;
     private static final int MOUSE_KEY_OFFSET = 100;
     private static final String NEI_ITEM_ID = "item";
     private static final String UNRESOLVED_KEY = "powertoolclassic.recipe_display.unresolved";
@@ -57,6 +58,9 @@ public class RecipePanels {
     // A weak map would drop panels of unloaded tiles without deleting their framebuffers.
     private static final Map<TileRecipeDisplay, Panel> PANELS = new Reference2ObjectOpenHashMap<>();
     private static final List<Panel> REDRAW_QUEUE = new ObjectArrayList<>();
+    private static final List<Panel> VISIBLE = new ObjectArrayList<>();
+    private static final Comparator<Panel> NEAREST_FIRST = Comparator
+        .comparingDouble(panel -> panel.viewerDistanceSquared);
     private static final RecipePanels INSTANCE = new RecipePanels();
 
     private static long frame;
@@ -238,6 +242,7 @@ public class RecipePanels {
         evictOverflow();
         int resolves = 0;
         REDRAW_QUEUE.clear();
+        VISIBLE.clear();
         final Iterator<Map.Entry<TileRecipeDisplay, Panel>> iterator = PANELS.entrySet()
             .iterator();
         while (iterator.hasNext()) {
@@ -261,9 +266,18 @@ public class RecipePanels {
                 continue;
             }
             if (frame - panel.lastSeenFrame > 1) continue;
+            panel.viewerDistanceSquared = mc.renderViewEntity
+                .getDistanceSq(panel.anchorX, panel.anchorY, panel.anchorZ);
+            VISIBLE.add(panel);
+        }
+        if (VISIBLE.size() > MAX_SMOOTH_PANELS) VISIBLE.sort(NEAREST_FIRST);
+        for (int i = 0; i < VISIBLE.size(); i++) {
+            final Panel panel = VISIBLE.get(i);
             try {
                 updateHover(mc, panel, event.renderTickTime);
-                if (panel.surface.stepAnimation(isSmooth(mc, panel))) panel.needsRedraw = true;
+                final boolean smooth = panel.hoverX != RecipeSurface.NO_MOUSE || i < MAX_SMOOTH_PANELS
+                    && panel.viewerDistanceSquared <= SMOOTH_ANIMATION_BLOCKS * SMOOTH_ANIMATION_BLOCKS;
+                if (panel.surface.stepAnimation(smooth)) panel.needsRedraw = true;
                 if (panel.shownHoverX != panel.hoverX || panel.shownHoverY != panel.hoverY) panel.needsRedraw = true;
                 if (panel.needsRedraw || !panel.surface.isReady()) REDRAW_QUEUE.add(panel);
                 else if (panel.surface.isTooltipAnimated()) panel.paintTooltip();
@@ -271,6 +285,7 @@ public class RecipePanels {
                 panel.fail(e);
             }
         }
+        VISIBLE.clear();
         // Panels past the budget keep their request, and the longest waiting ones go first on the next frame.
         if (REDRAW_QUEUE.size() > MAX_RENDERS_PER_FRAME) {
             REDRAW_QUEUE.sort(Comparator.comparingLong(panel -> panel.lastRedrawFrame));
@@ -294,14 +309,6 @@ public class RecipePanels {
             PANELS.remove(idle.get(i))
                 .release();
         }
-    }
-
-    private static boolean isSmooth(Minecraft mc, Panel panel) {
-        if (panel.hoverX != RecipeSurface.NO_MOUSE) return true;
-        final EntityLivingBase viewer = mc.renderViewEntity;
-        final double dx = viewer.posX - panel.anchorX, dy = viewer.posY - panel.anchorY,
-            dz = viewer.posZ - panel.anchorZ;
-        return dx * dx + dy * dy + dz * dz <= SMOOTH_ANIMATION_BLOCKS * SMOOTH_ANIMATION_BLOCKS;
     }
 
     private static void updateHover(Minecraft mc, Panel panel, float partialTicks) {
@@ -371,7 +378,7 @@ public class RecipePanels {
         private boolean needsRedraw;
         private long lastRenderedFrame, lastSeenFrame, lastRedrawFrame;
         private long lastRenderedMillis = Minecraft.getSystemTime();
-        private double anchorX, anchorY, anchorZ;
+        private double anchorX, anchorY, anchorZ, viewerDistanceSquared;
         private float unit, frameCenterOffset;
         private Pose pose = Pose.ofYaw(0);
         private boolean showsBothSides, itemTooltips, clickLookup;

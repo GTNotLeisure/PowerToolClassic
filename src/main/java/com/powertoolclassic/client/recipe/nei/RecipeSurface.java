@@ -52,6 +52,7 @@ public class RecipeSurface {
     private final RecipeHandlerRef ref;
     private final IRecipeTheme theme;
     private final DisplayRecipeWidget widget;
+    private final boolean rotating;
     private final OffscreenCanvas canvas = new OffscreenCanvas();
     private final OffscreenCanvas tooltipCanvas = new OffscreenCanvas();
     private List<Object> tooltipLines = Collections.emptyList();
@@ -65,6 +66,16 @@ public class RecipeSurface {
         this.widget = new DisplayRecipeWidget(ref);
         this.widget.showAsWidget(true);
         this.widget.setLocation(0, 0);
+        this.rotating = hasPermutations(ref.handler.getIngredientStacks(ref.recipeIndex))
+            || hasPermutations(ref.handler.getAuxiliaryStacks(ref.recipeIndex))
+            || hasPermutations(ref.handler.getResultStacks(ref.recipeIndex));
+    }
+
+    private static boolean hasPermutations(List<PositionedStack> stacks) {
+        for (PositionedStack stack : stacks) {
+            if (stack != null && stack.items.length > 1) return true;
+        }
+        return false;
     }
 
     public ItemStack getStackAt(int mouseX, int mouseY) {
@@ -112,13 +123,14 @@ public class RecipeSurface {
             .trim();
     }
 
-    // Without smooth animation the page is redrawn only when an ingredient rotates.
+    // Without smooth animation the page is redrawn only when an ingredient rotates, so a page without
+    // alternatives stays as first drawn.
     public boolean stepAnimation(boolean smooth) {
         final long now = System.currentTimeMillis();
         if (now - lastAnimationStep < ANIMATION_STEP_MS) return false;
         lastAnimationStep = now;
         ref.handler.onUpdate();
-        if (!smooth && !widget.isRotationDue()) {
+        if (!smooth && !(rotating && widget.isRotationDue())) {
             widget.skipStep();
             return false;
         }
