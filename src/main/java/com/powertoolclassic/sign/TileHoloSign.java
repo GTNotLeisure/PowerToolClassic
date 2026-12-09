@@ -1,0 +1,359 @@
+/*
+ * Parts of this Java source file are from GlowCase project, maintained by ModFest team,
+ * licensed under CC0-1.0 per its repository.
+ * You may find the original code at https://github.com/ModFest/glowcase
+ * Adapted from PowerTool's BaseHolographicSignBlockEntity (TeaCon, GPL-3.0),
+ * modified for Minecraft 1.7.10 starting 2026-12-08.
+ */
+package com.powertoolclassic.sign;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
+import net.minecraft.scoreboard.Score;
+import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.MathHelper;
+import net.minecraftforge.common.util.Constants;
+
+import com.powertoolclassic.panel.PanelMount;
+import com.powertoolclassic.panel.PanelPlacement;
+import com.powertoolclassic.panel.PlacementLimits;
+import com.powertoolclassic.permission.EditPermission;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+
+public abstract class TileHoloSign extends TileEntity implements PanelMount.Mountable {
+
+    public enum Align {
+
+        LEFT,
+        CENTER,
+        RIGHT;
+
+        public static Align byIndex(int index) {
+            final Align[] values = values();
+            return index >= 0 && index < values.length ? values[index] : CENTER;
+        }
+
+        public Align next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+    }
+
+    public static final int DEFAULT_COLOR = 0xFFFFFFFF;
+    public static final String PLAYER_PLACEHOLDER = "{player}";
+
+    private static final String ONLINE_PLACEHOLDER = "{online}";
+    private static final Pattern SCORE_PLACEHOLDER = Pattern.compile("\\{score:([^:{}]+):([^{}]+)}");
+    private static final String MISSING_SCORE = "-", MISSING_OBJECTIVE = "?", ANY_HOLDER = "*";
+    private static final int DATA_VERSION = 1;
+    private static final double RENDER_RADIUS = 8;
+    private static final double MIN_VIEW_BLOCKS = 16, MAX_VIEW_BLOCKS = 64, VIEW_BLOCKS_PER_SCALE = 48;
+
+    public static final String TAG_VERSION = "v", TAG_COLOR = "color", TAG_SCALE = "scale", TAG_ALIGN = "align",
+        TAG_LOCK = "lock", TAG_Y_ROTATE = "rotate", TAG_X_ROTATE = "xRotate", TAG_BIDIRECTIONAL = "bidirectional",
+        TAG_BACKGROUND = "renderBackground", TAG_SHADOW = "dropShadow", TAG_X_OFFSET = "xOffset",
+        TAG_Y_OFFSET = "yOffset", TAG_Z_OFFSET = "zOffset", TAG_LIT = "lit", TAG_EDITED_BY_OP = "editedByOp",
+        TAG_OWNER_MOST = "ownerMost", TAG_OWNER_LEAST = "ownerLeast", TAG_TEAM_MOST = "teamMost",
+        TAG_TEAM_LEAST = "teamLeast", TAG_SHOWN = "shown", TAG_CONTENT = "content", TAG_MOUNT_SIDE = "mountSide",
+        TAG_FACING = "facing";
+
+    public int color = DEFAULT_COLOR;
+    public float scale = 1F;
+    public Align align = Align.CENTER;
+    public boolean renderBackground = true;
+    public boolean dropShadow;
+    public boolean lock;
+    public int yRotate, xRotate;
+    public float xOffset, yOffset, zOffset;
+    public boolean bidirectional;
+    public boolean lit = true;
+    public int mountSide = PanelMount.FLOATING;
+    public int facing;
+    public UUID owner;
+    public UUID ownerTeam;
+    public boolean editedByOp;
+
+    public List<String> shownLines = new ObjectArrayList<>();
+    public int revision;
+    public Object renderCache;
+    public boolean clientEditing;
+
+    private boolean hasPlaceholders;
+    private boolean needsRefresh = true;
+
+    public abstract SignType getType();
+
+    public abstract List<String> getRawLines();
+
+    /** Writes the player-editable content (lines, url) into the tag. */
+    protected abstract void writeContent(NBTTagCompound tag);
+
+    /**
+     * Reads the player-editable content. When {@code validate} is true the content comes from a player and must be
+     * trimmed to the configured limits.
+     */
+    protected abstract void readContent(NBTTagCompound tag, boolean validate);
+
+    protected boolean isJsonContent() {
+        return false;
+    }
+
+    public NBTTagCompound writeEditTag() {
+        final NBTTagCompound tag = new NBTTagCompound();
+        writeEditTag(tag);
+        return tag;
+    }
+
+    private void writeEditTag(NBTTagCompound tag) {
+        tag.setInteger(TAG_VERSION, DATA_VERSION);
+        tag.setInteger(TAG_COLOR, color);
+        tag.setFloat(TAG_SCALE, scale);
+        tag.setInteger(TAG_ALIGN, align.ordinal());
+        tag.setBoolean(TAG_LOCK, lock);
+        tag.setInteger(TAG_Y_ROTATE, yRotate);
+        tag.setInteger(TAG_X_ROTATE, xRotate);
+        tag.setBoolean(TAG_BIDIRECTIONAL, bidirectional);
+        tag.setBoolean(TAG_BACKGROUND, renderBackground);
+        tag.setBoolean(TAG_SHADOW, dropShadow);
+        tag.setFloat(TAG_X_OFFSET, xOffset);
+        tag.setFloat(TAG_Y_OFFSET, yOffset);
+        tag.setFloat(TAG_Z_OFFSET, zOffset);
+        tag.setBoolean(TAG_LIT, lit);
+        tag.setByte(TAG_MOUNT_SIDE, (byte) mountSide);
+        tag.setInteger(TAG_FACING, facing);
+        writeContent(tag);
+    }
+
+    public void readEditTag(NBTTagCompound tag, boolean validate) {
+        if (tag.hasKey(TAG_COLOR)) color = tag.getInteger(TAG_COLOR);
+        if (tag.hasKey(TAG_SCALE)) scale = clampFloat(tag.getFloat(TAG_SCALE), 0F, maxScale(), 1F);
+        if (tag.hasKey(TAG_ALIGN)) align = Align.byIndex(tag.getInteger(TAG_ALIGN));
+        if (tag.hasKey(TAG_LOCK)) lock = tag.getBoolean(TAG_LOCK);
+        if (tag.hasKey(TAG_Y_ROTATE)) yRotate = MathHelper
+            .clamp_int(tag.getInteger(TAG_Y_ROTATE), -PanelPlacement.MAX_ROTATION, PanelPlacement.MAX_ROTATION);
+        if (tag.hasKey(TAG_X_ROTATE)) xRotate = MathHelper
+            .clamp_int(tag.getInteger(TAG_X_ROTATE), -PanelPlacement.MAX_ROTATION, PanelPlacement.MAX_ROTATION);
+        if (tag.hasKey(TAG_BIDIRECTIONAL)) bidirectional = tag.getBoolean(TAG_BIDIRECTIONAL);
+        if (tag.hasKey(TAG_BACKGROUND)) renderBackground = tag.getBoolean(TAG_BACKGROUND);
+        if (tag.hasKey(TAG_SHADOW)) dropShadow = tag.getBoolean(TAG_SHADOW);
+        if (tag.hasKey(TAG_X_OFFSET)) xOffset = clampFloat(tag.getFloat(TAG_X_OFFSET), -maxOffset(), maxOffset(), 0F);
+        if (tag.hasKey(TAG_Y_OFFSET)) yOffset = clampFloat(tag.getFloat(TAG_Y_OFFSET), -maxOffset(), maxOffset(), 0F);
+        if (tag.hasKey(TAG_Z_OFFSET)) zOffset = clampFloat(tag.getFloat(TAG_Z_OFFSET), -maxOffset(), maxOffset(), 0F);
+        if (tag.hasKey(TAG_LIT)) lit = tag.getBoolean(TAG_LIT);
+        if (tag.hasKey(TAG_MOUNT_SIDE)) mountSide = PanelMount.sanitizeSide(tag.getByte(TAG_MOUNT_SIDE));
+        if (tag.hasKey(TAG_FACING)) facing = Math.floorMod(PanelMount.snapRotation(tag.getInteger(TAG_FACING)), 360);
+        if (isMounted()) yRotate = PanelMount.snapRotation(yRotate);
+        readContent(tag, validate);
+        hasPlaceholders = containsServerPlaceholder(getRawLines());
+    }
+
+    private static float clampFloat(float value, float min, float max, float fallback) {
+        if (Float.isNaN(value) || Float.isInfinite(value)) return fallback;
+        return Math.max(min, Math.min(max, value));
+    }
+
+    @Override
+    public void writeToNBT(NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        writeEditTag(tag);
+        tag.setBoolean(TAG_EDITED_BY_OP, editedByOp);
+        EditPermission.writeUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST, owner);
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound tag) {
+        super.readFromNBT(tag);
+        readEditTag(tag, false);
+        editedByOp = tag.getBoolean(TAG_EDITED_BY_OP);
+        owner = EditPermission.readUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST);
+        shownLines = new ObjectArrayList<>(getRawLines());
+        needsRefresh = true;
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        final NBTTagCompound tag = writeEditTag();
+        EditPermission.writeUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST, owner);
+        EditPermission.writeUuid(tag, TAG_TEAM_MOST, TAG_TEAM_LEAST, EditPermission.teamOf(owner));
+        tag.setTag(TAG_SHOWN, writeLines(shownLines));
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager manager, S35PacketUpdateTileEntity packet) {
+        if (clientEditing) return;
+        final NBTTagCompound tag = packet.func_148857_g();
+        readEditTag(tag, false);
+        owner = EditPermission.readUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST);
+        ownerTeam = EditPermission.readUuid(tag, TAG_TEAM_MOST, TAG_TEAM_LEAST);
+        shownLines = readLines(tag, TAG_SHOWN, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        revision++;
+    }
+
+    public void showRawLinesForPreview() {
+        shownLines = new ObjectArrayList<>(getRawLines());
+        revision++;
+    }
+
+    @Override
+    public boolean canUpdate() {
+        return true;
+    }
+
+    @Override
+    public void updateEntity() {
+        if (worldObj == null || worldObj.isRemote) return;
+        if (needsRefresh) {
+            needsRefresh = false;
+            refreshShownLines();
+            return;
+        }
+        if (!hasPlaceholders) return;
+        final long time = worldObj.getTotalWorldTime() + Math.abs(xCoord * 31 + zCoord * 17 + yCoord);
+        if (time % HoloSigns.placeholderInterval == 0) refreshShownLines();
+    }
+
+    public void refreshShownLines() {
+        final List<String> raw = getRawLines();
+        final List<String> resolved = new ObjectArrayList<>(raw.size());
+        for (String line : raw) resolved.add(hasPlaceholders ? resolvePlaceholders(line) : line);
+        if (resolved.equals(shownLines)) return;
+        shownLines = resolved;
+        revision++;
+        if (worldObj != null && !worldObj.isRemote) worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+    }
+
+    private static boolean containsServerPlaceholder(List<String> lines) {
+        for (String line : lines) {
+            if (line.contains(ONLINE_PLACEHOLDER) || SCORE_PLACEHOLDER.matcher(line)
+                .find()) return true;
+        }
+        return false;
+    }
+
+    private String resolvePlaceholders(String line) {
+        if (line.indexOf('{') < 0) return line;
+        final MinecraftServer server = MinecraftServer.getServer();
+        String result = line;
+        if (server != null && result.contains(ONLINE_PLACEHOLDER)) {
+            result = result.replace(ONLINE_PLACEHOLDER, String.valueOf(server.getCurrentPlayerCount()));
+        }
+        final Matcher matcher = SCORE_PLACEHOLDER.matcher(result);
+        final StringBuffer buffer = new StringBuffer();
+        while (matcher.find()) {
+            final String value = escapeValue(getScoreText(matcher.group(1), matcher.group(2)));
+            matcher.appendReplacement(buffer, Matcher.quoteReplacement(value));
+        }
+        matcher.appendTail(buffer);
+        return buffer.toString();
+    }
+
+    private String getScoreText(String holder, String objectiveName) {
+        final Scoreboard scoreboard = worldObj.getScoreboard();
+        final ScoreObjective objective = scoreboard.getObjective(objectiveName);
+        if (objective == null) return MISSING_OBJECTIVE;
+        if (ANY_HOLDER.equals(holder)) {
+            final Collection<Score> scores = scoreboard.func_96534_i(objective);
+            Integer best = null;
+            for (Score score : scores) {
+                if (best == null || score.getScorePoints() > best) best = score.getScorePoints();
+            }
+            return best == null ? MISSING_SCORE : String.valueOf(best);
+        }
+        final Score score = scoreboard.func_96510_d(holder)
+            .get(objective);
+        return score == null ? MISSING_SCORE : String.valueOf(score.getScorePoints());
+    }
+
+    public String escapeValue(String value) {
+        if (!isJsonContent()) return value;
+        return value.replace("\\", "\\\\")
+            .replace("\"", "\\\"");
+    }
+
+    public String withPlayerName(String line, String playerName) {
+        return line.contains(PLAYER_PLACEHOLDER) ? line.replace(PLAYER_PLACEHOLDER, escapeValue(playerName)) : line;
+    }
+
+    public static NBTTagList writeLines(List<String> lines) {
+        final NBTTagList list = new NBTTagList();
+        for (String line : lines) list.appendTag(new NBTTagString(line));
+        return list;
+    }
+
+    public static List<String> readLines(NBTTagCompound tag, String key, int maxLines, int maxLength) {
+        final NBTTagList list = tag.getTagList(key, Constants.NBT.TAG_STRING);
+        final int count = Math.min(list.tagCount(), maxLines);
+        final List<String> lines = new ObjectArrayList<>(count);
+        for (int i = 0; i < count; i++) lines.add(truncate(list.getStringTagAt(i), maxLength));
+        while (!lines.isEmpty() && lines.get(lines.size() - 1)
+            .isEmpty()) lines.remove(lines.size() - 1);
+        return lines;
+    }
+
+    @Override
+    public int getMountSide() {
+        return mountSide;
+    }
+
+    public boolean isMounted() {
+        return PanelMount.isMounted(mountSide);
+    }
+
+    public static float maxScale() {
+        return (float) PlacementLimits.SIGN.maxScale;
+    }
+
+    public static float maxOffset() {
+        return (float) PlacementLimits.SIGN.maxOffset;
+    }
+
+    protected static String truncate(String text, int maxLength) {
+        return text.length() > maxLength ? text.substring(0, maxLength) : text;
+    }
+
+    private double furthestOffset() {
+        return Math.max(Math.abs(xOffset), Math.max(Math.abs(yOffset), Math.abs(zOffset)));
+    }
+
+    // Small text is unreadable long before the default 64 blocks, so it stops drawing sooner.
+    @Override
+    @SideOnly(Side.CLIENT)
+    public double getMaxRenderDistanceSquared() {
+        final double reach = Math.min(MAX_VIEW_BLOCKS, Math.max(MIN_VIEW_BLOCKS, VIEW_BLOCKS_PER_SCALE * scale))
+            + furthestOffset();
+        return reach * reach;
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        if (isMounted())
+            return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
+        final double furthestOffset = furthestOffset();
+        final double radius = RENDER_RADIUS * Math.max(1F, scale) + furthestOffset;
+        return AxisAlignedBB.getBoundingBox(
+            xCoord - radius,
+            yCoord - radius,
+            zCoord - radius,
+            xCoord + 1 + radius,
+            yCoord + 1 + radius,
+            zCoord + 1 + radius);
+    }
+}

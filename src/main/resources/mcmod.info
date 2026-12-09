@@ -3,7 +3,7 @@
 	"modList": [{
 		"modid": "${modId}",
 		"name": "${modName}",
-		"description": "Holographic signs and in-world recipe displays for GT New Horizons.",
+		"description": "Unofficial 1.7.10 port of TeaCon's PowerTool for GT New Horizons: holographic signs, in-world recipe displays and machine status displays.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
 		"url": "",

@@ -1,13 +1,14 @@
 /*
  * Versions follow the GTNH 2.9.2 release manifest:
  * NotEnoughItems 2.8.176-GTNH, ModularUI2 2.3.97-1.7.10, GT5-Unofficial 5.09.54.277, GTNHLib 0.11.58,
- * Waila 1.19.36, Angelica 2.2.46.
+ * Waila 1.19.36, Angelica 2.2.46, GuideNH 1.3.60.
  */
 dependencies {
     api("com.github.GTNewHorizons:ModularUI2:2.3.97-1.7.10:dev")
 
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
+    compileOnly("com.github.GTNewHorizons:GTNHLib:0.11.58:dev")
     compileOnly("com.github.GTNewHorizons:NotEnoughItems:2.8.176-GTNH:dev")
     compileOnly("com.github.GTNewHorizons:waila:1.19.36:dev")
     compileOnly("com.github.GTNewHorizons:GT5-Unofficial:5.09.54.277:dev") { transitive = false }
@@ -16,5 +17,6 @@ dependencies {
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.8.176-GTNH:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:GT5-Unofficial:5.09.54.277:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:waila:1.19.36:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GuideNH:1.3.60:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.46:dev")
 }

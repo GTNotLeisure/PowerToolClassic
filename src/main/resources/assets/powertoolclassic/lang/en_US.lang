@@ -1,0 +1,132 @@
+tile.powertoolclassic.recipe_display.name=Recipe Display
+
+powertoolclassic.recipe_display.no_permission=Only the placer or an operator can edit this
+powertoolclassic.recipe_display.need_nei=NEI is required to show recipes
+powertoolclassic.recipe_display.unset=Right-click and bookmark a recipe in NEI
+powertoolclassic.recipe_display.unresolved=Recipe not found
+powertoolclassic.recipe_display.no_framebuffer=Framebuffers are disabled
+powertoolclassic.recipe_display.recipe_set=Now showing the latest bookmarked recipe
+powertoolclassic.recipe_display.recipe_too_long=This recipe has too much data to display
+
+powertoolclassic.gui.hint=Bookmark a recipe in NEI while this screen is open (or from a recipe page opened here) to display the newest bookmark.
+powertoolclassic.gui.recipe=Recipe: %s
+powertoolclassic.gui.recipe.unset=Recipe: Not set
+powertoolclassic.gui.recipe.unknown=Recipe: Loading or not found
+powertoolclassic.gui.rotation=Rotation:
+powertoolclassic.gui.scale=Scale:
+powertoolclassic.gui.offset_x=Offset X:
+powertoolclassic.gui.offset_y=Offset Y:
+powertoolclassic.gui.offset_z=Offset Z:
+powertoolclassic.gui.direction.locked=Direction: Locked
+powertoolclassic.gui.direction.follow=Direction: Follow
+powertoolclassic.gui.double_sided.on=Double-sided: On
+powertoolclassic.gui.double_sided.off=Double-sided: Off
+powertoolclassic.gui.item_tooltips.on=Item tooltips: On
+powertoolclassic.gui.item_tooltips.off=Item tooltips: Off
+powertoolclassic.gui.click_lookup.on=Click lookup: On
+powertoolclassic.gui.click_lookup.off=Click lookup: Off
+powertoolclassic.gui.theme=Theme: %s
+powertoolclassic.recipe_theme.nei_preview=NEI Preview
+powertoolclassic.gui.mount.floating=Mount: Floating
+powertoolclassic.gui.mount.mounted=Mount: Face
+powertoolclassic.gui.mount.side=Side: %s
+powertoolclassic.gui.mount.side.0=Down
+powertoolclassic.gui.mount.side.1=Up
+powertoolclassic.gui.mount.side.2=North
+powertoolclassic.gui.mount.side.3=South
+powertoolclassic.gui.mount.side.4=West
+powertoolclassic.gui.mount.side.5=East
+powertoolclassic.item.mount.hint=Sneak + right-click a block to mount on that face
+
+tile.powertoolclassic.holographic_sign.name=Holographic Sign
+tile.powertoolclassic.link_holographic_sign.name=Hyperlink Holographic Sign
+tile.powertoolclassic.raw_json_holographic_sign.name=JSON Holographic Sign
+
+powertoolclassic.sign.tooltip.holographic_sign=Floating text, supports & color codes
+powertoolclassic.sign.tooltip.link_holographic_sign=Right-click to open link (asks first)
+powertoolclassic.sign.tooltip.raw_json_holographic_sign=One JSON text component per line, supports hover and click events
+powertoolclassic.sign.no_permission=Only the placer or an operator can edit this
+powertoolclassic.sign.bad_url=Link must start with http:// or https://
+powertoolclassic.sign.command_disabled=Commands are disabled on this sign
+
+powertoolclassic.sign.gui.title.holographic_sign=Edit Holographic Sign
+powertoolclassic.sign.gui.title.link_holographic_sign=Edit Hyperlink Holographic Sign
+powertoolclassic.sign.gui.title.raw_json_holographic_sign=Edit JSON Holographic Sign
+powertoolclassic.sign.gui.scale=Scale:
+powertoolclassic.sign.gui.x_rotation=X Rot:
+powertoolclassic.sign.gui.y_rotation=Y Rot:
+powertoolclassic.sign.gui.x_offset=X Offset:
+powertoolclassic.sign.gui.y_offset=Y Offset:
+powertoolclassic.sign.gui.z_offset=Z Offset:
+powertoolclassic.sign.gui.align.left=Align: Left
+powertoolclassic.sign.gui.align.center=Align: Center
+powertoolclassic.sign.gui.align.right=Align: Right
+powertoolclassic.sign.gui.shadow.on=Shadow: On
+powertoolclassic.sign.gui.shadow.off=Shadow: Off
+powertoolclassic.sign.gui.background.on=Background: On
+powertoolclassic.sign.gui.background.off=Background: Off
+powertoolclassic.sign.gui.lock.on=Direction: Locked
+powertoolclassic.sign.gui.lock.off=Direction: Follow
+powertoolclassic.sign.gui.bidirectional.on=Double-sided: On
+powertoolclassic.sign.gui.bidirectional.off=Double-sided: Off
+powertoolclassic.sign.gui.lit.on=Glow: On
+powertoolclassic.sign.gui.lit.off=Glow: Off
+powertoolclassic.sign.gui.lines=Text (& color codes):
+powertoolclassic.sign.gui.json_lines=JSON text (one component per line):
+powertoolclassic.sign.gui.link_text=Text:
+powertoolclassic.sign.gui.link_url=URL (http/https):
+powertoolclassic.sign.gui.placeholders=Placeholders: {online} {player} {score:name:objective} (* = top score)
+powertoolclassic.sign.gui.color=Color (hex):
+
+tile.powertoolclassic.machine_status.name=Machine Status Display
+
+powertoolclassic.machine_status.item.hint=Sneak + right-click a machine to mount and bind it. Use Rebind in the GUI to switch machines.
+
+powertoolclassic.machine_status.no_permission=Only the placer or an operator can edit this
+powertoolclassic.machine_status.bound=Bound to (%s, %s, %s)
+powertoolclassic.machine_status.rebind.start=Sneak + right-click a machine within 30s to bind
+powertoolclassic.machine_status.bind.not_loaded=That position is not loaded
+powertoolclassic.machine_status.bind.empty=No block there
+powertoolclassic.machine_status.bind.self=Cannot bind to another status display
+powertoolclassic.machine_status.bind.not_owner=Only this machine's owner can bind it
+powertoolclassic.machine_status.bind.too_far=Machine is too far away
+
+powertoolclassic.machine_status.unbound=Sneak + right-click a machine, or open and click Rebind
+powertoolclassic.machine_status.out_of_view=Machine is out of view distance
+powertoolclassic.machine_status.not_loaded=Machine chunk is not loaded
+powertoolclassic.machine_status.too_far=Machine is too far away
+powertoolclassic.machine_status.removed=Machine at (%s, %s, %s) was removed
+powertoolclassic.machine_status.position=Position: %s, %s, %s
+powertoolclassic.machine_status.need_waila=Install Waila for detailed status
+powertoolclassic.machine_status.error=Failed to read machine status
+powertoolclassic.machine_status.no_framebuffer=Framebuffers are disabled
+
+powertoolclassic.machine_status.gui.target=Target: (%s, %s, %s) %s
+powertoolclassic.machine_status.gui.target.none=Target: Not bound
+powertoolclassic.machine_status.gui.on=On
+powertoolclassic.machine_status.gui.off=Off
+powertoolclassic.machine_status.gui.icon=Icon: %s
+powertoolclassic.machine_status.gui.head=Name: %s
+powertoolclassic.machine_status.gui.body=Details: %s
+powertoolclassic.machine_status.gui.tail=Mod: %s
+powertoolclassic.machine_status.gui.advanced=Advanced: %s
+powertoolclassic.machine_status.gui.base=Base: %s
+powertoolclassic.machine_status.gui.rebind=Rebind
+powertoolclassic.machine_status.gui.unbind=Unbind
+powertoolclassic.machine_status.gui.bind=Bind
+powertoolclassic.machine_status.gui.bad_coordinates=Enter whole numbers for X, Y, and Z
+
+item.powertoolclassic.examine_holo_glass.name=Examine Holo Glass
+
+powertoolclassic.glass.tooltip=Highlights selected blocks through walls while held or worn
+powertoolclassic.glass.tooltip.use=Right-click: select blocks. Sneak + right-click: wear
+powertoolclassic.glass.tooltip.none=Nothing selected
+powertoolclassic.glass.group.powertoolclassic=PowerTool Classic blocks
+powertoolclassic.glass.group.invisible=Invisible blocks
+powertoolclassic.glass.group.command_block=Command blocks
+powertoolclassic.glass.group.spawner=Mob spawners
+powertoolclassic.glass.screen.title=Examine Holo Glass
+powertoolclassic.glass.screen.hint=Selected blocks are outlined through walls while held or worn
+powertoolclassic.glass.screen.group=%s: %s
+powertoolclassic.glass.screen.on=On
+powertoolclassic.glass.screen.off=Off

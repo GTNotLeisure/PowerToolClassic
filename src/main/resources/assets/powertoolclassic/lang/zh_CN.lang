@@ -1,0 +1,132 @@
+tile.powertoolclassic.recipe_display.name=配方展示板
+
+powertoolclassic.recipe_display.no_permission=只有放置者或管理员能编辑
+powertoolclassic.recipe_display.need_nei=需要安装 NEI 才能显示配方
+powertoolclassic.recipe_display.unset=右键打开，在 NEI 里给配方加书签
+powertoolclassic.recipe_display.unresolved=找不到这条配方
+powertoolclassic.recipe_display.no_framebuffer=客户端未开启帧缓冲
+powertoolclassic.recipe_display.recipe_set=已显示最新加入书签的配方
+powertoolclassic.recipe_display.recipe_too_long=配方数据过大，无法显示
+
+powertoolclassic.gui.hint=在此界面（或从中打开的配方页）用 NEI 给配方加书签，即可显示最新一条。
+powertoolclassic.gui.recipe=配方：%s
+powertoolclassic.gui.recipe.unset=配方：未设置
+powertoolclassic.gui.recipe.unknown=配方：加载中或不存在
+powertoolclassic.gui.rotation=旋转：
+powertoolclassic.gui.scale=缩放：
+powertoolclassic.gui.offset_x=X 偏移：
+powertoolclassic.gui.offset_y=Y 偏移：
+powertoolclassic.gui.offset_z=Z 偏移：
+powertoolclassic.gui.direction.locked=方向：锁定
+powertoolclassic.gui.direction.follow=方向：跟随玩家
+powertoolclassic.gui.double_sided.on=双面：开
+powertoolclassic.gui.double_sided.off=双面：关
+powertoolclassic.gui.item_tooltips.on=物品提示：开
+powertoolclassic.gui.item_tooltips.off=物品提示：关
+powertoolclassic.gui.click_lookup.on=右键查配方：开
+powertoolclassic.gui.click_lookup.off=右键查配方：关
+powertoolclassic.gui.theme=主题：%s
+powertoolclassic.recipe_theme.nei_preview=NEI 预览
+powertoolclassic.gui.mount.floating=模式：悬浮
+powertoolclassic.gui.mount.mounted=模式：贴面
+powertoolclassic.gui.mount.side=贴面：%s
+powertoolclassic.gui.mount.side.0=下
+powertoolclassic.gui.mount.side.1=上
+powertoolclassic.gui.mount.side.2=北
+powertoolclassic.gui.mount.side.3=南
+powertoolclassic.gui.mount.side.4=西
+powertoolclassic.gui.mount.side.5=东
+powertoolclassic.item.mount.hint=潜行右键可贴在方块表面
+
+tile.powertoolclassic.holographic_sign.name=全息告示牌
+tile.powertoolclassic.link_holographic_sign.name=超链接全息告示牌
+tile.powertoolclassic.raw_json_holographic_sign.name=JSON 全息告示牌
+
+powertoolclassic.sign.tooltip.holographic_sign=悬浮文字，支持 & 颜色代码
+powertoolclassic.sign.tooltip.link_holographic_sign=右键打开链接（会先确认）
+powertoolclassic.sign.tooltip.raw_json_holographic_sign=每行一段 JSON 文本，支持悬停和点击事件
+powertoolclassic.sign.no_permission=只有放置者或管理员能编辑
+powertoolclassic.sign.bad_url=链接必须以 http 或 https 开头
+powertoolclassic.sign.command_disabled=此告示牌已禁用命令
+
+powertoolclassic.sign.gui.title.holographic_sign=编辑全息告示牌
+powertoolclassic.sign.gui.title.link_holographic_sign=编辑超链接全息告示牌
+powertoolclassic.sign.gui.title.raw_json_holographic_sign=编辑 JSON 全息告示牌
+powertoolclassic.sign.gui.scale=缩放：
+powertoolclassic.sign.gui.x_rotation=X 旋转：
+powertoolclassic.sign.gui.y_rotation=Y 旋转：
+powertoolclassic.sign.gui.x_offset=X 偏移：
+powertoolclassic.sign.gui.y_offset=Y 偏移：
+powertoolclassic.sign.gui.z_offset=Z 偏移：
+powertoolclassic.sign.gui.align.left=对齐：左
+powertoolclassic.sign.gui.align.center=对齐：居中
+powertoolclassic.sign.gui.align.right=对齐：右
+powertoolclassic.sign.gui.shadow.on=阴影：开
+powertoolclassic.sign.gui.shadow.off=阴影：关
+powertoolclassic.sign.gui.background.on=底板：开
+powertoolclassic.sign.gui.background.off=底板：关
+powertoolclassic.sign.gui.lock.on=方向：锁定
+powertoolclassic.sign.gui.lock.off=方向：跟随玩家
+powertoolclassic.sign.gui.bidirectional.on=双面：开
+powertoolclassic.sign.gui.bidirectional.off=双面：关
+powertoolclassic.sign.gui.lit.on=发光：开
+powertoolclassic.sign.gui.lit.off=发光：关
+powertoolclassic.sign.gui.lines=文本（支持 & 颜色代码）：
+powertoolclassic.sign.gui.json_lines=JSON 文本（每行一段）：
+powertoolclassic.sign.gui.link_text=文字：
+powertoolclassic.sign.gui.link_url=链接（http/https）：
+powertoolclassic.sign.gui.placeholders=变量：{online} {player} {score:玩家:计分项}（玩家填 * 取最高分）
+powertoolclassic.sign.gui.color=颜色（十六进制）：
+
+tile.powertoolclassic.machine_status.name=机器状态展示板
+
+powertoolclassic.machine_status.item.hint=潜行右键机器即可贴面并绑定；想换其他机器，在界面点「重新绑定」
+
+powertoolclassic.machine_status.no_permission=只有放置者或管理员能编辑
+powertoolclassic.machine_status.bound=已绑定到 (%s, %s, %s)
+powertoolclassic.machine_status.rebind.start=请在 30 秒内潜行右键目标机器
+powertoolclassic.machine_status.bind.not_loaded=目标位置未加载
+powertoolclassic.machine_status.bind.empty=该位置没有方块
+powertoolclassic.machine_status.bind.self=不能绑定到另一个状态展示板
+powertoolclassic.machine_status.bind.not_owner=只有机器的主人才能绑定它
+powertoolclassic.machine_status.bind.too_far=目标机器距离太远
+
+powertoolclassic.machine_status.unbound=潜行右键机器放置，或打开界面点「重新绑定」
+powertoolclassic.machine_status.out_of_view=目标机器超出视距
+powertoolclassic.machine_status.not_loaded=目标区块未加载
+powertoolclassic.machine_status.too_far=目标机器距离太远
+powertoolclassic.machine_status.removed=(%s, %s, %s) 的机器已被移除
+powertoolclassic.machine_status.position=坐标：%s, %s, %s
+powertoolclassic.machine_status.need_waila=安装 Waila 可显示详细状态
+powertoolclassic.machine_status.error=无法读取机器状态
+powertoolclassic.machine_status.no_framebuffer=客户端未开启帧缓冲
+
+powertoolclassic.machine_status.gui.target=目标：(%s, %s, %s) %s
+powertoolclassic.machine_status.gui.target.none=目标：未绑定
+powertoolclassic.machine_status.gui.on=开
+powertoolclassic.machine_status.gui.off=关
+powertoolclassic.machine_status.gui.icon=图标：%s
+powertoolclassic.machine_status.gui.head=名称：%s
+powertoolclassic.machine_status.gui.body=详情：%s
+powertoolclassic.machine_status.gui.tail=模组：%s
+powertoolclassic.machine_status.gui.advanced=高级信息：%s
+powertoolclassic.machine_status.gui.base=底座：%s
+powertoolclassic.machine_status.gui.rebind=重新绑定
+powertoolclassic.machine_status.gui.unbind=解除绑定
+powertoolclassic.machine_status.gui.bind=绑定
+powertoolclassic.machine_status.gui.bad_coordinates=X、Y、Z 请填整数
+
+item.powertoolclassic.examine_holo_glass.name=全息透视眼镜
+
+powertoolclassic.glass.tooltip=手持或佩戴时，可透视选中的方块
+powertoolclassic.glass.tooltip.use=右键选择方块，潜行右键佩戴
+powertoolclassic.glass.tooltip.none=未选择方块
+powertoolclassic.glass.group.powertoolclassic=PowerTool Classic 方块
+powertoolclassic.glass.group.invisible=隐形方块
+powertoolclassic.glass.group.command_block=命令方块
+powertoolclassic.glass.group.spawner=刷怪笼
+powertoolclassic.glass.screen.title=全息透视眼镜
+powertoolclassic.glass.screen.hint=手持或佩戴时，选中的方块会透视显示轮廓
+powertoolclassic.glass.screen.group=%s：%s
+powertoolclassic.glass.screen.on=开
+powertoolclassic.glass.screen.off=关
