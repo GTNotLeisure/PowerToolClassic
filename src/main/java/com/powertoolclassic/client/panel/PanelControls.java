@@ -15,7 +15,7 @@ import net.minecraft.util.StatCollector;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
 import com.cleanroommc.modularui.api.widget.IWidget;
-import com.cleanroommc.modularui.drawable.GuiTextures;
+import com.cleanroommc.modularui.drawable.UITexture;
 import com.cleanroommc.modularui.value.DoubleValue;
 import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
@@ -40,6 +40,13 @@ public class PanelControls {
     private static final String UNAVAILABLE = EnumChatFormatting.DARK_GRAY.toString();
     private static final String SLIDER_UNAVAILABLE = EnumChatFormatting.GRAY.toString();
     private static final int SLIDER_TEXT = 0xFFE0E0E0;
+    // The track of vanilla option sliders; resource packs draw it as one whole bar, so it must not be tiled.
+    private static final UITexture SLIDER_TRACK = UITexture.builder()
+        .location("minecraft", "gui/widgets")
+        .imageSize(256, 256)
+        .subAreaXYWH(0, 46, 200, 20)
+        .adaptable(2)
+        .build();
     private static final Pattern NUMBER = Pattern.compile("[-+0-9.,]*");
     private static final int NUMBER_LENGTH = 9, COARSE_SCROLL = 10;
     private static final int DEFAULT_MOUNT_SIDE = 1;
@@ -63,7 +70,7 @@ public class PanelControls {
         final SliderWidget slider = new SliderWidget().bounds(min, max)
             .scrollValues(step, COARSE_SCROLL, 1, 1)
             .value(new DoubleValue.Dynamic(getter, snapped))
-            .background(GuiTextures.MC_BUTTON_DISABLED)
+            .background(SLIDER_TRACK)
             .overlay(
                 IKey.dynamic(
                     () -> (available.getAsBoolean() ? "" : SLIDER_UNAVAILABLE) + label
