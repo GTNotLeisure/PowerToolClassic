@@ -12,11 +12,11 @@ item_ids:
 
 <ItemImage id="powertoolclassic:examine_holo_glass" scale="2" />
 
-While held or worn, the selected kinds of blocks show their outlines through walls, so hidden display blocks are easy to find.
+Highlights selected block types through walls while held or worn, making hidden display blocks easy to find.
 
-- Right-click: open the screen and choose which kinds to show.
-- Sneak + right-click: wear it in the helmet slot.
+- **Right-click**: open the menu to choose which block types to highlight.
+- **Sneak + right-click**: equip in the helmet slot.
 
-Kinds: PowerTool Classic blocks, invisible blocks, command blocks, mob spawners.
+Supported types: PowerTool Classic blocks, invisible blocks, command blocks, and mob spawners.
 
 <RecipeFor id="powertoolclassic:examine_holo_glass" fallbackText="PowerTool Classic crafting recipes are disabled on this server." />

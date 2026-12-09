@@ -12,23 +12,23 @@ item_ids:
 
 # Holographic Signs
 
-All three signs project text into the air. The placer right-clicks to open the editor.
+All three signs project text into the world. The placer right-clicks to open the editor.
 
 ## Holographic Sign
 
 <ItemImage id="powertoolclassic:holographic_sign" label="right" />
 
-Plain floating text, one entry per line, with `&` color codes such as `&eyellow &lbold`.
+Standard floating text, one entry per line, with `&` color codes such as `&eyellow &lbold`.
 
-Text may contain placeholders that refresh on a timer:
+Supports dynamic placeholders that refresh automatically:
 
 | Placeholder | Shows |
 | --- | --- |
 | `{online}` | Players online |
 | `{player}` | Name of the player looking at it |
-| `{score:player:objective}` | Scoreboard score; use `*` as the player for the highest score |
+| `{score:player:objective}` | Scoreboard score (use `*` as the player for the highest score) |
 
-The editor also sets alignment, shadow, background, glow, double-sided and locked direction.
+In the editor, you can also set alignment, shadow, background, glow, double-sided, and direction lock.
 
 <RecipeFor id="powertoolclassic:holographic_sign" fallbackText="PowerTool Classic crafting recipes are disabled on this server." />
 
@@ -36,7 +36,7 @@ The editor also sets alignment, shadow, background, glow, double-sided and locke
 
 <ItemImage id="powertoolclassic:link_holographic_sign" label="right" />
 
-Shows a line of text. When another player right-clicks it, a confirmation appears, then the link opens in the browser. Links must start with `http` or `https`.
+Displays a line of text. When another player right-clicks it, a confirmation prompt appears before opening the link in their browser. Links must start with `http://` or `https://`.
 
 <RecipeFor id="powertoolclassic:link_holographic_sign" fallbackText="PowerTool Classic crafting recipes are disabled on this server." />
 
@@ -44,10 +44,10 @@ Shows a line of text. When another player right-clicks it, a confirmation appear
 
 <ItemImage id="powertoolclassic:raw_json_holographic_sign" label="right" />
 
-Each line is one vanilla JSON text component, written like `/tellraw`:
+Each line is a vanilla JSON text component (same syntax as `/tellraw`):
 
-- Text with a `hoverEvent`: while you look at the sign, the hover text appears below it.
-- Text with a `clickEvent`: fires when another player right-clicks the sign. `run_command` runs with the clicking player's own permissions. Server owners can turn commands off; by default only signs last edited by an operator run them.
+- `hoverEvent`: displays hover text below the sign while you look at it.
+- `clickEvent`: triggers when another player right-clicks the sign. `run_command` executes with the clicking player's permissions. Servers can disable commands; by default, only signs last edited by an operator can run them.
 
 ```json
 {"text":"Back to spawn","color":"aqua","clickEvent":{"action":"run_command","value":"/spawn"}}
@@ -57,6 +57,6 @@ Each line is one vanilla JSON text component, written like `/tellraw`:
 
 ## Editing and using
 
-- The placer (or an operator) right-clicks: opens the editor.
-- Anyone else right-clicks a hyperlink or JSON sign: opens the link or fires the click event.
-- To use your own sign: sneak + right-click while it floats. On a mounted sign, sneak + right-click opens the editor instead.
+- **Placer or operator right-clicks**: opens the editor.
+- **Anyone else right-clicks a hyperlink or JSON sign**: opens the link or triggers the click event.
+- **Triggering your own sign**: **sneak + right-click** while floating. On a mounted sign, sneak + right-click opens the editor instead.

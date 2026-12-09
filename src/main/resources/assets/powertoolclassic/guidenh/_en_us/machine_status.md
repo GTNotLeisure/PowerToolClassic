@@ -12,18 +12,22 @@ item_ids:
 
 <ItemImage id="powertoolclassic:machine_status" scale="2" />
 
-Shows the live status of one machine, the same information Waila shows when you look at it. Without Waila only the machine's name and coordinates are shown.
+Projects a machine's live status into the world—the same info Waila shows when looking at it. Without Waila, only the machine's name and coordinates are displayed.
 
 ## Binding a machine
 
-- **Easiest:** hold the display and **sneak + right-click the machine**. The display mounts on that face and shows that machine. If you later move the machine together with the display using a Matter Manipulator, it keeps showing the same machine.
-- **After placing it floating:** open the screen, press "Rebind", then sneak + right-click the machine within 30 seconds.
-- **By coordinates:** type X, Y, Z in the screen. By default only operators may do this, since it skips claim protection.
+- **Fastest**: hold the display and **sneak + right-click the machine** to mount and bind it at once.
+- **After placing floating**: open the screen, click **Rebind**, then sneak + right-click the target machine within 30 seconds.
+- **By coordinates**: enter X, Y, and Z in the screen. Since this bypasses claim protection, it is restricted to operators by default.
 
-The machine must be in the same dimension and within 32 blocks (configurable). Servers can limit binding a GregTech machine to its owner.
+> [!TIP]
+> If you move a machine together with its mounted display using a Matter Manipulator, the binding stays intact.
+
+> [!NOTE]
+> The target machine must be in the same dimension and within 32 blocks (configurable). Servers can also restrict binding a GregTech machine to its owner.
 
 ## Settings
 
-Toggle the icon, name, details, mod name and advanced info separately, plus rotation, scale, offset, direction and double-sided.
+Toggle the icon, name, details, mod name, and advanced info individually, along with rotation, scale, offset, direction, and double-sided rendering.
 
 <RecipeFor id="powertoolclassic:machine_status" fallbackText="PowerTool Classic crafting recipes are disabled on this server." />

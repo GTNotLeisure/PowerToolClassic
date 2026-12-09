@@ -12,11 +12,11 @@ item_ids:
 
 <ItemImage id="powertoolclassic:examine_holo_glass" scale="2" />
 
-拿在手上或戴在头上时，选中种类的方块会透过墙显示轮廓，方便找到藏起来的展示方块。
+手持或佩戴在头盔栏时，可隔墙透视所选类型方块的轮廓，方便快速找到隐藏的全息方块。
 
-- 右键：打开界面，选择要透视的种类。
-- 潜行右键：戴到头盔栏。
+- **右键**：打开界面，勾选需要透视的方块类型。
+- **潜行右键**：直接佩戴到头盔栏。
 
-可选种类：PowerTool Classic 方块、隐形方块、命令方块、刷怪笼。
+支持透视的类型：PowerTool Classic 方块、隐形方块、命令方块、刷怪笼。
 
-<RecipeFor id="powertoolclassic:examine_holo_glass" fallbackText="本服务器关闭了 PowerTool Classic 的合成配方。" />
+<RecipeFor id="powertoolclassic:examine_holo_glass" fallbackText="当前服务器已关闭 PowerTool Classic 的合成配方。" />

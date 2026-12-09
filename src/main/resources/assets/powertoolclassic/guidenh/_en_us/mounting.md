@@ -8,19 +8,22 @@ navigation:
 
 # Face Mounting
 
-All three displays can be stuck onto a block face like a cover; the picture fills exactly that face.
+All three displays can mount onto a block face like a cover, filling the entire face.
 
 ## How to mount
 
-- Hold a display and **sneak + right-click** a face of a block to mount it there.
-- A display already placed can switch "Mode" to mounted in its settings and pick the face.
+- Hold a display and **sneak + right-click** any block face to mount it there.
+- For an already placed display, switch **Mount** to **Face** in its settings and choose a side.
 
 ## Once mounted
 
-- The display becomes a thin plate with no collision.
-- Only the front is drawn; rotation moves in 90° steps. Scale, offset, follow-player and double-sided no longer apply.
-- On a floor or ceiling, the text faces the direction you were looking when you placed it.
-- A **plain right-click** goes to the block behind, so a machine still opens its own screen. If that block has no screen, the display's own settings open.
-- **Sneak + right-click with an empty hand** opens the display's own settings.
+- The display becomes a flat plate with no collision.
+- Only the front side renders, and rotation moves in 90° steps. Scale, offset, follow-player, and double-sided are disabled.
+- When mounted on a floor or ceiling, it faces the direction you were looking when placing it.
 - Breaking the block behind leaves the plate in place; it does not drop.
-- A hyperlink or JSON sign mounted on a block with a screen: other players **sneak + right-click** to open the link or fire the click event; a plain right-click opens the block behind.
+
+> [!TIP]
+> A **plain right-click** passes through to the block behind (so machines open normally). If that block has no GUI, the display's settings open instead. You can always **sneak + right-click with an empty hand** to open the display's settings.
+
+> [!NOTE]
+> If a hyperlink or JSON sign is mounted on a block with a GUI, other players must **sneak + right-click** to open the link or trigger its click event; a plain right-click opens the block behind.
