@@ -8,6 +8,7 @@ import java.util.Map;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
@@ -30,12 +31,15 @@ import com.powertoolclassic.client.panel.WorldPanel;
 import com.powertoolclassic.client.panel.WorldPanel.Pose;
 import com.powertoolclassic.client.status.waila.WailaPanelContent;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.panel.PanelPlacement;
 import com.powertoolclassic.status.MachineStatus;
 import com.powertoolclassic.status.MachineStatusConfig;
 import com.powertoolclassic.status.PacketStatusData;
 import com.powertoolclassic.status.PacketStatusRequest;
+import com.powertoolclassic.status.ScannerInfo;
 import com.powertoolclassic.status.TileMachineStatus;
 import com.powertoolclassic.status.TileMachineStatus.StatusSettings;
+import com.powertoolclassic.status.gregtech.GtInfoData;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -48,20 +52,28 @@ public class StatusPanels {
 
     private static final int STATE_UNKNOWN = -1;
     private static final int PIXELS_PER_UNIT = 3;
-    private static final int MOUNTED_TARGET_PIXELS = 512, MAX_PIXELS_PER_UNIT = 8;
+    private static final int MOUNTED_PIXELS_PER_BLOCK = 512, MAX_PIXELS_PER_UNIT = 8;
+    // Colour and depth take 8 bytes per pixel, so this keeps one mounted canvas under 16 MB.
+    private static final int MAX_MOUNTED_CANVAS_PIXELS = 2 * 1024 * 1024;
     private static final int MAX_RENDERS_PER_FRAME = 4;
     private static final int MAX_BUILDS_PER_TICK = 16;
     private static final int SEEN_TICKS = 5;
     private static final int RELEASE_AFTER_TICKS = 1200;
     private static final int MAX_PANELS = 48;
     private static final long MAX_NBT_BYTES = 2 * 1024 * 1024;
+    private static final int MAX_SCANNER_LINE_WIDTH = 320;
+    private static final String ELLIPSIS = "...";
     private static final int[] DEFAULT_FRAME = { 0xCC100010, 0x505000FF, 0x5028007F };
+    private static final float FRAME_BORDER = 1;
+    // The plate border takes the outer half of the margin, in blocks at normal scale.
+    public static final float MOUNT_MARGIN = 1 / 64F;
 
     private static final Map<TileMachineStatus, Panel> PANELS = new Reference2ObjectOpenHashMap<>();
     private static final StatusPanels INSTANCE = new StatusPanels();
 
     private static long tick;
     private static int requestRotation;
+    private static boolean decodeFailureLogged;
 
     private StatusPanels() {}
 
@@ -81,6 +93,11 @@ public class StatusPanels {
     public static String getTitle(TileMachineStatus display) {
         final Panel panel = PANELS.get(display);
         return panel == null || panel.content == null ? "" : panel.content.getTitle();
+    }
+
+    public static boolean showsScannerContent(TileMachineStatus display) {
+        final Panel panel = PANELS.get(display);
+        return panel != null && panel.showsScanner;
     }
 
     public static void onStatusData(PacketStatusData message) {
@@ -110,40 +127,101 @@ public class StatusPanels {
         panel.lastRenderedTick = tick;
         final StatusSettings settings = display.settings;
         final boolean mounted = settings.isMounted();
-        if (panel.mounted != mounted) {
-            panel.mounted = mounted;
-            panel.dirty = true;
-        }
-        final double relX = x + settings.centerX(), relY = y + settings.centerY(), relZ = z + settings.centerZ();
+        final float margin = mounted ? MOUNT_MARGIN * settings.scale / PanelPlacement.DEFAULT_SCALE : 0;
+        final boolean sizeUnknown = mounted && settings.hugsContent() && panel.content == null;
+        final float[] span = span(settings, panel.content, margin);
+        final float spanWidth = span[0], spanHeight = span[1];
+        panel.setSpan(spanWidth, spanHeight, margin);
+        double relX = x + settings.centerX(), relY = y + settings.centerY(), relZ = z + settings.centerZ();
         final Pose pose = WorldPanel.pose(settings, display.facing, relX, relZ);
+        if (mounted) {
+            final double[] shift = WorldPanel.spanCenter(
+                Pose.mounted(settings.mountSide, display.facing, 0),
+                spanWidth,
+                spanHeight,
+                settings.offsetXBlocks(),
+                settings.offsetYBlocks(),
+                settings.offsetZBlocks());
+            relX += shift[0];
+            relY += shift[1];
+            relZ += shift[2];
+        }
         final boolean viewedFromBack = WorldPanel.isViewedFromBack(pose, relX, relY, relZ);
         if (viewedFromBack && !settings.showsBothSides()) return;
         panel.lastSeenTick = tick;
         final StatusSurface surface = panel.surface;
-        if (!surface.getCanvas()
-            .isReady()) return;
-        final float halfWidth = surface.getCanvasWidth() / 2F;
+        final OffscreenCanvas canvas = surface.getCanvas();
+        final float opacity = settings.backgroundOpacity / (float) StatusSettings.MAX_OPACITY;
+        if (mounted) {
+            if (sizeUnknown) return;
+            WorldPanel.drawPlate(
+                relX,
+                relY,
+                relZ,
+                pose,
+                1,
+                -spanWidth / 2,
+                spanHeight / 2,
+                spanWidth / 2,
+                -spanHeight / 2,
+                margin / 2,
+                frameColors(),
+                opacity);
+            if (!canvas.isReady()) return;
+            final int width = surface.getCanvasWidth(), height = surface.getCanvasHeight();
+            final float unit = WorldPanel.mountedUnit(width, height, spanWidth, spanHeight, margin);
+            final float[] area = WorldPanel.mountedContent(width, height, spanWidth, spanHeight, margin);
+            final float left = area[0] / unit, top = area[1] / unit;
+            WorldPanel.drawCanvasOnPlate(canvas, relX, relY, relZ, pose, unit, left, top, left + width, top - height);
+            return;
+        }
+        if (!canvas.isReady()) return;
+        final float halfWidth = surface.getCanvasWidth() / 2F, top = surface.getCanvasHeight();
         final float left = viewedFromBack ? halfWidth : -halfWidth;
-        final float unit = mounted ? WorldPanel.mountedUnit(surface.getCanvasWidth(), surface.getCanvasHeight())
-            : WorldPanel.unit(settings);
-        final float bottom = mounted ? -surface.getCanvasHeight() / 2F : 0;
-        WorldPanel.drawCanvas(
-            surface.getCanvas(),
+        final float unit = WorldPanel.unit(settings);
+        WorldPanel.drawPlate(
             relX,
             relY,
             relZ,
             pose,
             unit,
-            left,
-            bottom + surface.getCanvasHeight(),
-            -left,
-            bottom);
+            -halfWidth,
+            top,
+            halfWidth,
+            0,
+            FRAME_BORDER,
+            frameColors(),
+            opacity);
+        WorldPanel.drawCanvasOnPlate(canvas, relX, relY, relZ, pose, unit, left, top, -left, 0);
+    }
+
+    private static float[] span(StatusSettings settings, StatusSurface.Content content, float margin) {
+        if (!settings.isMounted()) return new float[2];
+        final float width = settings.screenWidthBlocks(), height = settings.screenHeightBlocks();
+        if (!settings.hugsContent() || content == null) return new float[] { width, height };
+        return WorldPanel.mountedHug(Math.max(1, content.getWidth()), Math.max(1, content.getHeight()), width, margin);
+    }
+
+    private static int[] frameColors() {
+        return MachineStatus.wailaLoaded ? WailaPanelContent.frameColors() : DEFAULT_FRAME;
     }
 
     private static int pixelsPerUnit(Panel panel) {
-        if (!panel.mounted) return PIXELS_PER_UNIT;
-        final int size = Math.max(1, Math.max(panel.content.getWidth(), panel.content.getHeight()));
-        return Math.max(PIXELS_PER_UNIT, Math.min(MAX_PIXELS_PER_UNIT, MOUNTED_TARGET_PIXELS / size));
+        if (panel.spanWidth == 0) return PIXELS_PER_UNIT;
+        return mountedPixelsPerUnit(
+            panel.content.getWidth(),
+            panel.content.getHeight(),
+            panel.spanWidth,
+            panel.spanHeight,
+            panel.margin);
+    }
+
+    public static int mountedPixelsPerUnit(int width, int height, float spanWidth, float spanHeight, float margin) {
+        final int unitsWide = Math.max(1, width), unitsHigh = Math.max(1, height);
+        final int sharp = (int) (MOUNTED_PIXELS_PER_BLOCK
+            * WorldPanel.mountedUnit(unitsWide, unitsHigh, spanWidth, spanHeight, margin));
+        final int affordable = (int) Math.sqrt(MAX_MOUNTED_CANVAS_PIXELS / ((double) unitsWide * unitsHigh));
+        return Math.max(PIXELS_PER_UNIT, Math.min(MAX_PIXELS_PER_UNIT, Math.min(sharp, affordable)));
     }
 
     private static void evictOverflow() {
@@ -226,7 +304,7 @@ public class StatusPanels {
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         if (Minecraft.getMinecraft().theWorld == null || !OffscreenCanvas.isAvailable()) return;
-        final int[] frame = MachineStatus.wailaLoaded ? WailaPanelContent.frameColors() : DEFAULT_FRAME;
+        final int background = frameColors()[0];
         int renders = 0;
         for (Panel panel : PANELS.values()) {
             if (renders >= MAX_RENDERS_PER_FRAME) return;
@@ -235,7 +313,7 @@ public class StatusPanels {
                 .isReady()) continue;
             renders++;
             try {
-                panel.surface.render(panel.content, pixelsPerUnit(panel), frame);
+                panel.surface.render(panel.content, pixelsPerUnit(panel), background);
             } catch (RuntimeException e) {
                 PowerToolClassic.LOG.error("Drawing a machine status panel failed", e);
                 panel.content = PlainContent
@@ -280,6 +358,7 @@ public class StatusPanels {
 
     private static StatusSurface.Content createContent(TileMachineStatus display, Panel panel, World world,
         EntityPlayer player) {
+        panel.showsScanner = false;
         if (!display.bound) return message("powertoolclassic.machine_status.unbound");
         final int x = display.getTargetX(), y = display.getTargetY(), z = display.getTargetZ();
         if (!world.blockExists(x, y, z)) return message("powertoolclassic.machine_status.out_of_view");
@@ -298,19 +377,58 @@ public class StatusPanels {
                     + StatCollector.translateToLocalFormatted("powertoolclassic.machine_status.removed", x, y, z));
         }
         final NBTTagCompound remoteTag = panel.state == PacketStatusData.STATE_OK ? panel.remoteTag : null;
+        final List<String> received = ScannerInfo.read(remoteTag);
+        final List<String> scannerLines = received != null && display.settings.showsScanner() ? localize(received)
+            : null;
+        panel.showsScanner = scannerLines != null;
+        if (scannerLines != null && scannerLines.isEmpty()) {
+            scannerLines.add(
+                EnumChatFormatting.GRAY
+                    + StatCollector.translateToLocal("powertoolclassic.machine_status.scanner.empty"));
+        }
         if (MachineStatus.wailaLoaded) {
-            final StatusSurface.Content content = WailaPanelContent
-                .build(world, player, display, remoteTag, MachineStatusConfig.providerBlacklist);
+            final StatusSurface.Content content = WailaPanelContent.build(
+                world,
+                player,
+                display,
+                received == null ? remoteTag : null,
+                scannerLines,
+                MachineStatusConfig.providerBlacklist);
             if (content != null) return content;
         }
-        return basicContent(world, player, block, x, y, z);
+        return basicContent(world, player, block, x, y, z, scannerLines);
+    }
+
+    private static List<String> localize(List<String> encoded) {
+        final FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        final List<String> lines = new ObjectArrayList<>(encoded.size());
+        for (String line : encoded) {
+            final String text = MachineStatus.gregtechLoaded ? decode(line) : line;
+            lines.add(
+                font.getStringWidth(text) <= MAX_SCANNER_LINE_WIDTH ? text
+                    : font.trimStringToWidth(text, MAX_SCANNER_LINE_WIDTH) + EnumChatFormatting.RESET + ELLIPSIS);
+        }
+        return lines;
+    }
+
+    private static String decode(String line) {
+        try {
+            return GtInfoData.decode(line);
+        } catch (RuntimeException | LinkageError e) {
+            if (!decodeFailureLogged) {
+                decodeFailureLogged = true;
+                PowerToolClassic.LOG.warn("Translating scanner lines failed, so they are shown as sent", e);
+            }
+            return line;
+        }
     }
 
     private static PlainContent message(String key) {
         return PlainContent.message(EnumChatFormatting.GRAY + StatCollector.translateToLocal(key));
     }
 
-    private static PlainContent basicContent(World world, EntityPlayer player, Block block, int x, int y, int z) {
+    private static PlainContent basicContent(World world, EntityPlayer player, Block block, int x, int y, int z,
+        List<String> scannerLines) {
         ItemStack stack = null;
         try {
             stack = block.getPickBlock(
@@ -328,6 +446,10 @@ public class StatusPanels {
         }
         final List<String> lines = new ObjectArrayList<>();
         lines.add(stack != null && stack.getItem() != null ? stack.getDisplayName() : block.getLocalizedName());
+        if (scannerLines != null) {
+            lines.addAll(scannerLines);
+            return new PlainContent(lines, stack);
+        }
         lines.add(
             EnumChatFormatting.GRAY
                 + StatCollector.translateToLocalFormatted("powertoolclassic.machine_status.position", x, y, z));
@@ -344,7 +466,7 @@ public class StatusPanels {
         private final StatusSurface surface = new StatusSurface();
         private StatusSurface.Content content;
         private boolean dirty;
-        private boolean mounted;
+        private float spanWidth, spanHeight, margin;
         private int state = STATE_UNKNOWN;
         private NBTTagCompound remoteTag;
         private int contentHash = PacketStatusData.UNKNOWN_CONTENT;
@@ -353,7 +475,16 @@ public class StatusPanels {
         private long lastSeenTick = tick, lastRenderedTick = tick;
         private StatusSettings builtSettings;
         private boolean builtBound;
+        private boolean showsScanner;
         private int builtX, builtY, builtZ;
+
+        private void setSpan(float width, float height, float contentMargin) {
+            if (spanWidth == width && spanHeight == height && margin == contentMargin) return;
+            spanWidth = width;
+            spanHeight = height;
+            margin = contentMargin;
+            dirty = true;
+        }
 
         private void checkTarget(TileMachineStatus display) {
             if (builtBound == display.bound && builtX == display.getTargetX()

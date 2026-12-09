@@ -1,7 +1,12 @@
 package com.powertoolclassic.client.status;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ChatComponentTranslation;
@@ -37,6 +42,9 @@ public class MachineStatusGui implements EditorScreen.Listener {
     private static final int WIDTH = COLUMN * 2 + COLUMN_GAP + PADDING * 2, INNER = WIDTH - PADDING * 2;
     private static final int HALF = PanelControls.half(COLUMN);
     private static final int BIND_BUTTON_WIDTH = 64, COORDINATE_LENGTH = 9;
+    private static final DecimalFormat BLOCKS = new DecimalFormat(
+        "0.##",
+        DecimalFormatSymbols.getInstance(Locale.ROOT));
 
     private final TileMachineStatus display;
     private final boolean coordinatesAllowed;
@@ -67,7 +75,65 @@ public class MachineStatusGui implements EditorScreen.Listener {
         final Flow placement = column();
         controls.placementRows(COLUMN, settings, PlacementLimits.MACHINE_STATUS, this::changed)
             .forEach(placement::child);
-        final Flow content = column()
+        placement.child(
+            PanelControls.toggle(
+                COLUMN,
+                () -> StatCollector.translateToLocalFormatted(
+                    "powertoolclassic.machine_status.gui.size",
+                    PanelControls.translate(
+                        settings.hugsContent() ? "powertoolclassic.machine_status.gui.size.auto"
+                            : "powertoolclassic.machine_status.gui.size.fixed")),
+                settings::isMounted,
+                () -> {
+                    settings.sizeMode = settings.hugsContent() ? StatusSettings.SIZE_FIXED : StatusSettings.SIZE_AUTO;
+                    changed();
+                }))
+            .child(
+                mountSize(
+                    "powertoolclassic.machine_status.gui.mount_width",
+                    () -> settings.mountWidth,
+                    v -> settings.mountWidth = v))
+            .child(
+                mountSize(
+                    "powertoolclassic.machine_status.gui.mount_height",
+                    () -> settings.mountHeight,
+                    v -> settings.mountHeight = v))
+            .child(
+                controls.slider(
+                    COLUMN,
+                    () -> StatCollector.translateToLocalFormatted(
+                        "powertoolclassic.machine_status.gui.background_opacity",
+                        settings.backgroundOpacity),
+                    0,
+                    StatusSettings.MAX_OPACITY,
+                    1,
+                    () -> settings.backgroundOpacity,
+                    value -> {
+                        settings.backgroundOpacity = (int) Math.round(value);
+                        changed();
+                    },
+                    () -> true));
+        final Flow content = column().child(
+            PanelControls.pair(
+                COLUMN,
+                PanelControls.toggle(
+                    HALF,
+                    () -> StatCollector.translateToLocalFormatted(
+                        "powertoolclassic.machine_status.gui.content",
+                        PanelControls.translate(
+                            settings.showsScanner() ? "powertoolclassic.machine_status.gui.content.scanner"
+                                : "powertoolclassic.machine_status.gui.content.waila")),
+                    () -> MachineStatus.gregtechLoaded,
+                    () -> {
+                        settings.contentMode = settings.showsScanner() ? StatusSettings.CONTENT_WAILA
+                            : StatusSettings.CONTENT_SCANNER;
+                        changed();
+                    }),
+                settingToggle(
+                    "powertoolclassic.machine_status.gui.hide_common",
+                    () -> settings.hideCommonLines,
+                    v -> settings.hideCommonLines = v,
+                    settings::showsScanner)))
             .child(
                 PanelControls.pair(
                     COLUMN,
@@ -88,12 +154,12 @@ public class MachineStatusGui implements EditorScreen.Listener {
                         "powertoolclassic.machine_status.gui.body",
                         () -> settings.showBody,
                         v -> settings.showBody = v,
-                        () -> true),
+                        () -> !showsScannerContent()),
                     settingToggle(
                         "powertoolclassic.machine_status.gui.tail",
                         () -> settings.showTail,
                         v -> settings.showTail = v,
-                        () -> true)))
+                        () -> !showsScannerContent())))
             .child(
                 PanelControls.pair(
                     COLUMN,
@@ -101,7 +167,7 @@ public class MachineStatusGui implements EditorScreen.Listener {
                         "powertoolclassic.machine_status.gui.advanced",
                         () -> settings.showAdvanced,
                         v -> settings.showAdvanced = v,
-                        () -> settings.showBody),
+                        () -> settings.showBody && !showsScannerContent()),
                     settingToggle(
                         "powertoolclassic.machine_status.gui.base",
                         () -> settings.showBase,
@@ -164,6 +230,28 @@ public class MachineStatusGui implements EditorScreen.Listener {
             });
     }
 
+    private IWidget mountSize(String key, IntSupplier getter, IntConsumer setter) {
+        return controls.slider(
+            COLUMN,
+            () -> StatCollector.translateToLocalFormatted(
+                key,
+                getter.getAsInt(),
+                BLOCKS.format(getter.getAsInt() / (double) StatusSettings.MOUNT_PIXELS_PER_BLOCK)),
+            StatusSettings.MIN_MOUNT_PIXELS,
+            StatusSettings.MAX_MOUNT_PIXELS,
+            1,
+            getter::getAsInt,
+            value -> {
+                setter.accept((int) Math.round(value));
+                changed();
+            },
+            () -> settings.isMounted() && !settings.hugsContent());
+    }
+
+    private boolean showsScannerContent() {
+        return settings.showsScanner() && StatusPanels.showsScannerContent(display);
+    }
+
     private IWidget coordinateRow() {
         final int fieldWidth = (COLUMN - BIND_BUTTON_WIDTH - PanelControls.GAP * 3) / 3;
         final Flow row = Flow.row()
@@ -208,6 +296,7 @@ public class MachineStatusGui implements EditorScreen.Listener {
     }
 
     private void changed() {
+        settings.clamp();
         display.applySettings(settings.copy());
         unsent = true;
     }

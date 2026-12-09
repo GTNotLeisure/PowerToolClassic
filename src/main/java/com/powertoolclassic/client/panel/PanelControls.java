@@ -63,7 +63,21 @@ public class PanelControls {
 
     public IWidget slider(int width, String label, String suffix, double min, double max, double step,
         DoubleSupplier getter, DoubleConsumer setter, BooleanSupplier available) {
-        final int decimals = step >= 1 ? 0 : 2;
+        final int decimals = decimals(step);
+        return slider(
+            width,
+            () -> label + " " + format(getter.getAsDouble(), decimals) + suffix,
+            min,
+            max,
+            step,
+            getter,
+            setter,
+            available);
+    }
+
+    public IWidget slider(int width, Supplier<String> caption, double min, double max, double step,
+        DoubleSupplier getter, DoubleConsumer setter, BooleanSupplier available) {
+        final int decimals = decimals(step);
         final DoubleConsumer snapped = value -> {
             if (available.getAsBoolean()) setter.accept(snap(value, min, max, step));
         };
@@ -72,11 +86,7 @@ public class PanelControls {
             .value(new DoubleValue.Dynamic(getter, snapped))
             .background(SLIDER_TRACK)
             .overlay(
-                IKey.dynamic(
-                    () -> (available.getAsBoolean() ? "" : SLIDER_UNAVAILABLE) + label
-                        + " "
-                        + format(getter.getAsDouble(), decimals)
-                        + suffix)
+                IKey.dynamic(() -> (available.getAsBoolean() ? "" : SLIDER_UNAVAILABLE) + caption.get())
                     .color(SLIDER_TEXT)
                     .shadow(true))
             .size(width - FIELD_WIDTH - GAP, ROW_HEIGHT);
@@ -108,7 +118,7 @@ public class PanelControls {
                 "powertoolclassic.gui.offset_x",
                 placement::offsetXBlocks,
                 steps -> placement.offsetX = steps,
-                floating,
+                placement::isAdjustable,
                 changed));
         rows.add(
             offset(
@@ -117,7 +127,7 @@ public class PanelControls {
                 "powertoolclassic.gui.offset_y",
                 placement::offsetYBlocks,
                 steps -> placement.offsetY = steps,
-                floating,
+                placement::isAdjustable,
                 changed));
         rows.add(
             offset(
@@ -126,7 +136,7 @@ public class PanelControls {
                 "powertoolclassic.gui.offset_z",
                 placement::offsetZBlocks,
                 steps -> placement.offsetZ = steps,
-                floating,
+                placement::isAdjustable,
                 changed));
         rows.add(pair(width, toggle(half(width), () -> lockLabel(placement.lockDirection), floating, () -> {
             placement.lockDirection = !placement.lockDirection;
@@ -154,7 +164,7 @@ public class PanelControls {
             () -> placement.rotation,
             value -> {
                 final int degrees = (int) Math.round(value);
-                placement.rotation = placement.isMounted() ? PanelMount.snapRotation(degrees) : degrees;
+                placement.rotation = placement.isAdjustable() ? degrees : PanelMount.snapRotation(degrees);
                 changed.run();
             },
             () -> placement.lockDirection || placement.isMounted());
@@ -173,7 +183,7 @@ public class PanelControls {
                 placement.scale = (int) Math.round(value);
                 changed.run();
             },
-            () -> !placement.isMounted());
+            placement::isAdjustable);
     }
 
     private IWidget offset(int width, PlacementLimits limits, String key, DoubleSupplier blocks, StepSetter setter,
@@ -231,7 +241,7 @@ public class PanelControls {
     private static IWidget mount(int width, PanelPlacement placement, Runnable changed) {
         return mount(width, () -> placement.mountSide, side -> {
             placement.mountSide = side;
-            if (placement.isMounted()) placement.rotation = PanelMount.snapRotation(placement.rotation);
+            if (!placement.isAdjustable()) placement.rotation = PanelMount.snapRotation(placement.rotation);
         }, changed);
     }
 
@@ -261,6 +271,10 @@ public class PanelControls {
 
     public static String translate(String key) {
         return StatCollector.translateToLocal(key);
+    }
+
+    private static int decimals(double step) {
+        return step >= 1 ? 0 : 2;
     }
 
     public static double snap(double value, double min, double max, double step) {

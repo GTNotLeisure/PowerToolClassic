@@ -55,6 +55,14 @@ public class PanelPlacement {
         return PanelMount.isMounted(mountSide);
     }
 
+    public boolean adjustsWhenMounted() {
+        return false;
+    }
+
+    public boolean isAdjustable() {
+        return !isMounted() || adjustsWhenMounted();
+    }
+
     public boolean showsBothSides() {
         return !isMounted() && (doubleSided || !lockDirection);
     }
@@ -86,7 +94,7 @@ public class PanelPlacement {
         offsetX = MathHelper.clamp_int(offsetX, -maxOffset, maxOffset);
         offsetY = MathHelper.clamp_int(offsetY, -maxOffset, maxOffset);
         offsetZ = MathHelper.clamp_int(offsetZ, -maxOffset, maxOffset);
-        if (isMounted()) rotation = PanelMount.snapRotation(rotation);
+        if (!isAdjustable()) rotation = PanelMount.snapRotation(rotation);
     }
 
     protected boolean samePlacement(PanelPlacement other) {

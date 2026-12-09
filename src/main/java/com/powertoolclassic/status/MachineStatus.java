@@ -7,6 +7,7 @@ import net.minecraftforge.common.MinecraftForge;
 
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.permission.EditPermission;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
@@ -19,7 +20,7 @@ public class MachineStatus {
     public static final int PACKET_REQUEST = 20, PACKET_DATA = 21, PACKET_ACTION = 22, PACKET_OPEN_GUI = 23;
 
     public static BlockMachineStatus block;
-    public static boolean wailaLoaded;
+    public static boolean wailaLoaded, gregtechLoaded;
     public static Consumer<PacketStatusData> statusDataHandler = message -> {};
     public static Consumer<PacketOpenStatusGui> openGuiHandler = message -> {};
 
@@ -44,6 +45,7 @@ public class MachineStatus {
 
     public static void init() {
         wailaLoaded = Loader.isModLoaded(WAILA_MODID);
+        gregtechLoaded = Loader.isModLoaded(EditPermission.GT_MODID);
         final StatusServer server = new StatusServer();
         FMLCommonHandler.instance()
             .bus()

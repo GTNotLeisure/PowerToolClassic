@@ -10,9 +10,16 @@ import org.lwjgl.opengl.GL11;
 public class OffscreenCanvas {
 
     private static final float NEAR_PLANE = 1000, FAR_PLANE = 3000, DRAW_DEPTH = -2000;
+    private static final float BEHIND_DRAWN = -900;
     private static final int RECT_VALUES = 4;
+    private static final float COLOR_MAX = 255;
 
     private Framebuffer framebuffer;
+    private int background;
+
+    public void setBackground(int rgb) {
+        background = rgb;
+    }
 
     public static boolean isAvailable() {
         return OpenGlHelper.isFramebufferEnabled();
@@ -27,11 +34,18 @@ public class OffscreenCanvas {
         final int height = heightUnits * pixelsPerUnit;
         if (framebuffer == null) {
             framebuffer = new Framebuffer(width, height, true);
-            framebuffer.setFramebufferColor(0, 0, 0, 0);
         } else if (framebuffer.framebufferWidth != width || framebuffer.framebufferHeight != height) {
             framebuffer.createBindFramebuffer(width, height);
         }
+        framebuffer.setFramebufferColor(
+            (background >> 16 & 0xFF) / COLOR_MAX,
+            (background >> 8 & 0xFF) / COLOR_MAX,
+            (background & 0xFF) / COLOR_MAX,
+            0);
+        GL11.glPushAttrib(GL11.GL_DEPTH_BUFFER_BIT);
+        GL11.glDepthMask(true);
         framebuffer.framebufferClear();
+        GL11.glPopAttrib();
         framebuffer.bindFramebuffer(true);
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glPushMatrix();
@@ -74,6 +88,32 @@ public class OffscreenCanvas {
                 tessellator.addVertex(right, top, 0);
                 tessellator.addVertex(left, top, 0);
             }
+            tessellator.draw();
+        } finally {
+            GL11.glPopAttrib();
+        }
+    }
+
+    // Item glint wipes the alpha it is drawn over, but every item leaves depth behind.
+    public static void makeDrawnOpaque(int width, int height) {
+        GL11.glPushAttrib(
+            GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+        try {
+            GL11.glColorMask(false, false, false, true);
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glDepthFunc(GL11.GL_GREATER);
+            GL11.glDepthMask(false);
+            GL11.glColor4f(1, 1, 1, 1);
+            final Tessellator tessellator = Tessellator.instance;
+            tessellator.startDrawingQuads();
+            tessellator.addVertex(0, height, BEHIND_DRAWN);
+            tessellator.addVertex(width, height, BEHIND_DRAWN);
+            tessellator.addVertex(width, 0, BEHIND_DRAWN);
+            tessellator.addVertex(0, 0, BEHIND_DRAWN);
             tessellator.draw();
         } finally {
             GL11.glPopAttrib();

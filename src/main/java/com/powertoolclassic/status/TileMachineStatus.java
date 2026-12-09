@@ -8,7 +8,10 @@ import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.MathHelper;
 
+import com.powertoolclassic.client.panel.WorldPanel;
+import com.powertoolclassic.client.panel.WorldPanel.Pose;
 import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.panel.PanelPlacement;
 import com.powertoolclassic.panel.PlacementLimits;
@@ -23,7 +26,9 @@ public class TileMachineStatus extends TileEntity implements PanelMount.Mountabl
     private static final String TAG_BOUND = "Bound", TAG_TARGET_X = "TargetX", TAG_TARGET_Y = "TargetY",
         TAG_TARGET_Z = "TargetZ", TAG_FACING = "Facing", TAG_HEAD = "ShowHead", TAG_BODY = "ShowBody",
         TAG_TAIL = "ShowTail", TAG_ADVANCED = "ShowAdvanced", TAG_ICON = "ShowIcon", TAG_BASE = "ShowBase",
-        TAG_OWNER_MOST = "OwnerMost", TAG_OWNER_LEAST = "OwnerLeast", TAG_FOLLOW_SUPPORT = "FollowSupport";
+        TAG_OWNER_MOST = "OwnerMost", TAG_OWNER_LEAST = "OwnerLeast", TAG_FOLLOW_SUPPORT = "FollowSupport",
+        TAG_MOUNT_WIDTH = "MountPixelsWide", TAG_MOUNT_HEIGHT = "MountPixelsHigh", TAG_CONTENT_MODE = "ContentMode",
+        TAG_HIDE_COMMON = "HideCommonLines", TAG_OPACITY = "BackgroundOpacity", TAG_SIZE_MODE = "SizeMode";
 
     public boolean bound;
     private int targetX, targetY, targetZ;
@@ -156,8 +161,31 @@ public class TileMachineStatus extends TileEntity implements PanelMount.Mountabl
     @Override
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {
-        if (settings.isMounted())
-            return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
+        if (settings.isMounted()) {
+            final float width = settings.screenWidthBlocks(), height = settings.screenHeightBlocks();
+            final double[] shift = WorldPanel.spanCenter(
+                Pose.mounted(settings.mountSide, facing, 0),
+                width,
+                height,
+                settings.offsetXBlocks(),
+                settings.offsetYBlocks(),
+                settings.offsetZBlocks());
+            // A hugging screen turns around its own centre, which lies anywhere inside the square it fits in.
+            final double reach = settings.hugsContent() ? width : Math.hypot(width, height) / 2;
+            final double centerX = xCoord + settings.centerX() + shift[0];
+            final double centerY = yCoord + settings.centerY() + shift[1];
+            final double centerZ = zCoord + settings.centerZ() + shift[2];
+            return AxisAlignedBB
+                .getBoundingBox(
+                    centerX - reach,
+                    centerY - reach,
+                    centerZ - reach,
+                    centerX + reach,
+                    centerY + reach,
+                    centerZ + reach)
+                .func_111270_a(
+                    AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1));
+        }
         final double reach = 3 + settings.scale / 25.0;
         final double centerX = xCoord + settings.centerX();
         final double centerY = yCoord + settings.centerY();
@@ -179,8 +207,58 @@ public class TileMachineStatus extends TileEntity implements PanelMount.Mountabl
 
     public static class StatusSettings extends PanelPlacement {
 
+        public static final int MOUNT_PIXELS_PER_BLOCK = 16;
+        public static final int MAX_SCREEN_BLOCKS = 16;
+        public static final int MIN_MOUNT_PIXELS = 4, MAX_MOUNT_PIXELS = MAX_SCREEN_BLOCKS * MOUNT_PIXELS_PER_BLOCK;
+        public static final int SIZE_AUTO = 0, SIZE_FIXED = 1;
+        public static final int CONTENT_WAILA = 0, CONTENT_SCANNER = 1;
+        public static final int MAX_OPACITY = 100;
+
         public boolean showHead = true, showBody = true, showTail = true, showAdvanced = true, showIcon = true;
         public boolean showBase;
+        public int sizeMode = SIZE_AUTO;
+        public int mountWidth = MOUNT_PIXELS_PER_BLOCK, mountHeight = MOUNT_PIXELS_PER_BLOCK;
+        public int contentMode = CONTENT_WAILA;
+        public boolean hideCommonLines;
+        public int backgroundOpacity = MAX_OPACITY;
+
+        @Override
+        public boolean adjustsWhenMounted() {
+            return true;
+        }
+
+        public boolean hugsContent() {
+            return sizeMode == SIZE_AUTO;
+        }
+
+        public float screenWidthBlocks() {
+            return (hugsContent() ? 1 : mountWidthBlocks()) * scale / DEFAULT_SCALE;
+        }
+
+        public float screenHeightBlocks() {
+            return (hugsContent() ? 1 : mountHeightBlocks()) * scale / DEFAULT_SCALE;
+        }
+
+        public int maxMountedScale() {
+            final int longerSide = hugsContent() ? MOUNT_PIXELS_PER_BLOCK : Math.max(mountWidth, mountHeight);
+            return MAX_SCREEN_BLOCKS * MOUNT_PIXELS_PER_BLOCK * DEFAULT_SCALE / longerSide;
+        }
+
+        public float mountWidthBlocks() {
+            return mountWidth / (float) MOUNT_PIXELS_PER_BLOCK;
+        }
+
+        public float mountHeightBlocks() {
+            return mountHeight / (float) MOUNT_PIXELS_PER_BLOCK;
+        }
+
+        public boolean hidesCommonLines() {
+            return hideCommonLines && showsScanner();
+        }
+
+        public boolean showsScanner() {
+            return contentMode == CONTENT_SCANNER;
+        }
 
         public StatusSettings copy() {
             final StatusSettings copy = new StatusSettings();
@@ -191,22 +269,41 @@ public class TileMachineStatus extends TileEntity implements PanelMount.Mountabl
             copy.showAdvanced = showAdvanced;
             copy.showIcon = showIcon;
             copy.showBase = showBase;
+            copy.sizeMode = sizeMode;
+            copy.mountWidth = mountWidth;
+            copy.mountHeight = mountHeight;
+            copy.contentMode = contentMode;
+            copy.hideCommonLines = hideCommonLines;
+            copy.backgroundOpacity = backgroundOpacity;
             return copy;
         }
 
         public void clamp() {
             clampPlacement(PlacementLimits.MACHINE_STATUS);
+            mountWidth = MathHelper.clamp_int(mountWidth, MIN_MOUNT_PIXELS, MAX_MOUNT_PIXELS);
+            mountHeight = MathHelper.clamp_int(mountHeight, MIN_MOUNT_PIXELS, MAX_MOUNT_PIXELS);
+            sizeMode = MathHelper.clamp_int(sizeMode, SIZE_AUTO, SIZE_FIXED);
+            if (isMounted()) scale = Math.min(scale, maxMountedScale());
+            contentMode = MathHelper.clamp_int(contentMode, CONTENT_WAILA, CONTENT_SCANNER);
+            backgroundOpacity = MathHelper.clamp_int(backgroundOpacity, 0, MAX_OPACITY);
         }
 
         public boolean sameAs(StatusSettings other) {
-            return samePlacement(other) && showBase == other.showBase && sameContent(other);
+            return samePlacement(other) && showBase == other.showBase
+                && sizeMode == other.sizeMode
+                && mountWidth == other.mountWidth
+                && mountHeight == other.mountHeight
+                && backgroundOpacity == other.backgroundOpacity
+                && sameContent(other);
         }
 
         public boolean sameContent(StatusSettings other) {
             return showHead == other.showHead && showBody == other.showBody
                 && showTail == other.showTail
                 && showAdvanced == other.showAdvanced
-                && showIcon == other.showIcon;
+                && showIcon == other.showIcon
+                && contentMode == other.contentMode
+                && hideCommonLines == other.hideCommonLines;
         }
 
         public void write(ByteBuf buf) {
@@ -218,7 +315,13 @@ public class TileMachineStatus extends TileEntity implements PanelMount.Mountabl
             if (showAdvanced) flags |= 1 << 3;
             if (showIcon) flags |= 1 << 4;
             if (showBase) flags |= 1 << 5;
+            if (hideCommonLines) flags |= 1 << 6;
             buf.writeByte(flags);
+            buf.writeShort(mountWidth);
+            buf.writeShort(mountHeight);
+            buf.writeByte(contentMode);
+            buf.writeByte(backgroundOpacity);
+            buf.writeByte(sizeMode);
         }
 
         public static StatusSettings read(ByteBuf buf) {
@@ -231,6 +334,12 @@ public class TileMachineStatus extends TileEntity implements PanelMount.Mountabl
             settings.showAdvanced = (flags & 1 << 3) != 0;
             settings.showIcon = (flags & 1 << 4) != 0;
             settings.showBase = (flags & 1 << 5) != 0;
+            settings.hideCommonLines = (flags & 1 << 6) != 0;
+            settings.mountWidth = buf.readShort();
+            settings.mountHeight = buf.readShort();
+            settings.contentMode = buf.readByte();
+            settings.backgroundOpacity = buf.readByte();
+            settings.sizeMode = buf.readByte();
             return settings;
         }
 
@@ -242,6 +351,12 @@ public class TileMachineStatus extends TileEntity implements PanelMount.Mountabl
             tag.setBoolean(TAG_ADVANCED, showAdvanced);
             tag.setBoolean(TAG_ICON, showIcon);
             tag.setBoolean(TAG_BASE, showBase);
+            tag.setShort(TAG_MOUNT_WIDTH, (short) mountWidth);
+            tag.setShort(TAG_MOUNT_HEIGHT, (short) mountHeight);
+            tag.setByte(TAG_CONTENT_MODE, (byte) contentMode);
+            tag.setBoolean(TAG_HIDE_COMMON, hideCommonLines);
+            tag.setByte(TAG_OPACITY, (byte) backgroundOpacity);
+            tag.setByte(TAG_SIZE_MODE, (byte) sizeMode);
         }
 
         public void read(NBTTagCompound tag) {
@@ -252,6 +367,18 @@ public class TileMachineStatus extends TileEntity implements PanelMount.Mountabl
             showAdvanced = readFlag(tag, TAG_ADVANCED, showAdvanced);
             showIcon = readFlag(tag, TAG_ICON, showIcon);
             showBase = readFlag(tag, TAG_BASE, showBase);
+            mountWidth = tag.hasKey(TAG_MOUNT_WIDTH) ? tag.getShort(TAG_MOUNT_WIDTH) : MOUNT_PIXELS_PER_BLOCK;
+            mountHeight = tag.hasKey(TAG_MOUNT_HEIGHT) ? tag.getShort(TAG_MOUNT_HEIGHT) : MOUNT_PIXELS_PER_BLOCK;
+            contentMode = tag.getByte(TAG_CONTENT_MODE);
+            hideCommonLines = tag.getBoolean(TAG_HIDE_COMMON);
+            backgroundOpacity = tag.hasKey(TAG_OPACITY) ? tag.getByte(TAG_OPACITY) : MAX_OPACITY;
+            sizeMode = tag.getByte(TAG_SIZE_MODE);
+            // Saves from 0.1.1 hold a floating scale and offsets that mounted screens ignored back then.
+            if (isMounted() && !tag.hasKey(TAG_MOUNT_WIDTH)) {
+                scale = DEFAULT_SCALE;
+                offsetX = offsetY = offsetZ = 0;
+                rotation = PanelMount.snapRotation(rotation);
+            }
         }
     }
 }

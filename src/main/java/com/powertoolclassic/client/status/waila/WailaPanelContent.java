@@ -79,7 +79,7 @@ public class WailaPanelContent implements StatusSurface.Content {
     }
 
     public static StatusSurface.Content build(World world, EntityPlayer player, TileMachineStatus display,
-        NBTTagCompound remoteTag, String[] blacklist) {
+        NBTTagCompound remoteTag, List<String> scannerLines, String[] blacklist) {
         final int x = display.getTargetX(), y = display.getTargetY(), z = display.getTargetZ();
         final int side = sideFacing(display);
         final MovingObjectPosition hit = new MovingObjectPosition(
@@ -96,8 +96,12 @@ public class WailaPanelContent implements StatusSurface.Content {
         final StatusSettings settings = display.settings;
         final List<String> lines = new ObjectArrayList<>();
         if (settings.showHead) lines.addAll(section(HEAD, stack, accessor, false, blacklist));
-        if (settings.showBody) lines.addAll(section(BODY, stack, accessor, settings.showAdvanced, blacklist));
-        if (settings.showTail) lines.addAll(section(TAIL, stack, accessor, false, blacklist));
+        if (scannerLines != null) {
+            lines.addAll(scannerLines);
+        } else {
+            if (settings.showBody) lines.addAll(section(BODY, stack, accessor, settings.showAdvanced, blacklist));
+            if (settings.showTail) lines.addAll(section(TAIL, stack, accessor, false, blacklist));
+        }
         if (lines.isEmpty()) return null;
         final ItemStack icon = settings.showIcon ? stack : null;
         if (TOOLTIP_X == null || TOOLTIP_Y == null

@@ -16,6 +16,7 @@ import net.minecraftforge.event.world.WorldEvent;
 
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.status.gregtech.GtInfoData;
 import com.powertoolclassic.status.waila.WailaServerBridge;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -155,8 +156,14 @@ public class StatusServer {
         if (world.getBlock(x, y, z)
             .isAir(world, x, y, z)) return new CacheEntry(PacketStatusData.STATE_REMOVED, null);
         final TileEntity tile = world.getTileEntity(x, y, z);
-        if (tile == null || !MachineStatus.wailaLoaded) return new CacheEntry(PacketStatusData.STATE_OK, null);
-        final NBTTagCompound tag = WailaServerBridge.collect(player, world, tile, x, y, z);
+        if (tile == null) return new CacheEntry(PacketStatusData.STATE_OK, null);
+        NBTTagCompound tag = null;
+        if (display.settings.showsScanner() && MachineStatus.gregtechLoaded) {
+            tag = ScannerInfo.write(GtInfoData.collect(tile, display.settings.hidesCommonLines()));
+        }
+        if (tag == null && MachineStatus.wailaLoaded) {
+            tag = WailaServerBridge.collect(player, world, tile, x, y, z);
+        }
         if (tag == null) return new CacheEntry(PacketStatusData.STATE_OK, null);
         final byte[] data;
         try {
@@ -207,12 +214,15 @@ public class StatusServer {
     private static class TargetKey {
 
         private final int dimension, x, y, z;
+        private final boolean scanner, hideCommonLines;
 
-        private TargetKey(int dimension, int x, int y, int z) {
+        private TargetKey(int dimension, int x, int y, int z, boolean scanner, boolean hideCommonLines) {
             this.dimension = dimension;
             this.x = x;
             this.y = y;
             this.z = z;
+            this.scanner = scanner;
+            this.hideCommonLines = hideCommonLines;
         }
 
         private static TargetKey of(TileMachineStatus display) {
@@ -220,7 +230,9 @@ public class StatusServer {
                 display.getWorldObj().provider.dimensionId,
                 display.getTargetX(),
                 display.getTargetY(),
-                display.getTargetZ());
+                display.getTargetZ(),
+                display.settings.showsScanner(),
+                display.settings.hidesCommonLines());
         }
 
         @Override
@@ -228,12 +240,14 @@ public class StatusServer {
             return other instanceof TargetKey key && key.dimension == dimension
                 && key.x == x
                 && key.y == y
-                && key.z == z;
+                && key.z == z
+                && key.scanner == scanner
+                && key.hideCommonLines == hideCommonLines;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(dimension, x, y, z);
+            return Objects.hash(dimension, x, y, z, scanner, hideCommonLines);
         }
     }
 }
