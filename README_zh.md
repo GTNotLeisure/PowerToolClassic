@@ -66,7 +66,7 @@ TeaCon [PowerTool](https://github.com/teaconmc/PowerTool) 的非官方 Minecraft
 ### 从 0.1.2 升级
 
 - 告示牌的配置分类由 `signs` 改名为 `holographic_sign`，`placeholderInterval` 改名为 `placeholderRefreshTicks`。旧配置文件会在启动时自动迁移，原有数值保留。
-- 原来配方展示板、机器状态展示板、物品展示板各自的 `viewDistance` 合并为通用的 `general.viewDistance`，旧值不会迁移。调整过这几项的服主请在升级后重新设置。
+- 原来配方展示板、机器状态展示板各自的 `viewDistance` 合并为通用的 `general.viewDistance`，旧值不会迁移。调整过这几项的服主请在升级后重新设置。
 
 ## 前置与联动
 

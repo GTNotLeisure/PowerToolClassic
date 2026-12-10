@@ -66,7 +66,7 @@ Highlights selected block types through walls while held or worn in the helmet s
 ### Upgrading from 0.1.2
 
 - The sign config category was renamed from `signs` to `holographic_sign`, and `placeholderInterval` to `placeholderRefreshTicks`. Old config files are migrated on startup and keep their values.
-- The separate `viewDistance` settings of recipe displays, machine status displays and item displays were merged into `general.viewDistance`; their old values are not carried over. Server owners who changed them should set the new one after updating.
+- The separate `viewDistance` settings of recipe displays and machine status displays were merged into `general.viewDistance`; their old values are not carried over. Server owners who changed them should set the new one after updating.
 
 ## Dependencies
 
