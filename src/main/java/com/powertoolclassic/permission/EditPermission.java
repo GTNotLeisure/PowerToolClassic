@@ -106,6 +106,7 @@ public class EditPermission {
     @SubscribeEvent
     public void onLogout(PlayerLoggedOutEvent event) {
         SENT_RIGHTS.remove(event.player.getUniqueID());
+        EditGate.forget(event.player.getUniqueID());
     }
 
     @SubscribeEvent

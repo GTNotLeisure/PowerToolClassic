@@ -31,6 +31,7 @@ import net.minecraftforge.common.util.Constants;
 import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.panel.PanelPlacement;
 import com.powertoolclassic.panel.PlacementLimits;
+import com.powertoolclassic.panel.ViewDistance;
 import com.powertoolclassic.permission.EditPermission;
 
 import cpw.mods.fml.relauncher.Side;
@@ -63,7 +64,6 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     private static final String MISSING_SCORE = "-", MISSING_OBJECTIVE = "?", ANY_HOLDER = "*";
     private static final int DATA_VERSION = 1;
     private static final double RENDER_RADIUS = 8;
-    private static final double MIN_VIEW_BLOCKS = 16, MAX_VIEW_BLOCKS = 64, VIEW_BLOCKS_PER_SCALE = 48;
 
     public static final String TAG_VERSION = "v", TAG_COLOR = "color", TAG_SCALE = "scale", TAG_ALIGN = "align",
         TAG_LOCK = "lock", TAG_Y_ROTATE = "rotate", TAG_X_ROTATE = "xRotate", TAG_BIDIRECTIONAL = "bidirectional",
@@ -94,8 +94,8 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     public Object renderCache;
     public boolean clientEditing;
 
-    private boolean hasPlaceholders;
-    private boolean needsRefresh = true;
+    public boolean hasPlaceholders;
+    public boolean needsRefresh = true;
 
     public abstract SignType getType();
 
@@ -226,7 +226,7 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         }
         if (!hasPlaceholders) return;
         final long time = worldObj.getTotalWorldTime() + Math.abs(xCoord * 31 + zCoord * 17 + yCoord);
-        if (time % HoloSigns.placeholderInterval == 0) refreshShownLines();
+        if (time % HoloSigns.placeholderRefreshTicks == 0) refreshShownLines();
     }
 
     public void refreshShownLines() {
@@ -332,13 +332,11 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         return Math.max(Math.abs(xOffset), Math.max(Math.abs(yOffset), Math.abs(zOffset)));
     }
 
-    // Small text is unreadable long before the default 64 blocks, so it stops drawing sooner.
     @Override
     @SideOnly(Side.CLIENT)
     public double getMaxRenderDistanceSquared() {
-        final double reach = Math.min(MAX_VIEW_BLOCKS, Math.max(MIN_VIEW_BLOCKS, VIEW_BLOCKS_PER_SCALE * scale))
-            + furthestOffset();
-        return reach * reach;
+        if (isMounted()) return ViewDistance.reachSquared(1, 0);
+        return ViewDistance.reachSquared(scale, furthestOffset());
     }
 
     @Override

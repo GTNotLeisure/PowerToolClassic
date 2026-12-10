@@ -20,8 +20,8 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 import com.powertoolclassic.PowerToolClassic;
-import com.powertoolclassic.client.status.PlainContent;
-import com.powertoolclassic.client.status.StatusSurface;
+import com.powertoolclassic.client.panel.ContentSurface;
+import com.powertoolclassic.client.panel.PlainContent;
 import com.powertoolclassic.status.TileMachineStatus;
 import com.powertoolclassic.status.TileMachineStatus.StatusSettings;
 
@@ -38,7 +38,9 @@ import mcp.mobius.waila.overlay.DisplayUtil;
 import mcp.mobius.waila.overlay.OverlayConfig;
 import mcp.mobius.waila.overlay.Tooltip;
 
-public class WailaPanelContent implements StatusSurface.Content {
+public class WailaPanelContent implements ContentSurface.Content {
+
+    private static final int[] FRAME_COLORS = new int[3];
 
     private static final int HEAD = 0, BODY = 1, TAIL = 2;
     private static final int ICON_LEFT = 5, ICON_HALF = 8;
@@ -75,10 +77,14 @@ public class WailaPanelContent implements StatusSurface.Content {
     }
 
     public static int[] frameColors() {
-        return new int[] { OverlayConfig.bgcolor, OverlayConfig.gradient1, OverlayConfig.gradient2 };
+        final int[] colors = FRAME_COLORS;
+        colors[0] = OverlayConfig.bgcolor;
+        colors[1] = OverlayConfig.gradient1;
+        colors[2] = OverlayConfig.gradient2;
+        return colors;
     }
 
-    public static StatusSurface.Content build(World world, EntityPlayer player, TileMachineStatus display,
+    public static ContentSurface.Content build(World world, EntityPlayer player, TileMachineStatus display,
         NBTTagCompound remoteTag, List<String> scannerLines, String[] blacklist) {
         final int x = display.getTargetX(), y = display.getTargetY(), z = display.getTargetZ();
         final int side = sideFacing(display);

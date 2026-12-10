@@ -4,7 +4,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.world.World;
 
 import com.powertoolclassic.network.PowerToolClassicNetwork;
-import com.powertoolclassic.permission.EditPermission;
+import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.status.TileMachineStatus.StatusSettings;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -75,9 +75,11 @@ public class PacketStatusAction implements IMessage {
         final World world = player.worldObj;
         if (!world.blockExists(x, y, z)) return;
         if (!(world.getTileEntity(x, y, z) instanceof TileMachineStatus display)
-            || !EditPermission.canEditInRange(player, display, display.owner)) {
+            || !EditGate.mayEdit(player, display, display.owner)) {
             return;
         }
+        if (action == ACTION_SETTINGS ? EditGate.settingsTooFast(player, display)
+            : EditGate.contentTooFast(player, display)) return;
         switch (action) {
             case ACTION_SETTINGS -> {
                 final int oldSide = display.settings.mountSide;

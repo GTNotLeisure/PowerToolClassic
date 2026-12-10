@@ -7,6 +7,7 @@ import net.minecraftforge.common.MinecraftForge;
 
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.panel.PacketOpenEditor;
 import com.powertoolclassic.permission.EditPermission;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -17,12 +18,11 @@ import cpw.mods.fml.relauncher.Side;
 public class MachineStatus {
 
     public static final String WAILA_MODID = "Waila";
-    public static final int PACKET_REQUEST = 20, PACKET_DATA = 21, PACKET_ACTION = 22, PACKET_OPEN_GUI = 23;
+    public static final int PACKET_REQUEST = 20, PACKET_DATA = 21, PACKET_ACTION = 22;
 
     public static BlockMachineStatus block;
     public static boolean wailaLoaded, gregtechLoaded;
     public static Consumer<PacketStatusData> statusDataHandler = message -> {};
-    public static Consumer<PacketOpenStatusGui> openGuiHandler = message -> {};
 
     private MachineStatus() {}
 
@@ -36,11 +36,6 @@ public class MachineStatus {
             .registerMessage(PacketStatusData.Handler.class, PacketStatusData.class, PACKET_DATA, Side.CLIENT);
         PowerToolClassicNetwork.CHANNEL
             .registerMessage(PacketStatusAction.Handler.class, PacketStatusAction.class, PACKET_ACTION, Side.SERVER);
-        PowerToolClassicNetwork.CHANNEL.registerMessage(
-            PacketOpenStatusGui.Handler.class,
-            PacketOpenStatusGui.class,
-            PACKET_OPEN_GUI,
-            Side.CLIENT);
     }
 
     public static void init() {
@@ -62,7 +57,7 @@ public class MachineStatus {
     }
 
     public static void openSettings(EntityPlayerMP player, TileMachineStatus display) {
-        PowerToolClassicNetwork.CHANNEL
-            .sendTo(new PacketOpenStatusGui(display, StatusBinding.canEnterCoordinates(player)), player);
+        PacketOpenEditor
+            .send(player, display, StatusBinding.canEnterCoordinates(player) ? PacketOpenEditor.OPTION_COORDINATES : 0);
     }
 }

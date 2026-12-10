@@ -8,7 +8,7 @@ navigation:
 
 # Face Mounting
 
-All three displays can mount onto a block face like a cover, filling the entire face.
+All displays can mount onto a block face like a cover, filling the entire face.
 
 ## How to mount
 

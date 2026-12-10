@@ -27,8 +27,9 @@ public class ItemBlockMachineStatus extends ItemBlock {
         float hitX, float hitY, float hitZ, int metadata) {
         if (!super.placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, metadata)) return false;
         if (!(world.getTileEntity(x, y, z) instanceof TileMachineStatus display)) return true;
-        display.settings.mountSide = PanelMount.mountSideOnPlace(player, world, x, y, z, side);
-        display.settings.clamp();
+        final TileMachineStatus.StatusSettings placed = display.settings.copy();
+        placed.mountSide = PanelMount.mountSideOnPlace(player, world, x, y, z, side);
+        display.applySettings(placed);
         if (!world.isRemote && player instanceof EntityPlayerMP playerMP
             && StatusBinding.bindOnPlace(playerMP, world, x, y, z, side)) {
             display.bindToSupport();

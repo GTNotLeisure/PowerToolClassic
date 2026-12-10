@@ -6,18 +6,16 @@ import java.util.UUID;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.ChatComponentTranslation;
-import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
-import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.panel.PanelMount;
+import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.permission.EditPermission;
+import com.powertoolclassic.status.gregtech.GtInfoData;
 
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -26,20 +24,12 @@ import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 public class StatusBinding {
 
     private static final int REBIND_TIMEOUT_TICKS = 30 * 20;
-    public static final String GT_OWNER_UUID = "mOwnerUuid", GT_OWNER_NAME = "mOwnerName";
     private static final Map<UUID, PendingRebind> PENDING_REBINDS = new Object2ObjectOpenHashMap<>();
 
     public static boolean canEnterCoordinates(EntityPlayer player) {
         if (MachineStatusConfig.COORDINATES_ALL.equals(MachineStatusConfig.coordinateInput)) return true;
         return MachineStatusConfig.COORDINATES_OPS.equals(MachineStatusConfig.coordinateInput)
             && EditPermission.isOperator(player);
-    }
-
-    public static void tell(EntityPlayerMP player, String key, Object... args) {
-        final ChatComponentTranslation message = new ChatComponentTranslation(key, args);
-        message.getChatStyle()
-            .setColor(EnumChatFormatting.YELLOW);
-        player.addChatMessage(message);
     }
 
     public static String checkTarget(EntityPlayerMP player, World world, int x, int y, int z) {
@@ -62,23 +52,13 @@ public class StatusBinding {
 
     // Blocks that are not GT machines have no owner to check; a GT machine whose owner cannot be read is refused.
     private static boolean ownsMachine(EntityPlayerMP player, TileEntity tile) {
-        if (tile == null) return true;
-        final NBTTagCompound tag = new NBTTagCompound();
-        try {
-            tile.writeToNBT(tag);
-        } catch (RuntimeException e) {
-            PowerToolClassic.LOG.warn("Reading the owner of {} failed", tile, e);
-            return false;
-        }
-        return isOwnerInTag(tag, player.getUniqueID(), player.getCommandSenderName());
+        if (tile == null || !MachineStatus.gregtechLoaded) return true;
+        return GtInfoData.isOwnedBy(tile, player.getUniqueID(), player.getCommandSenderName());
     }
 
-    public static boolean isOwnerInTag(NBTTagCompound tag, UUID playerId, String playerName) {
-        if (!tag.hasKey(GT_OWNER_UUID) && !tag.hasKey(GT_OWNER_NAME)) return true;
-        final String uuid = tag.getString(GT_OWNER_UUID);
-        if (!uuid.isEmpty()) return uuid.equalsIgnoreCase(playerId.toString());
-        final String name = tag.getString(GT_OWNER_NAME);
-        return !name.isEmpty() && name.equalsIgnoreCase(playerName);
+    public static boolean isOwner(UUID ownerId, String ownerName, UUID playerId, String playerName) {
+        if (ownerId != null) return ownerId.equals(playerId);
+        return ownerName != null && !ownerName.isEmpty() && ownerName.equalsIgnoreCase(playerName);
     }
 
     public static boolean bindOnPlace(EntityPlayerMP player, World world, int x, int y, int z, int side) {
@@ -103,11 +83,11 @@ public class StatusBinding {
         String problem = checkDistance(display, x, y, z);
         if (problem == null) problem = checkTarget(player, display.getWorldObj(), x, y, z);
         if (problem != null) {
-            if (report) tell(player, problem);
+            if (report) EditGate.tell(player, problem);
             return false;
         }
         display.bind(x, y, z);
-        if (report) tell(player, "powertoolclassic.machine_status.bound", x, y, z);
+        if (report) EditGate.tell(player, "powertoolclassic.machine_status.bound", x, y, z);
         return true;
     }
 
@@ -120,7 +100,7 @@ public class StatusBinding {
         pending.expiresAt = MinecraftServer.getServer()
             .getTickCounter() + REBIND_TIMEOUT_TICKS;
         PENDING_REBINDS.put(player.getUniqueID(), pending);
-        tell(player, "powertoolclassic.machine_status.rebind.start");
+        EditGate.tell(player, "powertoolclassic.machine_status.rebind.start");
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

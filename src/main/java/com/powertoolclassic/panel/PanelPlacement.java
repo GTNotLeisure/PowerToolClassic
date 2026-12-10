@@ -51,6 +51,15 @@ public class PanelPlacement {
         return isMounted() ? PanelMount.centerZ(mountSide) : 0.5 + offsetZBlocks();
     }
 
+    public double viewSize() {
+        return isMounted() ? 1 : (double) scale / DEFAULT_SCALE;
+    }
+
+    public double viewOffset() {
+        if (isMounted() && !adjustsWhenMounted()) return 0;
+        return Math.max(Math.abs(offsetXBlocks()), Math.max(Math.abs(offsetYBlocks()), Math.abs(offsetZBlocks())));
+    }
+
     public boolean isMounted() {
         return PanelMount.isMounted(mountSide);
     }

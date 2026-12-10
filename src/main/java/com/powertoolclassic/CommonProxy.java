@@ -1,11 +1,13 @@
 package com.powertoolclassic;
 
 import com.powertoolclassic.glass.ExamineGlass;
+import com.powertoolclassic.itemdisplay.ItemDisplays;
+import com.powertoolclassic.panel.PacketOpenEditor;
 import com.powertoolclassic.panel.PlacementLimits;
+import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.permission.EditPermission;
 import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.sign.HoloSigns;
-import com.powertoolclassic.sign.PacketUpdateSign;
 import com.powertoolclassic.status.MachineStatus;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -18,8 +20,10 @@ public class CommonProxy {
         EditPermission.preInit();
         HoloSigns.preInit();
         PlacementLimits.preInit();
+        PacketOpenEditor.register();
         MachineStatus.preInit();
         ExamineGlass.preInit();
+        ItemDisplays.preInit();
     }
 
     public void init() {
@@ -33,7 +37,7 @@ public class CommonProxy {
 
     public void serverStopped() {
         EditPermission.onServerStopped();
-        PacketUpdateSign.onServerStopped();
+        EditGate.onServerStopped();
         MachineStatus.onServerStopped();
     }
 }

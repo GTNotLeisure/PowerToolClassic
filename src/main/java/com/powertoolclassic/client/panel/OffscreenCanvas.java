@@ -1,11 +1,26 @@
 package com.powertoolclassic.client.panel;
 
+import java.nio.ByteBuffer;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.shader.Framebuffer;
 
+import org.lwjgl.opengl.ARBFramebufferObject;
+import org.lwjgl.opengl.ContextCapabilities;
+import org.lwjgl.opengl.EXTFramebufferObject;
+import org.lwjgl.opengl.EXTTextureFilterAnisotropic;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
+import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
+
+import com.powertoolclassic.Config;
+import com.powertoolclassic.PowerToolClassic;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class OffscreenCanvas {
 
@@ -13,9 +28,35 @@ public class OffscreenCanvas {
     private static final float BEHIND_DRAWN = -900;
     private static final int RECT_VALUES = 4;
     private static final float COLOR_MAX = 255;
+    private static final int BYTES_PER_PIXEL = 4;
+    private static final long BYTES_PER_MEGABYTE = 1024 * 1024;
+    // A canvas drawn within this time is on screen, so freeing it would only make it paint again next frame.
+    private static final long IN_USE_MS = 2000;
+    private static final int MAX_SHARED_SCRATCH_PIXELS = 4 * 1024 * 1024;
+    private static final float MAX_ANISOTROPY = 8;
+    private static final float MIN_LOD_BIAS = -4, LOD_BIAS_STEP = 0.05F;
+    private static final double LN2 = Math.log(2);
+    public static final float FAINT_ALPHA = 0.004F;
+    private static final float SOLID_ALPHA = 0.99F;
+    public static final float NO_FADE = -1;
 
-    private Framebuffer framebuffer;
+    private static final ObjectArrayList<OffscreenCanvas> LIVE = new ObjectArrayList<>();
+    private static Framebuffer scratch;
+    private static long usedBytes;
+    private static int maxTextureSize;
+    private static boolean capabilitiesRead, anisotropySupported;
+    private static MipmapCall mipmapCall;
+
+    private int texture = -1, width, height;
+    private long bytes, lastUsed;
+    private float lodBias;
     private int background;
+
+    private interface MipmapCall {
+
+        /** Builds the smaller levels of the bound 2D texture from its full-size level. */
+        void generate();
+    }
 
     public void setBackground(int rgb) {
         background = rgb;
@@ -25,28 +66,43 @@ public class OffscreenCanvas {
         return OpenGlHelper.isFramebufferEnabled();
     }
 
+    // With mipmaps a distant canvas averages its texels, so text edges come out partly transparent.
+    public static boolean smoothsDistance() {
+        readCapabilities();
+        return mipmapCall != null;
+    }
+
+    public static int maxTextureSize() {
+        readCapabilities();
+        return maxTextureSize;
+    }
+
     public boolean isReady() {
-        return framebuffer != null;
+        return texture >= 0;
     }
 
     public void paint(int widthUnits, int heightUnits, int pixelsPerUnit, Runnable painter) {
-        final int width = widthUnits * pixelsPerUnit;
-        final int height = heightUnits * pixelsPerUnit;
-        if (framebuffer == null) {
-            framebuffer = new Framebuffer(width, height, true);
-        } else if (framebuffer.framebufferWidth != width || framebuffer.framebufferHeight != height) {
-            framebuffer.createBindFramebuffer(width, height);
-        }
-        framebuffer.setFramebufferColor(
+        paint(widthUnits, heightUnits, pixelsPerUnit, NO_FADE, painter);
+    }
+
+    // With a fade of 0 to 1 the picture is stored premultiplied: everything drawn becomes a box of that opacity,
+    // and only solid text and icons keep their full colour.
+    public void paint(int widthUnits, int heightUnits, int pixelsPerUnit, float fade, Runnable painter) {
+        readCapabilities();
+        final int pixelsWide = Math.max(1, Math.min(maxTextureSize, widthUnits * pixelsPerUnit));
+        final int pixelsHigh = Math.max(1, Math.min(maxTextureSize, heightUnits * pixelsPerUnit));
+        prepareScratch(pixelsWide, pixelsHigh);
+        scratch.setFramebufferColor(
             (background >> 16 & 0xFF) / COLOR_MAX,
             (background >> 8 & 0xFF) / COLOR_MAX,
             (background & 0xFF) / COLOR_MAX,
             0);
         GL11.glPushAttrib(GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glDepthMask(true);
-        framebuffer.framebufferClear();
+        scratch.framebufferClear();
         GL11.glPopAttrib();
-        framebuffer.bindFramebuffer(true);
+        scratch.bindFramebuffer(false);
+        GL11.glViewport(0, 0, pixelsWide, pixelsHigh);
         GL11.glMatrixMode(GL11.GL_PROJECTION);
         GL11.glPushMatrix();
         GL11.glLoadIdentity();
@@ -62,10 +118,171 @@ public class OffscreenCanvas {
             GL11.glPopMatrix();
             GL11.glMatrixMode(GL11.GL_MODELVIEW);
             GL11.glPopMatrix();
-            Minecraft.getMinecraft()
-                .getFramebuffer()
-                .bindFramebuffer(true);
+            final int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+            try {
+                keep(pixelsWide, pixelsHigh, fade);
+            } finally {
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, previous);
+                Minecraft.getMinecraft()
+                    .getFramebuffer()
+                    .bindFramebuffer(true);
+            }
         }
+    }
+
+    private static void prepareScratch(int pixelsWide, int pixelsHigh) {
+        if (scratch == null) {
+            scratch = new Framebuffer(pixelsWide, pixelsHigh, true);
+            return;
+        }
+        if (scratch.framebufferWidth >= pixelsWide && scratch.framebufferHeight >= pixelsHigh) return;
+        int wide = Math.max(pixelsWide, scratch.framebufferWidth);
+        int high = Math.max(pixelsHigh, scratch.framebufferHeight);
+        if ((long) wide * high > MAX_SHARED_SCRATCH_PIXELS) {
+            wide = pixelsWide;
+            high = pixelsHigh;
+        }
+        scratch.createBindFramebuffer(wide, high);
+    }
+
+    // Copies the drawn area out of the scratch buffer, which is still bound for reading.
+    private void keep(int pixelsWide, int pixelsHigh, float fade) {
+        if (texture < 0 || width != pixelsWide || height != pixelsHigh) {
+            final long levels = mipmapCall != null ? 4 : 3;
+            final long needed = (long) pixelsWide * pixelsHigh * BYTES_PER_PIXEL * levels / 3;
+            freeTexture();
+            makeRoom(needed);
+            texture = GL11.glGenTextures();
+            width = pixelsWide;
+            height = pixelsHigh;
+            bytes = needed;
+            usedBytes += needed;
+            LIVE.add(this);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+            GL11.glTexImage2D(
+                GL11.GL_TEXTURE_2D,
+                0,
+                GL11.GL_RGBA8,
+                width,
+                height,
+                0,
+                GL11.GL_RGBA,
+                GL11.GL_UNSIGNED_BYTE,
+                (ByteBuffer) null);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            if (anisotropySupported) GL11.glTexParameterf(
+                GL11.GL_TEXTURE_2D,
+                EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT,
+                Math.min(MAX_ANISOTROPY, OpenGlHelper.anisotropicFilteringMax));
+            lodBias = 0;
+        } else {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        }
+        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+        if (fade >= 0) {
+            bakeFade(fade);
+            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
+        }
+        if (mipmapCall != null) {
+            mipmapCall.generate();
+            // A mipmap filter on a texture without its smaller levels samples nothing, so it waits for them.
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+        }
+        lastUsed = Minecraft.getSystemTime();
+    }
+
+    // Font, item and tooltip drawing overwrite or square the alpha they draw over, so the alpha of the first copy
+    // only tells what was drawn. The bound texture is drawn back into the scratch buffer one texel per pixel.
+    private static void bakeFade(float fade) {
+        GL11.glPushAttrib(
+            GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT
+                | GL11.GL_DEPTH_BUFFER_BIT
+                | GL11.GL_CURRENT_BIT
+                | GL11.GL_LIGHTING_BIT
+                | GL11.GL_TEXTURE_BIT);
+        GL11.glMatrixMode(GL11.GL_PROJECTION);
+        GL11.glPushMatrix();
+        GL11.glLoadIdentity();
+        GL11.glOrtho(0, 1, 0, 1, -1, 1);
+        GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        GL11.glPushMatrix();
+        GL11.glLoadIdentity();
+        try {
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+            GL11.glClearColor(0, 0, 0, 0);
+            GL11.glDepthMask(true);
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glDisable(GL11.GL_LIGHTING);
+            GL11.glDisable(GL11.GL_CULL_FACE);
+            GL11.glEnable(GL11.GL_DEPTH_TEST);
+            GL11.glEnable(GL11.GL_ALPHA_TEST);
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GL11.glDepthFunc(GL11.GL_ALWAYS);
+            GL11.glAlphaFunc(GL11.GL_GREATER, FAINT_ALPHA);
+            GL11.glColor4f(fade, fade, fade, 1);
+            fullQuad();
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GL11.glDisable(GL11.GL_ALPHA_TEST);
+            GL11.glDepthMask(false);
+            GL11.glDepthFunc(GL11.GL_EQUAL);
+            GL11.glColorMask(false, false, false, true);
+            GL11.glColor4f(1, 1, 1, fade);
+            fullQuad();
+            GL11.glColorMask(true, true, true, true);
+            GL11.glDepthFunc(GL11.GL_ALWAYS);
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GL11.glEnable(GL11.GL_ALPHA_TEST);
+            GL11.glAlphaFunc(GL11.GL_GREATER, SOLID_ALPHA);
+            GL11.glColor4f(1, 1, 1, 1);
+            fullQuad();
+        } finally {
+            GL11.glMatrixMode(GL11.GL_PROJECTION);
+            GL11.glPopMatrix();
+            GL11.glMatrixMode(GL11.GL_MODELVIEW);
+            GL11.glPopMatrix();
+            GL11.glPopAttrib();
+        }
+    }
+
+    private static void fullQuad() {
+        final Tessellator tessellator = Tessellator.instance;
+        tessellator.startDrawingQuads();
+        tessellator.addVertexWithUV(0, 0, 0, 0, 0);
+        tessellator.addVertexWithUV(1, 0, 0, 1, 0);
+        tessellator.addVertexWithUV(1, 1, 0, 1, 1);
+        tessellator.addVertexWithUV(0, 1, 0, 0, 1);
+        tessellator.draw();
+    }
+
+    private static void makeRoom(long needed) {
+        final long budget = Config.canvasMemoryMegabytes * BYTES_PER_MEGABYTE;
+        if (usedBytes + needed <= budget || LIVE.isEmpty()) return;
+        final long now = Minecraft.getSystemTime();
+        LIVE.sort((a, b) -> Long.compare(a.lastUsed, b.lastUsed));
+        while (!LIVE.isEmpty() && usedBytes + needed > budget) {
+            final OffscreenCanvas oldest = LIVE.get(0);
+            if (now - oldest.lastUsed < IN_USE_MS) return;
+            oldest.freeTexture();
+        }
+    }
+
+    private static void readCapabilities() {
+        if (capabilitiesRead) return;
+        capabilitiesRead = true;
+        maxTextureSize = Minecraft.getGLMaximumTextureSize();
+        final ContextCapabilities capabilities = GLContext.getCapabilities();
+        final boolean anySize = capabilities.OpenGL20 || capabilities.GL_ARB_texture_non_power_of_two;
+        if (anySize && capabilities.OpenGL30) mipmapCall = () -> GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        else if (anySize && capabilities.GL_ARB_framebuffer_object)
+            mipmapCall = () -> ARBFramebufferObject.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        else if (anySize && capabilities.GL_EXT_framebuffer_object)
+            mipmapCall = () -> EXTFramebufferObject.glGenerateMipmapEXT(GL11.GL_TEXTURE_2D);
+        anisotropySupported = OpenGlHelper.anisotropicFilteringSupported;
+        if (mipmapCall == null) PowerToolClassic.LOG.info("No mipmap support, distant panel text may shimmer");
     }
 
     // Items and text blend their own alpha into the canvas, but the world quad is drawn as a cutout.
@@ -120,17 +337,44 @@ public class OffscreenCanvas {
         }
     }
 
-    public float[] bindTexture() {
-        if (framebuffer == null) return null;
-        framebuffer.bindFramebufferTexture();
-        return new float[] { framebuffer.framebufferWidth / (float) framebuffer.framebufferTextureWidth,
-            framebuffer.framebufferHeight / (float) framebuffer.framebufferTextureHeight };
+    public boolean bindTexture() {
+        if (texture < 0) return false;
+        lastUsed = Minecraft.getSystemTime();
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+        return true;
+    }
+
+    public int pixelWidth() {
+        return width;
+    }
+
+    // Mipmaps take over once a texel is smaller than a screen pixel. The bias moves that point out to
+    // Config.sharpDistance for this picture, whose texels are texelBlocks wide. Call it with the texture bound.
+    public void keepSharpWithin(float texelBlocks) {
+        if (mipmapCall == null || texture < 0) return;
+        float bias = 0;
+        if (Config.sharpDistance > 0 && texelBlocks > 0) {
+            final Minecraft mc = Minecraft.getMinecraft();
+            final double pixelBlocks = Config.sharpDistance * 2
+                * Math.tan(Math.toRadians(mc.gameSettings.fovSetting) / 2)
+                / Math.max(1, mc.displayHeight);
+            bias = (float) Math.max(MIN_LOD_BIAS, Math.min(0, -Math.log(pixelBlocks / texelBlocks) / LN2));
+        }
+        if (Math.abs(bias - lodBias) < LOD_BIAS_STEP) return;
+        lodBias = bias;
+        GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_LOD_BIAS, bias);
     }
 
     public void release() {
-        if (framebuffer != null) {
-            framebuffer.deleteFramebuffer();
-            framebuffer = null;
-        }
+        freeTexture();
+    }
+
+    private void freeTexture() {
+        if (texture < 0) return;
+        GL11.glDeleteTextures(texture);
+        texture = -1;
+        usedBytes -= bytes;
+        bytes = 0;
+        LIVE.remove(this);
     }
 }

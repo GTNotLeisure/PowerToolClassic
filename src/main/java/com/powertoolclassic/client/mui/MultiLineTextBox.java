@@ -1,4 +1,4 @@
-package com.powertoolclassic.client.panel;
+package com.powertoolclassic.client.mui;
 
 import java.util.List;
 import java.util.function.Predicate;

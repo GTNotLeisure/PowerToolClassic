@@ -1,6 +1,7 @@
 package com.powertoolclassic.sign;
 
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +53,7 @@ public class TileHoloSignLink extends TileHoloSign {
             if (scheme == null || uri.getHost() == null) return null;
             final String lower = scheme.toLowerCase(Locale.ROOT);
             return lower.equals("http") || lower.equals("https") ? uri : null;
-        } catch (Exception e) {
+        } catch (URISyntaxException e) {
             return null;
         }
     }

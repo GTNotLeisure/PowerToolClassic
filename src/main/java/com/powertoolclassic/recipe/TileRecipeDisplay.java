@@ -1,40 +1,34 @@
 package com.powertoolclassic.recipe;
 
-import java.util.UUID;
 import java.util.regex.Pattern;
 
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.network.Packet;
-import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 
-import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.panel.PanelPlacement;
 import com.powertoolclassic.panel.PlacementLimits;
-import com.powertoolclassic.permission.EditPermission;
+import com.powertoolclassic.panel.TileDisplay;
+import com.powertoolclassic.panel.ViewDistance;
 
 import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 
-public class TileRecipeDisplay extends TileEntity implements PanelMount.Mountable {
+public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySettings> {
 
     private static final double RENDER_REACH_BASE = 0.5, RENDER_REACH_PER_SCALE = 0.02, MIN_RENDER_REACH = 3;
-    private static final double MOUNTED_VIEW_SCALE = 0.6;
     public static final int MAX_RECIPE_LENGTH = 32768;
     public static final int MAX_RECIPE_BYTES = 65535;
 
-    private static final String TAG_RECIPE = "Recipe", TAG_FACING = "Facing", TAG_ITEM_TOOLTIPS = "ItemTooltips",
-        TAG_CLICK_LOOKUP = "ClickLookup", TAG_THEME = "Theme", TAG_OWNER_MOST = "OwnerMost",
-        TAG_OWNER_LEAST = "OwnerLeast";
+    private static final String TAG_RECIPE = "Recipe", TAG_ITEM_TOOLTIPS = "ItemTooltips",
+        TAG_CLICK_LOOKUP = "ClickLookup", TAG_THEME = "Theme";
 
     public String recipe;
-    public int facing;
-    public DisplaySettings settings = new DisplaySettings();
-    public UUID owner;
+
+    public TileRecipeDisplay() {
+        super(new DisplaySettings());
+    }
 
     // NBT strings go through DataOutput.writeUTF, which throws above 65535 encoded bytes.
     public static boolean isStorableRecipe(String recipe) {
@@ -48,83 +42,41 @@ public class TileRecipeDisplay extends TileEntity implements PanelMount.Mountabl
     }
 
     @Override
-    public int getMountSide() {
-        return settings.mountSide;
-    }
-
-    public void applySettings(DisplaySettings changed) {
-        settings = changed.copy();
-        settings.clamp();
+    protected DisplaySettings sanitized(DisplaySettings changed) {
+        final DisplaySettings copy = changed.copy();
+        copy.clamp();
+        return copy;
     }
 
     @Override
-    public boolean canUpdate() {
-        return false;
-    }
-
-    @Override
-    public void writeToNBT(NBTTagCompound tag) {
-        super.writeToNBT(tag);
-        writeDisplay(tag);
-        EditPermission.writeUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST, owner);
-    }
-
-    @Override
-    public void readFromNBT(NBTTagCompound tag) {
-        super.readFromNBT(tag);
-        readDisplay(tag);
-        owner = EditPermission.readUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST);
-    }
-
-    private void writeDisplay(NBTTagCompound tag) {
+    protected void writeDisplay(NBTTagCompound tag) {
         if (recipe != null) tag.setString(TAG_RECIPE, recipe);
-        tag.setInteger(TAG_FACING, facing);
         settings.write(tag);
     }
 
-    private void readDisplay(NBTTagCompound tag) {
+    @Override
+    protected void readDisplay(NBTTagCompound tag) {
         recipe = tag.hasKey(TAG_RECIPE) ? tag.getString(TAG_RECIPE) : null;
-        facing = tag.getInteger(TAG_FACING);
         final DisplaySettings read = new DisplaySettings();
         read.read(tag);
         applySettings(read);
     }
 
     @Override
-    public Packet getDescriptionPacket() {
-        final NBTTagCompound tag = new NBTTagCompound();
-        writeDisplay(tag);
-        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
-    }
-
-    @Override
-    public void onDataPacket(NetworkManager manager, S35PacketUpdateTileEntity packet) {
-        readDisplay(packet.func_148857_g());
-    }
-
-    // Every drawn display holds a full-size canvas, however small it looks from far away.
-    @Override
     @SideOnly(Side.CLIENT)
     public double getMaxRenderDistanceSquared() {
-        final double viewScale = settings.isMounted() ? MOUNTED_VIEW_SCALE
-            : (double) settings.scale / PanelPlacement.DEFAULT_SCALE;
-        final double centerDistance = Math.max(
-            Math.abs(settings.centerX() - 0.5),
-            Math.max(Math.abs(settings.centerY() - 0.5), Math.abs(settings.centerZ() - 0.5)));
-        final double reach = Math.max(RecipeDisplays.MIN_VIEW_DISTANCE, RecipeDisplays.viewDistance * viewScale)
-            + centerDistance;
-        return reach * reach;
+        return ViewDistance.reachSquared(settings);
     }
 
     @Override
     @SideOnly(Side.CLIENT)
-    public AxisAlignedBB getRenderBoundingBox() {
-        if (settings.isMounted())
+    protected AxisAlignedBB computeRenderBounds(DisplaySettings shown) {
+        if (shown.isMounted())
             return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
-        final double reach = Math.max(MIN_RENDER_REACH, RENDER_REACH_BASE + RENDER_REACH_PER_SCALE * settings.scale);
-        final double centerX = xCoord + settings.centerX();
-        final double centerY = yCoord + settings.centerY();
-        final double centerZ = zCoord + settings.centerZ();
+        final double reach = Math.max(MIN_RENDER_REACH, RENDER_REACH_BASE + RENDER_REACH_PER_SCALE * shown.scale);
+        final double centerX = xCoord + shown.centerX();
+        final double centerY = yCoord + shown.centerY();
+        final double centerZ = zCoord + shown.centerZ();
         return AxisAlignedBB.getBoundingBox(
             centerX - reach,
             centerY - reach,

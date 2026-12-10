@@ -104,20 +104,20 @@ powertoolclassic.machine_status.no_framebuffer=Framebuffers are disabled
 
 powertoolclassic.machine_status.gui.target=Target: (%s, %s, %s) %s
 powertoolclassic.machine_status.gui.target.none=Target: Not bound
-powertoolclassic.machine_status.gui.on=On
-powertoolclassic.machine_status.gui.off=Off
+powertoolclassic.gui.on=On
+powertoolclassic.gui.off=Off
 powertoolclassic.machine_status.gui.icon=Icon: %s
 powertoolclassic.machine_status.gui.head=Name: %s
 powertoolclassic.machine_status.gui.body=Details: %s
 powertoolclassic.machine_status.gui.tail=Mod: %s
 powertoolclassic.machine_status.gui.advanced=Advanced: %s
-powertoolclassic.machine_status.gui.base=Base: %s
-powertoolclassic.machine_status.gui.size=Size: %s
-powertoolclassic.machine_status.gui.size.auto=Auto
-powertoolclassic.machine_status.gui.size.fixed=Fixed
-powertoolclassic.machine_status.gui.mount_width=Width: %s px (%s blocks)
-powertoolclassic.machine_status.gui.mount_height=Height: %s px (%s blocks)
-powertoolclassic.machine_status.gui.background_opacity=Background opacity: %s%%
+powertoolclassic.gui.base=Base: %s
+powertoolclassic.gui.size=Size: %s
+powertoolclassic.gui.size.auto=Auto
+powertoolclassic.gui.size.fixed=Fixed
+powertoolclassic.gui.mount_width=Width: %s px (%s blocks)
+powertoolclassic.gui.mount_height=Height: %s px (%s blocks)
+powertoolclassic.gui.background_opacity=Background opacity: %s%%
 powertoolclassic.machine_status.gui.content=Content: %s
 powertoolclassic.machine_status.gui.content.waila=Waila
 powertoolclassic.machine_status.gui.content.scanner=Scanner
@@ -141,3 +141,94 @@ powertoolclassic.glass.screen.hint=Selected blocks are outlined through walls wh
 powertoolclassic.glass.screen.group=%s: %s
 powertoolclassic.glass.screen.on=On
 powertoolclassic.glass.screen.off=Off
+
+tile.powertoolclassic.item_display.name=Item Display
+powertoolclassic.item_display.item.hint=Right-click with an item to display it, or with an empty hand to open settings
+powertoolclassic.item_display.no_permission=Only the placer or an operator can edit this
+powertoolclassic.item_display.too_large=This item has too much data to display
+powertoolclassic.item_display.empty=No item set. Right-click with an item to display it
+powertoolclassic.item_display.error=Failed to render item
+powertoolclassic.item_display.gui.none=No item (right-click with an item to set)
+powertoolclassic.item_display.gui.none.nei=No item (drag one in from NEI)
+powertoolclassic.gui.too_fast=Changing too fast, please wait a moment
+powertoolclassic.item_display.gui.clear=Clear
+powertoolclassic.item_display.gui.view=Item: %s
+powertoolclassic.item_display.gui.view.icon=2D Icon
+powertoolclassic.item_display.gui.view.model=3D Model
+powertoolclassic.item_display.gui.view.none=Hidden (tooltip only)
+powertoolclassic.item_display.gui.tooltip=Tooltip: %s
+powertoolclassic.item_display.gui.tooltip.always=Always shown
+powertoolclassic.item_display.gui.tooltip.on_look=When looked at
+powertoolclassic.item_display.gui.advanced=Advanced: %s
+powertoolclassic.item_display.gui.spin=3D float and spin: %s
+powertoolclassic.item_display.gui.tooltip_x=Tooltip X
+powertoolclassic.item_display.gui.tooltip_y=Tooltip Y
+powertoolclassic.item_display.gui.item_scale=Item size
+powertoolclassic.gui.too_large=Content too large to sync to other players; changes were not saved
+
+powertoolclassic.config.title=PowerTool Classic Settings
+powertoolclassic.config.general=General
+powertoolclassic.config.general.placerCanEdit=Placer can edit
+powertoolclassic.config.general.placerCanEdit.tooltip=Allow the player who placed a display to edit it. Operators can always edit.
+powertoolclassic.config.general.viewDistance=View distance
+powertoolclassic.config.general.viewDistance.tooltip=Render distance (in blocks) for normal-sized signs and displays. Larger ones render up to twice as far; smaller ones use the same range.\nOn servers, also limits how far away players can receive machine status updates.
+powertoolclassic.config.general.sharpDistance=Sharp distance
+powertoolclassic.config.general.sharpDistance.tooltip=Client only: distance (in blocks) within which displays stay sharp before linear filtering kicks in.\nHigher values keep text crisp farther away but may cause more shimmering at mid-range. Set to 0 to smooth whenever scaled down.
+powertoolclassic.config.general.canvasMemoryMegabytes=Canvas memory (MB)
+powertoolclassic.config.general.canvasMemoryMegabytes.tooltip=Client only: total VRAM (in MB) shared by all cached display renders. When full, least-recently-seen renders are evicted and redrawn when viewed again.
+powertoolclassic.config.general.enableCraftingRecipes=Crafting recipes
+powertoolclassic.config.general.enableCraftingRecipes.tooltip=Register built-in crafting table recipes. Disable to add custom recipes (e.g. via CraftTweaker).\nRequires a game restart.
+
+powertoolclassic.config.holographic_sign=Holographic Signs
+powertoolclassic.config.holographic_sign.tooltip=Holographic sign settings
+powertoolclassic.config.holographic_sign.maxLines=Max lines
+powertoolclassic.config.holographic_sign.maxLines.tooltip=Maximum number of text lines on a single holographic sign.
+powertoolclassic.config.holographic_sign.maxLineLength=Max line length
+powertoolclassic.config.holographic_sign.maxLineLength.tooltip=Maximum characters per line on plain signs and for hyperlink sign text.
+powertoolclassic.config.holographic_sign.placeholderRefreshTicks=Placeholder refresh (ticks)
+powertoolclassic.config.holographic_sign.placeholderRefreshTicks.tooltip=Interval (in ticks) between refreshes of {online} and {score:...} placeholders.
+powertoolclassic.config.holographic_sign.allowClickCommands=Allow click commands
+powertoolclassic.config.holographic_sign.allowClickCommands.tooltip=Allow run_command click events on JSON signs when right-clicked. Commands always run with the clicking player's own permissions.
+powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor=Click commands need operator editor
+powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor.tooltip=Only run click commands on signs last edited by an operator.
+powertoolclassic.config.holographic_sign.linkPrefix=Link prefix
+powertoolclassic.config.holographic_sign.linkPrefix.tooltip=Prefix shown before hyperlink sign text (supports § formatting codes).\nTakes effect after rejoining the world.
+powertoolclassic.config.holographic_sign.maxScale=Max scale
+powertoolclassic.config.holographic_sign.maxScale.tooltip=Maximum scale a player can set (1 = default size).
+powertoolclassic.config.holographic_sign.maxOffset=Max offset
+powertoolclassic.config.holographic_sign.maxOffset.tooltip=Maximum offset (in blocks) a player can set per axis.
+
+powertoolclassic.config.recipe_display=Recipe Display
+powertoolclassic.config.recipe_display.tooltip=Recipe display settings
+powertoolclassic.config.recipe_display.maxScale=Max scale
+powertoolclassic.config.recipe_display.maxScale.tooltip=Maximum scale a player can set (1 = default size).
+powertoolclassic.config.recipe_display.maxOffset=Max offset
+powertoolclassic.config.recipe_display.maxOffset.tooltip=Maximum offset (in blocks) a player can set per axis.
+
+powertoolclassic.config.machine_status=Machine Status Display
+powertoolclassic.config.machine_status.tooltip=Machine status display settings
+powertoolclassic.config.machine_status.maxLinkDistance=Max link distance
+powertoolclassic.config.machine_status.maxLinkDistance.tooltip=Maximum distance (in blocks) between a status display and its target machine (same dimension only).
+powertoolclassic.config.machine_status.refreshTicks=Refresh (ticks)
+powertoolclassic.config.machine_status.refreshTicks.tooltip=Refresh interval (in ticks) for status displays currently being viewed.
+powertoolclassic.config.machine_status.maxCollectsPerTick=Machines read per tick
+powertoolclassic.config.machine_status.maxCollectsPerTick.tooltip=Server budget: maximum machines polled per tick; remaining machines wait for the next tick.
+powertoolclassic.config.machine_status.coordinateInput=Bind by coordinates
+powertoolclassic.config.machine_status.coordinateInput.tooltip=Who can bind a display by entering coordinates (bypasses claim protection). ops = operators, all = everyone, off = disabled.
+powertoolclassic.config.machine_status.gtOwnerOnly=GT owner only
+powertoolclassic.config.machine_status.gtOwnerOnly.tooltip=Only a GregTech machine's owner (and operators) can bind a status display to it.
+powertoolclassic.config.machine_status.providerBlacklist=Skipped Waila providers
+powertoolclassic.config.machine_status.providerBlacklist.tooltip=Waila providers whose class names start with any of these prefixes are skipped on status displays.
+powertoolclassic.config.machine_status.maxScale=Max scale
+powertoolclassic.config.machine_status.maxScale.tooltip=Maximum scale a player can set (1 = default size).
+powertoolclassic.config.machine_status.maxOffset=Max offset
+powertoolclassic.config.machine_status.maxOffset.tooltip=Maximum offset (in blocks) a player can set per axis.
+
+powertoolclassic.config.item_display=Item Display
+powertoolclassic.config.item_display.tooltip=Item display settings
+powertoolclassic.config.item_display.tooltipDistance=Tooltip distance
+powertoolclassic.config.item_display.tooltipDistance.tooltip=Client only: render distance (in blocks) for normal-sized item display tooltips. Larger displays reach up to twice as far (plus tooltip offset); beyond this range, only the item renders.
+powertoolclassic.config.item_display.maxScale=Max scale
+powertoolclassic.config.item_display.maxScale.tooltip=Maximum scale a player can set (1 = default size).
+powertoolclassic.config.item_display.maxOffset=Max offset
+powertoolclassic.config.item_display.maxOffset.tooltip=Maximum offset (in blocks) a player can set per axis.

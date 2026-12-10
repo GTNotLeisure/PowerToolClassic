@@ -28,8 +28,12 @@ import net.minecraft.util.MovingObjectPosition;
 
 import org.lwjgl.opengl.GL11;
 
+import com.powertoolclassic.PowerToolClassic;
+import com.powertoolclassic.client.panel.ClientMods;
+import com.powertoolclassic.client.panel.ItemTooltips;
 import com.powertoolclassic.client.panel.WorldPanel;
-import com.powertoolclassic.client.panel.WorldPanel.Pose;
+import com.powertoolclassic.panel.PanelGeometry;
+import com.powertoolclassic.panel.PanelGeometry.Pose;
 import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.sign.HoloSigns;
 import com.powertoolclassic.sign.TileHoloSign;
@@ -44,6 +48,7 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
     private static final float TEXT_SCALE = 0.025F, DEPTH_SCALE = 0.25F;
     private static final int BACKGROUND_COLOR = 0x40000000;
     private static final int LINE_SPACING = 2;
+    private static final long HOVER_REFRESH_TICKS = 10;
     private static final float MOUNTED_MAX_SCALE_FACTOR = 2, MOUNTED_FILL = 0.94F;
     private static final Pattern AMPERSAND_CODE = Pattern.compile("&([0-9a-fk-orA-FK-OR])");
     private static final String SECTION = String.valueOf((char) 0xA7);
@@ -65,6 +70,10 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         private final List<ItemStack> hoverItems = new ObjectArrayList<>();
         private int[] widths;
         private boolean widthsUnicode;
+        private List<String> hoverDrawn;
+        private int[] hoverWidths;
+        private long hoverBuiltTick = Long.MIN_VALUE;
+        private boolean hoverAdvanced, hoverUnicode;
 
         private Cache(int signRevision) {
             this.signRevision = signRevision;
@@ -73,7 +82,7 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
 
     @Override
     public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float partialTicks) {
-        if (!(tile instanceof TileHoloSign sign)) return;
+        if (!(tile instanceof TileHoloSign sign) || ClientMods.isShadowPass()) return;
         final Minecraft mc = Minecraft.getMinecraft();
         final Cache cache = getCache(mc, sign);
         final boolean showHover = sign instanceof TileHoloSignJson && isLookedAt(mc, sign);
@@ -83,12 +92,9 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         final List<String> drawn;
         final int[] widths;
         if (showHover) {
-            drawn = new ObjectArrayList<>();
-            for (int i = 0; i < cache.lines.size(); i++) {
-                drawn.add(cache.lines.get(i));
-                drawn.addAll(getHoverLines(mc, cache, i));
-            }
-            widths = measure(font, drawn);
+            refreshHover(mc, font, cache);
+            drawn = cache.hoverDrawn;
+            widths = cache.hoverWidths;
         } else {
             drawn = cache.lines;
             if (cache.widths == null || cache.widthsUnicode != font.getUnicodeFlag()) {
@@ -113,6 +119,24 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         } finally {
             GL11.glPopAttrib();
         }
+    }
+
+    private static void refreshHover(Minecraft mc, FontRenderer font, Cache cache) {
+        final long tick = mc.theWorld == null ? 0 : mc.theWorld.getTotalWorldTime();
+        final boolean advanced = mc.gameSettings.advancedItemTooltips, unicode = font.getUnicodeFlag();
+        if (cache.hoverDrawn != null && tick - cache.hoverBuiltTick < HOVER_REFRESH_TICKS
+            && cache.hoverAdvanced == advanced
+            && cache.hoverUnicode == unicode) return;
+        final List<String> drawn = new ObjectArrayList<>();
+        for (int i = 0; i < cache.lines.size(); i++) {
+            drawn.add(cache.lines.get(i));
+            drawn.addAll(getHoverLines(mc, cache, i));
+        }
+        cache.hoverDrawn = drawn;
+        cache.hoverWidths = measure(font, drawn);
+        cache.hoverBuiltTick = tick;
+        cache.hoverAdvanced = advanced;
+        cache.hoverUnicode = unicode;
     }
 
     private static int[] measure(FontRenderer font, List<String> lines) {
@@ -149,7 +173,7 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         final double relY = y + PanelMount.centerY(sign.mountSide);
         final double relZ = z + PanelMount.centerZ(sign.mountSide);
         final Pose pose = Pose.mounted(sign.mountSide, sign.facing, sign.yRotate);
-        if (WorldPanel.isViewedFromBack(pose, relX, relY, relZ)) return;
+        if (PanelGeometry.isViewedFromBack(pose, relX, relY, relZ)) return;
         final int lineHeight = font.FONT_HEIGHT + LINE_SPACING;
         final int maxWidth = maxWidth(widths);
         final int textHeight = lines.size() * lineHeight - LINE_SPACING;
@@ -176,37 +200,46 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
     private static void drawLines(FontRenderer font, TileHoloSign sign, List<String> lines, int[] widths, int maxWidth,
         int firstTop) {
         final int lineHeight = font.FONT_HEIGHT + LINE_SPACING;
+        // The shadow and the text share one plane, so writing depth makes them z-fight.
+        GL11.glDepthMask(false);
+        if (sign.renderBackground) drawBackgrounds(sign, lines, widths, maxWidth, firstTop, lineHeight);
         int top = firstTop;
         for (int i = 0; i < lines.size(); i++) {
             final String text = lines.get(i);
-            if (!text.isEmpty()) {
-                final int left = switch (sign.align) {
-                    case LEFT -> -maxWidth / 2;
-                    case CENTER -> -widths[i] / 2;
-                    case RIGHT -> maxWidth / 2 - widths[i];
-                };
-                if (sign.renderBackground) drawBackground(left, top, widths[i]);
-                // The shadow and the text share one plane, so writing depth makes them z-fight.
-                GL11.glDepthMask(false);
-                font.drawString(text, left, top, sign.color, sign.dropShadow);
-                GL11.glDepthMask(true);
-            }
+            if (!text.isEmpty())
+                font.drawString(text, lineLeft(sign, widths[i], maxWidth), top, sign.color, sign.dropShadow);
             top += lineHeight;
         }
+        GL11.glDepthMask(true);
     }
 
-    private static void drawBackground(int left, int top, int width) {
+    private static int lineLeft(TileHoloSign sign, int width, int maxWidth) {
+        return switch (sign.align) {
+            case LEFT -> -maxWidth / 2;
+            case CENTER -> -width / 2;
+            case RIGHT -> maxWidth / 2 - width;
+        };
+    }
+
+    private static void drawBackgrounds(TileHoloSign sign, List<String> lines, int[] widths, int maxWidth, int firstTop,
+        int lineHeight) {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
-        GL11.glDepthMask(false);
         final Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
         tessellator.setColorRGBA_I(BACKGROUND_COLOR & 0xFFFFFF, BACKGROUND_COLOR >>> 24);
-        tessellator.addVertex(left - 1, top - 1, 0);
-        tessellator.addVertex(left - 1, top + 9, 0);
-        tessellator.addVertex(left + width + 1, top + 9, 0);
-        tessellator.addVertex(left + width + 1, top - 1, 0);
+        int top = firstTop;
+        for (int i = 0; i < lines.size(); i++) {
+            if (!lines.get(i)
+                .isEmpty()) {
+                final int left = lineLeft(sign, widths[i], maxWidth), right = left + widths[i];
+                tessellator.addVertex(left - 1, top - 1, 0);
+                tessellator.addVertex(left - 1, top + 9, 0);
+                tessellator.addVertex(right + 1, top + 9, 0);
+                tessellator.addVertex(right + 1, top - 1, 0);
+            }
+            top += lineHeight;
+        }
         tessellator.draw();
-        GL11.glDepthMask(true);
         GL11.glEnable(GL11.GL_TEXTURE_2D);
     }
 
@@ -263,6 +296,7 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
                     .getUnformattedText());
             return tag instanceof NBTTagCompound compound ? ItemStack.loadItemStackFromNBT(compound) : null;
         } catch (Exception e) {
+            PowerToolClassic.LOG.debug("A holo sign shows an item it cannot read", e);
             return null;
         }
     }
@@ -283,10 +317,6 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         if (hover.getAction() != HoverEvent.Action.SHOW_ITEM || stack == null || mc.thePlayer == null) {
             return Collections.emptyList();
         }
-        final List<String> lines = new ObjectArrayList<>(
-            stack.getTooltip(mc.thePlayer, mc.gameSettings.advancedItemTooltips));
-        if (!lines.isEmpty()) lines.set(0, stack.getRarity().rarityColor + lines.get(0));
-        for (int i = 1; i < lines.size(); i++) lines.set(i, EnumChatFormatting.GRAY + lines.get(i));
-        return lines;
+        return ItemTooltips.plain(stack, mc.gameSettings.advancedItemTooltips);
     }
 }

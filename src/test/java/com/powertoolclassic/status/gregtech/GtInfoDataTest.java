@@ -1,10 +1,14 @@
 package com.powertoolclassic.status.gregtech;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.UUID;
 import java.util.function.Function;
 
 import org.junit.jupiter.api.Test;
+
+import gregtech.api.metatileentity.BaseMetaPipeEntity;
 
 public class GtInfoDataTest {
 
@@ -54,5 +58,12 @@ public class GtInfoDataTest {
             new String[] { "common", "running", "family" },
             family.apply(machine),
             "a base in the middle includes what it inherits");
+    }
+
+    @Test
+    public void pipeOwner() {
+        assertTrue(
+            GtInfoData.isOwnedBy(new BaseMetaPipeEntity(), UUID.randomUUID(), "Steve"),
+            "a GT pipe keeps no owner, so anyone may bind to it");
     }
 }

@@ -1,0 +1,118 @@
+package com.powertoolclassic.panel;
+
+import java.util.UUID;
+
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.AxisAlignedBB;
+
+import com.powertoolclassic.permission.EditPermission;
+
+import cpw.mods.fml.relauncher.Side;
+import cpw.mods.fml.relauncher.SideOnly;
+
+public abstract class TileDisplay<S extends PanelPlacement> extends TileEntity implements PanelMount.Mountable {
+
+    private static final String TAG_FACING = "Facing", TAG_OWNER_MOST = "OwnerMost", TAG_OWNER_LEAST = "OwnerLeast";
+
+    public int facing;
+    public UUID owner;
+    public S settings;
+    public RenderBounds<S> bounds;
+
+    protected TileDisplay(S settings) {
+        this.settings = settings;
+    }
+
+    /** Returns a copy of the settings with every value inside its allowed range. */
+    protected abstract S sanitized(S changed);
+
+    /** Writes everything other players need to draw the display. */
+    protected abstract void writeDisplay(NBTTagCompound tag);
+
+    /** Reads what {@link #writeDisplay} wrote, from the save or from the server. */
+    protected abstract void readDisplay(NBTTagCompound tag);
+
+    /** Returns the box the display is drawn in with these settings. Called on the client only. */
+    @SideOnly(Side.CLIENT)
+    protected abstract AxisAlignedBB computeRenderBounds(S shown);
+
+    public boolean hidesBase() {
+        return false;
+    }
+
+    // Render caches compare settings by reference, so settings are always replaced, never changed in place.
+    public void applySettings(S changed) {
+        settings = sanitized(changed);
+    }
+
+    public void changed() {
+        markDirty();
+        if (worldObj != null) worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
+    }
+
+    @Override
+    public int getMountSide() {
+        return settings.mountSide;
+    }
+
+    @Override
+    public boolean canUpdate() {
+        return false;
+    }
+
+    @Override
+    public void writeToNBT(NBTTagCompound tag) {
+        super.writeToNBT(tag);
+        writeDescription(tag);
+        EditPermission.writeUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST, owner);
+    }
+
+    @Override
+    public void readFromNBT(NBTTagCompound tag) {
+        super.readFromNBT(tag);
+        readDescription(tag);
+        owner = EditPermission.readUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST);
+    }
+
+    private void writeDescription(NBTTagCompound tag) {
+        tag.setInteger(TAG_FACING, facing);
+        writeDisplay(tag);
+    }
+
+    private void readDescription(NBTTagCompound tag) {
+        final boolean hadBase = !hidesBase();
+        facing = tag.getInteger(TAG_FACING);
+        readDisplay(tag);
+        // The base model is baked into the chunk, so showing or hiding it has to redraw it.
+        if (worldObj != null && worldObj.isRemote && hidesBase() == hadBase) {
+            worldObj.markBlockRangeForRenderUpdate(xCoord, yCoord, zCoord, xCoord, yCoord, zCoord);
+        }
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        final NBTTagCompound tag = new NBTTagCompound();
+        writeDescription(tag);
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
+    }
+
+    @Override
+    public void onDataPacket(NetworkManager manager, S35PacketUpdateTileEntity packet) {
+        readDescription(packet.func_148857_g());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public AxisAlignedBB getRenderBoundingBox() {
+        final S current = settings;
+        final RenderBounds<S> cached = bounds;
+        if (cached != null && cached.matches(current, facing)) return cached.box();
+        final AxisAlignedBB box = computeRenderBounds(current);
+        bounds = new RenderBounds<>(current, facing, box);
+        return box;
+    }
+}

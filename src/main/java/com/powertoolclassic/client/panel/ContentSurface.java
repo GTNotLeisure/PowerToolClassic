@@ -1,12 +1,10 @@
-package com.powertoolclassic.client.status;
+package com.powertoolclassic.client.panel;
 
 import net.minecraft.client.renderer.OpenGlHelper;
 
 import org.lwjgl.opengl.GL11;
 
-import com.powertoolclassic.client.panel.OffscreenCanvas;
-
-public class StatusSurface {
+public class ContentSurface {
 
     public interface Content {
 
@@ -43,11 +41,11 @@ public class StatusSurface {
         return canvasHeight;
     }
 
-    public void render(Content content, int pixelsPerUnit, int background) {
+    public void render(Content content, int pixelsPerUnit, int background, float fade) {
         canvasWidth = Math.max(1, content.getWidth());
         canvasHeight = Math.max(1, content.getHeight());
         canvas.setBackground(background);
-        canvas.paint(canvasWidth, canvasHeight, pixelsPerUnit, () -> {
+        canvas.paint(canvasWidth, canvasHeight, pixelsPerUnit, fade, () -> {
             GL11.glPushAttrib(
                 GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT
                     | GL11.GL_LIGHTING_BIT

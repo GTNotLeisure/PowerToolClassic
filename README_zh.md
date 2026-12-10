@@ -59,6 +59,14 @@ TeaCon [PowerTool](https://github.com/teaconmc/PowerTool) 的非官方 Minecraft
 
 - 默认只有放置者和管理员可以编辑展示内容（`config/powertoolclassic.cfg` 中的 `placerCanEdit`）。
 - 配置文件还支持开关合成配方、设置 JSON 告示牌命令权限、调整机器绑定距离与格雷科技主人校验，以及各类展示板的缩放/偏移上限。
+- 也可以在游戏内修改：模组列表中选中本模组，点击 Config。大多数设置点击“完成”后立即生效。
+- 显示距离（`general.viewDistance`，默认 64 格）对所有告示牌和展示板统一生效：正常大小或更小的在 64 格处消失，放大的和贴面大屏最远到两倍；面板偏离方块的距离另外加上。物品展示板的提示框单独用 `item_display.tooltipDistance`（默认 24 格），规则相同。
+- 清晰距离（`general.sharpDistance`，默认 16 格）：展示画面在这个距离内保持完全清晰，更远处平滑以免闪烁。
+
+### 从 0.1.2 升级
+
+- 告示牌的配置分类由 `signs` 改名为 `holographic_sign`，`placeholderInterval` 改名为 `placeholderRefreshTicks`。旧配置文件会在启动时自动迁移，原有数值保留。
+- 原来配方展示板、机器状态展示板、物品展示板各自的 `viewDistance` 合并为通用的 `general.viewDistance`，旧值不会迁移。调整过这几项的服主请在升级后重新设置。
 
 ## 前置与联动
 

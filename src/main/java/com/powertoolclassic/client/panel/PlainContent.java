@@ -1,4 +1,4 @@
-package com.powertoolclassic.client.status;
+package com.powertoolclassic.client.panel;
 
 import java.util.List;
 
@@ -15,7 +15,7 @@ import org.lwjgl.opengl.GL12;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-public class PlainContent implements StatusSurface.Content {
+public class PlainContent implements ContentSurface.Content {
 
     private static final int PADDING = 5, LINE_HEIGHT = 10, ICON_SIZE = 16, ICON_GAP = 4;
     private static final int TEXT_COLOR = 0xFFFFFF;

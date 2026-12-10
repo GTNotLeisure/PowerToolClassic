@@ -5,9 +5,11 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.StatCollector;
 
+import com.powertoolclassic.client.panel.ClientMods;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
 import com.powertoolclassic.client.panel.WorldPanel;
-import com.powertoolclassic.client.panel.WorldPanel.Pose;
+import com.powertoolclassic.panel.PanelGeometry;
+import com.powertoolclassic.panel.PanelGeometry.Pose;
 import com.powertoolclassic.status.TileMachineStatus;
 
 public class StatusRenderer extends TileEntitySpecialRenderer {
@@ -17,7 +19,7 @@ public class StatusRenderer extends TileEntitySpecialRenderer {
 
     @Override
     public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float partialTicks) {
-        if (!(tile instanceof TileMachineStatus display)) return;
+        if (!(tile instanceof TileMachineStatus display) || ClientMods.isShadowPass()) return;
         if (OffscreenCanvas.isAvailable()) {
             StatusPanels.render(display, x, y, z);
             return;
@@ -28,7 +30,7 @@ public class StatusRenderer extends TileEntitySpecialRenderer {
             relX,
             y + LABEL_HEIGHT,
             relZ,
-            Pose.ofYaw(WorldPanel.yawToViewer(relX, relZ)),
+            Pose.ofYaw(PanelGeometry.yawToViewer(relX, relZ)),
             LABEL_SCALE,
             -Minecraft.getMinecraft().fontRenderer.FONT_HEIGHT);
     }

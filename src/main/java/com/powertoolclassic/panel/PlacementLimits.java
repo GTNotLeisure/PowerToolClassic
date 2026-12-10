@@ -24,7 +24,8 @@ public class PlacementLimits {
     public static final PlacementLimits SIGN = new PlacementLimits();
     public static final PlacementLimits RECIPE_DISPLAY = new PlacementLimits();
     public static final PlacementLimits MACHINE_STATUS = new PlacementLimits();
-    private static final PlacementLimits[] ALL = { SIGN, RECIPE_DISPLAY, MACHINE_STATUS };
+    public static final PlacementLimits ITEM_DISPLAY = new PlacementLimits();
+    private static final PlacementLimits[] ALL = { SIGN, RECIPE_DISPLAY, MACHINE_STATUS, ITEM_DISPLAY };
 
     public double maxScale = DEFAULT_MAX_SCALE;
     public double maxOffset = DEFAULT_MAX_OFFSET;
@@ -37,8 +38,8 @@ public class PlacementLimits {
             .register(new PlacementLimits());
     }
 
-    public void load(Configuration configuration, String category, double minScale) {
-        maxScale = configuration
+    public void loadConfig(Configuration configuration, String category, double minScale, boolean apply) {
+        configuredScale = configuration
             .get(
                 category,
                 "maxScale",
@@ -47,7 +48,7 @@ public class PlacementLimits {
                 minScale,
                 MAX_CONFIG_SCALE)
             .getDouble();
-        maxOffset = configuration
+        configuredOffset = configuration
             .get(
                 category,
                 "maxOffset",
@@ -56,10 +57,11 @@ public class PlacementLimits {
                 0,
                 MAX_CONFIG_OFFSET)
             .getDouble();
-        maxScale = clamp(maxScale, minScale, MAX_CONFIG_SCALE);
-        maxOffset = clamp(maxOffset, 0, MAX_CONFIG_OFFSET);
-        configuredScale = maxScale;
-        configuredOffset = maxOffset;
+        configuredScale = clamp(configuredScale, minScale, MAX_CONFIG_SCALE);
+        configuredOffset = clamp(configuredOffset, 0, MAX_CONFIG_OFFSET);
+        if (!apply) return;
+        maxScale = configuredScale;
+        maxOffset = configuredOffset;
     }
 
     public static double clamp(double value, double min, double max) {
@@ -99,7 +101,8 @@ public class PlacementLimits {
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            for (int i = 0; i < values.length; i++) {
+            // A server with fewer display kinds sends fewer limits; the rest keep this side's own values.
+            for (int i = 0; i < values.length && buf.readableBytes() >= Double.BYTES; i++) {
                 values[i] = buf.readDouble();
             }
         }

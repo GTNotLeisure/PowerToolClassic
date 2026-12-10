@@ -6,7 +6,8 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.world.World;
 
 import com.powertoolclassic.network.PowerToolClassicNetwork;
-import com.powertoolclassic.permission.EditPermission;
+import com.powertoolclassic.panel.SyncSize;
+import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.recipe.TileRecipeDisplay.DisplaySettings;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -81,12 +82,18 @@ public class PacketUpdateRecipeDisplay implements IMessage {
         final World world = player.worldObj;
         if (!world.blockExists(x, y, z)) return;
         if (!(world.getTileEntity(x, y, z) instanceof TileRecipeDisplay display)) return;
-        if (!EditPermission.canEditInRange(player, display, display.owner)) {
-            world.markBlockForUpdate(x, y, z);
+        if (!EditGate.mayEdit(player, display, display.owner)) return;
+        if (recipe != null ? EditGate.contentTooFast(player, display) : EditGate.settingsTooFast(player, display))
             return;
-        }
-        if (recipe != null) display.recipe = recipe;
         if (settings != null) display.applySettings(settings);
+        if (recipe != null) {
+            final String before = display.recipe;
+            display.recipe = recipe;
+            if (!SyncSize.fits(display)) {
+                display.recipe = before;
+                EditGate.tell(player, "powertoolclassic.gui.too_large");
+            }
+        }
         display.markDirty();
         world.markBlockForUpdate(x, y, z);
     }

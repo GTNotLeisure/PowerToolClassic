@@ -7,113 +7,18 @@ import net.minecraft.client.renderer.Tessellator;
 
 import org.lwjgl.opengl.GL11;
 
-import com.powertoolclassic.panel.PanelMount;
-import com.powertoolclassic.panel.PanelPlacement;
+import com.powertoolclassic.panel.PanelGeometry.Pose;
 
 public class WorldPanel {
 
-    private static final float BLOCKS_PER_UNIT = 0.01F;
     private static final int FULL_BRIGHT = 240;
     private static final float ALPHA_CUTOFF = 0.1F;
+    private static final float HALF_ALPHA = 0.5F;
     private static final int LABEL_COLOR = 0xFFFFFF;
     private static final float OVERLAY_DEPTH_OFFSET = -3;
     private static final int COLOR_MAX = 255;
 
     private WorldPanel() {}
-
-    public static float unit(PanelPlacement placement) {
-        return BLOCKS_PER_UNIT * placement.scale / PanelPlacement.DEFAULT_SCALE;
-    }
-
-    public static float mountedUnit(float width, float height) {
-        return mountedUnit(width, height, 1, 1, 0);
-    }
-
-    public static float mountedUnit(float width, float height, float spanWidth, float spanHeight, float margin) {
-        return Math.min((spanWidth - 2 * margin) / width, (spanHeight - 2 * margin) / height);
-    }
-
-    // Left, top, right and bottom of the content in blocks from the area's centre, pinned to the top-left corner.
-    public static float[] mountedContent(float width, float height, float spanWidth, float spanHeight, float margin) {
-        final float unit = mountedUnit(width, height, spanWidth, spanHeight, margin);
-        final float left = margin - spanWidth / 2, top = spanHeight / 2 - margin;
-        return new float[] { left, top, left + width * unit, top - height * unit };
-    }
-
-    // Width and height in blocks of an area that fits the content with its margin, the longer one being longSide.
-    public static float[] mountedHug(float width, float height, float longSide, float margin) {
-        final float unit = (longSide - 2 * margin) / Math.max(width, height);
-        return new float[] { width * unit + 2 * margin, height * unit + 2 * margin };
-    }
-
-    public static float yawToViewer(double relativeX, double relativeZ) {
-        return (float) Math.toDegrees(Math.atan2(-relativeX, relativeZ));
-    }
-
-    public static class Pose {
-
-        private final float yaw, pitch, roll;
-
-        public Pose(float yaw, float pitch, float roll) {
-            this.yaw = yaw;
-            this.pitch = pitch;
-            this.roll = roll;
-        }
-
-        public float yaw() {
-            return yaw;
-        }
-
-        public float pitch() {
-            return pitch;
-        }
-
-        public float roll() {
-            return roll;
-        }
-
-        public static Pose ofYaw(float yaw) {
-            return new Pose(yaw, 0, 0);
-        }
-
-        public static Pose mounted(int side, int facing, int rotation) {
-            return new Pose(PanelMount.yaw(side, facing), PanelMount.pitch(side), rotation);
-        }
-    }
-
-    public static Pose pose(PanelPlacement placement, int facing, double relativeX, double relativeZ) {
-        if (placement.isMounted()) return Pose.mounted(placement.mountSide, facing, placement.rotation);
-        return Pose.ofYaw(placement.lockDirection ? facing + placement.rotation : yawToViewer(relativeX, relativeZ));
-    }
-
-    public static double[] toLocal(Pose pose, double dx, double dy, double dz) {
-        final double yawAngle = Math.toRadians(pose.yaw() - 180);
-        final double yawCos = Math.cos(yawAngle), yawSin = Math.sin(yawAngle);
-        final double yawedX = dx * yawCos + dz * yawSin, yawedZ = -dx * yawSin + dz * yawCos;
-        final double pitchAngle = Math.toRadians(pose.pitch());
-        final double pitchCos = Math.cos(pitchAngle), pitchSin = Math.sin(pitchAngle);
-        final double pitchedY = dy * pitchCos + yawedZ * pitchSin, pitchedZ = -dy * pitchSin + yawedZ * pitchCos;
-        final double rollAngle = Math.toRadians(pose.roll());
-        final double rollCos = Math.cos(rollAngle), rollSin = Math.sin(rollAngle);
-        return new double[] { yawedX * rollCos + pitchedY * rollSin, -yawedX * rollSin + pitchedY * rollCos, pitchedZ };
-    }
-
-    public static double[] toWorld(Pose pose, double localX, double localY, double localZ) {
-        final double[] x = toLocal(pose, 1, 0, 0), y = toLocal(pose, 0, 1, 0), z = toLocal(pose, 0, 0, 1);
-        return new double[] { x[0] * localX + x[1] * localY + x[2] * localZ,
-            y[0] * localX + y[1] * localY + y[2] * localZ, z[0] * localX + z[1] * localY + z[2] * localZ };
-    }
-
-    // A mounted area starts at the top-left corner of its own block face and grows right and down, in blocks.
-    // The offsets then move it right, up and away from the face, whatever its own rotation.
-    public static double[] spanCenter(Pose face, float spanWidth, float spanHeight, double right, double up,
-        double outward) {
-        return toWorld(face, (spanWidth - 1) / 2.0 + right, (1 - spanHeight) / 2.0 + up, outward);
-    }
-
-    public static boolean isViewedFromBack(Pose pose, double relativeX, double relativeY, double relativeZ) {
-        return toLocal(pose, -relativeX, -relativeY, -relativeZ)[2] < 0;
-    }
 
     public static void applyPose(Pose pose) {
         GL11.glRotatef(180 - pose.yaw(), 0, 1, 0);
@@ -123,23 +28,29 @@ public class WorldPanel {
 
     public static void drawCanvas(OffscreenCanvas canvas, double x, double y, double z, Pose pose, float unit,
         float left, float top, float right, float bottom) {
-        drawCanvas(canvas, x, y, z, pose, unit, left, top, right, bottom, false);
+        drawCanvas(canvas, x, y, z, pose, unit, left, top, right, bottom, false, false, false);
     }
 
     public static void drawCanvasOnPlate(OffscreenCanvas canvas, double x, double y, double z, Pose pose, float unit,
-        float left, float top, float right, float bottom) {
-        drawCanvas(canvas, x, y, z, pose, unit, left, top, right, bottom, true);
+        float left, float top, float right, float bottom, boolean plateOpaque) {
+        drawCanvas(canvas, x, y, z, pose, unit, left, top, right, bottom, true, plateOpaque, false);
+    }
+
+    public static void drawCanvasPremultiplied(OffscreenCanvas canvas, double x, double y, double z, Pose pose,
+        float unit, float left, float top, float right, float bottom, boolean onPlate) {
+        drawCanvas(canvas, x, y, z, pose, unit, left, top, right, bottom, onPlate, false, true);
     }
 
     private static void drawCanvas(OffscreenCanvas canvas, double x, double y, double z, Pose pose, float unit,
-        float left, float top, float right, float bottom, boolean onPlate) {
-        final float[] uv = canvas.bindTexture();
-        if (uv == null) return;
+        float left, float top, float right, float bottom, boolean onPlate, boolean plateOpaque, boolean premultiplied) {
+        if (!canvas.bindTexture()) return;
+        canvas.keepSharpWithin(Math.abs(right - left) * unit / Math.max(1, canvas.pixelWidth()));
         GL11.glPushMatrix();
         GL11.glPushAttrib(
             GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT
                 | GL11.GL_LIGHTING_BIT
                 | GL11.GL_DEPTH_BUFFER_BIT
+                | GL11.GL_CURRENT_BIT
                 | (onPlate ? GL11.GL_POLYGON_BIT : 0));
         try {
             if (onPlate) {
@@ -154,24 +65,75 @@ public class WorldPanel {
             GL11.glDisable(GL11.GL_LIGHTING);
             GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glEnable(GL11.GL_DEPTH_TEST);
-            GL11.glDepthMask(true);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_ALPHA_TEST);
-            GL11.glAlphaFunc(GL11.GL_GREATER, ALPHA_CUTOFF);
-            // Items blended into the texture leave alpha below 1, so draw it as cutout like PowerTool.
-            GL11.glDisable(GL11.GL_BLEND);
-            GL11.glColor4f(1, 1, 1, 1);
-            final Tessellator tessellator = Tessellator.instance;
-            tessellator.startDrawingQuads();
-            tessellator.addVertexWithUV(left, top, 0, 0, uv[1]);
-            tessellator.addVertexWithUV(left, bottom, 0, 0, 0);
-            tessellator.addVertexWithUV(right, bottom, 0, uv[0], 0);
-            tessellator.addVertexWithUV(right, top, 0, uv[0], uv[1]);
-            tessellator.draw();
+            if (premultiplied) drawPremultiplied(left, top, right, bottom);
+            else if (!OffscreenCanvas.smoothsDistance()) drawSharp(left, top, right, bottom);
+            else if (plateOpaque) drawOverOpaque(left, top, right, bottom);
+            else drawStraight(left, top, right, bottom);
         } finally {
             GL11.glPopAttrib();
             GL11.glPopMatrix();
         }
+    }
+
+    private static void drawSharp(float left, float top, float right, float bottom) {
+        GL11.glDepthMask(true);
+        GL11.glAlphaFunc(GL11.GL_GREATER, ALPHA_CUTOFF);
+        // Items blended into the texture leave alpha below 1, so draw it as cutout like PowerTool.
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glColor4f(1, 1, 1, 1);
+        canvasQuad(left, top, right, bottom);
+    }
+
+    private static void drawOverOpaque(float left, float top, float right, float bottom) {
+        GL11.glDisable(GL11.GL_BLEND);
+        GL11.glDepthMask(true);
+        GL11.glAlphaFunc(GL11.GL_GREATER, OffscreenCanvas.FAINT_ALPHA);
+        GL11.glColor4f(1, 1, 1, 1);
+        canvasQuad(left, top, right, bottom);
+    }
+
+    private static void drawStraight(float left, float top, float right, float bottom) {
+        GL11.glEnable(GL11.GL_BLEND);
+        OpenGlHelper
+            .glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColor4f(1, 1, 1, 1);
+        softPass(left, top, right, bottom);
+        depthPass(left, top, right, bottom, HALF_ALPHA);
+    }
+
+    private static void drawPremultiplied(float left, float top, float right, float bottom) {
+        GL11.glEnable(GL11.GL_BLEND);
+        OpenGlHelper.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GL11.glColor4f(1, 1, 1, 1);
+        softPass(left, top, right, bottom);
+        depthPass(left, top, right, bottom, HALF_ALPHA);
+    }
+
+    private static void softPass(float left, float top, float right, float bottom) {
+        GL11.glDepthMask(false);
+        GL11.glAlphaFunc(GL11.GL_GREATER, OffscreenCanvas.FAINT_ALPHA);
+        canvasQuad(left, top, right, bottom);
+    }
+
+    private static void depthPass(float left, float top, float right, float bottom, float cutoff) {
+        GL11.glDepthMask(true);
+        GL11.glColorMask(false, false, false, false);
+        GL11.glAlphaFunc(GL11.GL_GREATER, cutoff);
+        GL11.glColor4f(1, 1, 1, 1);
+        canvasQuad(left, top, right, bottom);
+        GL11.glColorMask(true, true, true, true);
+    }
+
+    private static void canvasQuad(float left, float top, float right, float bottom) {
+        final Tessellator tessellator = Tessellator.instance;
+        tessellator.startDrawingQuads();
+        tessellator.addVertexWithUV(left, top, 0, 0, 1);
+        tessellator.addVertexWithUV(left, bottom, 0, 0, 0);
+        tessellator.addVertexWithUV(right, bottom, 0, 1, 0);
+        tessellator.addVertexWithUV(right, top, 0, 1, 1);
+        tessellator.draw();
     }
 
     public static void drawPlate(double x, double y, double z, Pose pose, float unit, float left, float top,

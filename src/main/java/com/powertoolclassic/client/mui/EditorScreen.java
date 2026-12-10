@@ -1,4 +1,4 @@
-package com.powertoolclassic.client.panel;
+package com.powertoolclassic.client.mui;
 
 import net.minecraft.client.gui.GuiScreen;
 
@@ -10,6 +10,7 @@ import com.cleanroommc.modularui.screen.ModularScreen;
 import com.cleanroommc.modularui.screen.RecipeViewerSettingsImpl;
 import com.cleanroommc.modularui.screen.UISettings;
 import com.powertoolclassic.PowerToolClassic;
+import com.powertoolclassic.client.panel.ClientMods;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -41,6 +42,10 @@ public class EditorScreen extends ModularScreen {
     }
 
     public static void openWithRecipeViewer(ModularPanel panel, Listener listener) {
+        if (!ClientMods.neiLoaded) {
+            open(panel, listener);
+            return;
+        }
         final RecipeViewerSettingsImpl recipeViewer = new RecipeViewerSettingsImpl();
         recipeViewer.enable();
         final UISettings settings = new UISettings(recipeViewer);

@@ -9,15 +9,18 @@ import java.lang.reflect.Constructor;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 
 import net.minecraft.tileentity.TileEntity;
 
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.status.ScannerInfo;
+import com.powertoolclassic.status.StatusBinding;
 
 import gregtech.api.interfaces.tileentity.IGregTechDeviceInformation;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
+import gregtech.api.metatileentity.BaseMetaPipeEntity;
 import gregtech.api.metatileentity.implementations.MTEMultiBlockBase;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
@@ -31,6 +34,12 @@ public class GtInfoData {
     private static List<CommonBase> commonBases;
 
     private GtInfoData() {}
+
+    public static boolean isOwnedBy(TileEntity tile, UUID playerId, String playerName) {
+        // GT pipes and cables keep no owner and report a stand-in name.
+        if (!(tile instanceof IGregTechTileEntity machine) || tile instanceof BaseMetaPipeEntity) return true;
+        return StatusBinding.isOwner(machine.getOwnerUuid(), machine.getOwnerName(), playerId, playerName);
+    }
 
     public static List<String> collect(TileEntity tile, boolean hideCommonLines) {
         if (!(tile instanceof IGregTechDeviceInformation info)) return null;

@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -16,6 +15,7 @@ import net.minecraftforge.event.world.WorldEvent;
 
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.panel.ViewDistance;
 import com.powertoolclassic.status.gregtech.GtInfoData;
 import com.powertoolclassic.status.waila.WailaServerBridge;
 
@@ -68,12 +68,16 @@ public class StatusServer {
         int collects = 0;
         while (!PENDING.isEmpty()) {
             final Request request = PENDING.peek();
-            final boolean needsCollect = needsCollect(request);
+            final TileMachineStatus display = findDisplay(request);
+            final TargetKey key = display == null ? null : TargetKey.of(display);
+            final CacheEntry cached = key == null ? null : CACHE.get(key);
+            final boolean needsCollect = display != null && (cached == null || isStale(cached));
             if (needsCollect && collects >= MachineStatusConfig.maxCollectsPerTick) return;
             PENDING.poll();
             if (needsCollect) collects++;
+            if (display == null) continue;
             try {
-                answer(request);
+                answer(request, display, key, needsCollect ? null : cached);
             } catch (RuntimeException e) {
                 PowerToolClassic.LOG
                     .error("Reading machine status for display at {} {} {} failed", request.x, request.y, request.z, e);
@@ -113,24 +117,14 @@ public class StatusServer {
         final World world = player.worldObj;
         if (!world.blockExists(request.x, request.y, request.z)) return null;
         if (!(world.getTileEntity(request.x, request.y, request.z) instanceof TileMachineStatus display)) return null;
-        final double range = MachineStatusConfig.viewDistance;
-        if (player.getDistanceSq(request.x + 0.5, request.y + 0.5, request.z + 0.5) > range * range) return null;
+        if (player.getDistanceSq(request.x + 0.5, request.y + 0.5, request.z + 0.5)
+            > ViewDistance.reachSquared(display.settings)) return null;
         return display.bound ? display : null;
     }
 
-    private static boolean needsCollect(Request request) {
-        final TileMachineStatus display = findDisplay(request);
-        if (display == null) return false;
-        final CacheEntry cached = CACHE.get(TargetKey.of(display));
-        return cached == null || isStale(cached);
-    }
-
-    private static void answer(Request request) {
-        final TileMachineStatus display = findDisplay(request);
-        if (display == null) return;
-        final TargetKey key = TargetKey.of(display);
-        CacheEntry entry = CACHE.get(key);
-        if (entry == null || isStale(entry)) {
+    private static void answer(Request request, TileMachineStatus display, TargetKey key, CacheEntry fresh) {
+        CacheEntry entry = fresh;
+        if (entry == null) {
             entry = collect(request.player, display);
             CACHE.put(key, entry);
         }
@@ -247,7 +241,11 @@ public class StatusServer {
 
         @Override
         public int hashCode() {
-            return Objects.hash(dimension, x, y, z, scanner, hideCommonLines);
+            int hash = dimension;
+            hash = hash * 31 + x;
+            hash = hash * 31 + y;
+            hash = hash * 31 + z;
+            return hash * 4 + (scanner ? 2 : 0) + (hideCommonLines ? 1 : 0);
         }
     }
 }

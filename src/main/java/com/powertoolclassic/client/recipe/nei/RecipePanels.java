@@ -2,12 +2,9 @@ package com.powertoolclassic.client.recipe.nei;
 
 import java.awt.Dimension;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MovingObjectPosition;
@@ -15,18 +12,20 @@ import net.minecraft.util.StatCollector;
 import net.minecraft.util.Vec3;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.world.WorldEvent;
 
 import org.lwjgl.opengl.GL11;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.powertoolclassic.Config;
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
+import com.powertoolclassic.client.panel.PanelStore;
 import com.powertoolclassic.client.panel.WorldPanel;
-import com.powertoolclassic.client.panel.WorldPanel.Pose;
 import com.powertoolclassic.client.recipe.theme.RecipeThemes;
+import com.powertoolclassic.panel.PanelGeometry;
+import com.powertoolclassic.panel.PanelGeometry.Pose;
 import com.powertoolclassic.recipe.TileRecipeDisplay;
 import com.powertoolclassic.recipe.TileRecipeDisplay.DisplaySettings;
 
@@ -38,11 +37,14 @@ import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 
 public class RecipePanels {
 
     private static final int PIXELS_PER_UNIT = 4;
+    // Past twice the sharp distance mipmaps already show a panel at half size or less, so a half-size paint looks the
+    // same and holds a quarter of the video memory.
+    private static final int FAR_PIXELS_PER_UNIT = 2;
+    private static final double MIN_FAR_PAINT_BLOCKS = 32, NEAR_RETURN_SHARE = 0.8;
     private static final double HOVER_RANGE_BLOCKS = 8;
     private static final double SMOOTH_ANIMATION_BLOCKS = 12;
     private static final int MAX_SMOOTH_PANELS = 3;
@@ -51,34 +53,38 @@ public class RecipePanels {
     private static final String UNRESOLVED_KEY = "powertoolclassic.recipe_display.unresolved";
     private static final int MAX_RENDERS_PER_FRAME = 4;
     private static final int MAX_RESOLVES_PER_FRAME = 1;
-    private static final long RELEASE_AFTER_MS = 60_000;
+    private static final long RELEASE_AFTER_MS = 10_000, IDLE_AFTER_MS = 100;
     private static final int MAX_PANELS = 32;
     private static final float TOOLTIP_OFFSET_FACTOR = -1, TOOLTIP_OFFSET_UNITS = -10;
 
-    // A weak map would drop panels of unloaded tiles without deleting their framebuffers.
-    private static final Map<TileRecipeDisplay, Panel> PANELS = new Reference2ObjectOpenHashMap<>();
+    private static final PanelStore<TileRecipeDisplay, Panel> PANELS = new PanelStore<>(
+        MAX_PANELS,
+        IDLE_AFTER_MS,
+        RELEASE_AFTER_MS);
     private static final List<Panel> REDRAW_QUEUE = new ObjectArrayList<>();
     private static final List<Panel> VISIBLE = new ObjectArrayList<>();
+    private static final Comparator<Panel> LONGEST_WAITING_FIRST = Comparator
+        .comparingLong(panel -> panel.lastRedrawFrame);
     private static final Comparator<Panel> NEAREST_FIRST = Comparator
         .comparingDouble(panel -> panel.viewerDistanceSquared);
     private static final RecipePanels INSTANCE = new RecipePanels();
 
     private static long frame;
+    private static int resolves;
 
     private RecipePanels() {}
 
     public static void register() {
         RecipeThemes.register(DisplaySettings.DEFAULT_THEME, new NeiPreviewTheme());
         MinecraftForge.EVENT_BUS.register(INSTANCE);
-        ((IReloadableResourceManager) Minecraft.getMinecraft()
-            .getResourceManager()).registerReloadListener(manager -> releaseAll());
+        PANELS.register();
         FMLCommonHandler.instance()
             .bus()
             .register(INSTANCE);
     }
 
     public static String getRecipeName(TileRecipeDisplay display) {
-        final Panel panel = PANELS.get(display);
+        final Panel panel = PANELS.peek(display);
         if (panel == null || panel.surface == null || !panel.showsRecipe(display.recipe)) return null;
         return panel.surface.getRecipeName();
     }
@@ -86,14 +92,13 @@ public class RecipePanels {
     public static String renderOrGetProblemKey(TileRecipeDisplay display, double relX, double relY, double relZ,
         Pose pose) {
         if (!OffscreenCanvas.isAvailable()) return "powertoolclassic.recipe_display.no_framebuffer";
-        Panel panel = PANELS.get(display);
+        Panel panel = PANELS.peek(display);
         if (panel == null || !panel.showsRecipe(display.recipe) || !panel.theme.equals(display.settings.theme)) {
-            if (panel != null) panel.release();
             panel = new Panel(display.recipe, display.settings.theme);
             PANELS.put(display, panel);
         }
         final DisplaySettings settings = display.settings;
-        final boolean viewedFromBack = WorldPanel.isViewedFromBack(pose, relX, relY, relZ);
+        final boolean viewedFromBack = PanelGeometry.isViewedFromBack(pose, relX, relY, relZ);
         final boolean mounted = settings.isMounted();
         final boolean hidden = viewedFromBack && !settings.showsBothSides();
         panel.lastRenderedFrame = frame;
@@ -103,7 +108,7 @@ public class RecipePanels {
         panel.anchorY = display.yCoord + settings.centerY();
         panel.anchorZ = display.zCoord + settings.centerZ();
         panel.pose = pose;
-        panel.unit = WorldPanel.unit(settings);
+        panel.unit = PanelGeometry.unit(settings);
         panel.frameCenterOffset = 0;
         panel.showsBothSides = settings.showsBothSides();
         panel.itemTooltips = settings.itemTooltips;
@@ -111,14 +116,14 @@ public class RecipePanels {
         if (panel.failed) {
             if (!panel.fallbackCanvas.isReady()) return UNRESOLVED_KEY;
             if (hidden) return null;
-            if (mounted) panel.unit = WorldPanel.mountedUnit(panel.fallbackSize.width, panel.fallbackSize.height);
+            if (mounted) panel.unit = PanelGeometry.mountedUnit(panel.fallbackSize.width, panel.fallbackSize.height);
             drawFallback(panel, relX, relY, relZ, viewedFromBack);
             return null;
         }
         if (hidden || panel.surface == null || !panel.surface.isReady()) return null;
         final RecipeSurface surface = panel.surface;
         if (mounted) {
-            panel.unit = WorldPanel.mountedUnit(surface.getFrameWidth(), surface.getFrameHeight());
+            panel.unit = PanelGeometry.mountedUnit(surface.getFrameWidth(), surface.getFrameHeight());
             panel.frameCenterOffset = surface.getFrameCenterOffset();
         }
         final float top = surface.getHeight() / 2F + surface.getMarginY() - panel.frameCenterOffset;
@@ -221,55 +226,15 @@ public class RecipePanels {
     }
 
     @SubscribeEvent
-    public void onWorldUnload(WorldEvent.Unload event) {
-        if (event.world.isRemote) releaseAll();
-    }
-
-    // Also runs after a language or resource pack change, so every page is drawn again with the new text.
-    private static void releaseAll() {
-        for (Panel panel : PANELS.values()) {
-            panel.release();
-        }
-        PANELS.clear();
-    }
-
-    @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         frame++;
         final Minecraft mc = Minecraft.getMinecraft();
         if (mc.theWorld == null || mc.renderViewEntity == null || !OffscreenCanvas.isAvailable()) return;
-        evictOverflow();
-        int resolves = 0;
+        resolves = 0;
         REDRAW_QUEUE.clear();
         VISIBLE.clear();
-        final Iterator<Map.Entry<TileRecipeDisplay, Panel>> iterator = PANELS.entrySet()
-            .iterator();
-        while (iterator.hasNext()) {
-            final Map.Entry<TileRecipeDisplay, Panel> entry = iterator.next();
-            final TileRecipeDisplay display = entry.getKey();
-            final Panel panel = entry.getValue();
-            final long unrenderedFrames = frame - panel.lastRenderedFrame;
-            if (Minecraft.getSystemTime() - panel.lastRenderedMillis > RELEASE_AFTER_MS || display.isInvalid()
-                || display.getWorldObj() != mc.theWorld) {
-                panel.release();
-                iterator.remove();
-                continue;
-            }
-            if (unrenderedFrames > 1) continue;
-            if (panel.failed) {
-                panel.paintFallback();
-                continue;
-            }
-            if (panel.surface == null) {
-                if (resolves++ < MAX_RESOLVES_PER_FRAME) panel.resolve();
-                continue;
-            }
-            if (frame - panel.lastSeenFrame > 1) continue;
-            panel.viewerDistanceSquared = mc.renderViewEntity
-                .getDistanceSq(panel.anchorX, panel.anchorY, panel.anchorZ);
-            VISIBLE.add(panel);
-        }
+        PANELS.sweep(mc.theWorld, Minecraft.getSystemTime(), RecipePanels::visit);
         if (VISIBLE.size() > MAX_SMOOTH_PANELS) VISIBLE.sort(NEAREST_FIRST);
         for (int i = 0; i < VISIBLE.size(); i++) {
             final Panel panel = VISIBLE.get(i);
@@ -279,6 +244,7 @@ public class RecipePanels {
                     && panel.viewerDistanceSquared <= SMOOTH_ANIMATION_BLOCKS * SMOOTH_ANIMATION_BLOCKS;
                 if (panel.surface.stepAnimation(smooth)) panel.needsRedraw = true;
                 if (panel.shownHoverX != panel.hoverX || panel.shownHoverY != panel.hoverY) panel.needsRedraw = true;
+                if (panel.wantedPixels() != panel.paintedPixels) panel.needsRedraw = true;
                 if (panel.needsRedraw || !panel.surface.isReady()) REDRAW_QUEUE.add(panel);
                 else if (panel.surface.isTooltipAnimated()) panel.paintTooltip();
             } catch (RuntimeException e) {
@@ -288,7 +254,7 @@ public class RecipePanels {
         VISIBLE.clear();
         // Panels past the budget keep their request, and the longest waiting ones go first on the next frame.
         if (REDRAW_QUEUE.size() > MAX_RENDERS_PER_FRAME) {
-            REDRAW_QUEUE.sort(Comparator.comparingLong(panel -> panel.lastRedrawFrame));
+            REDRAW_QUEUE.sort(LONGEST_WAITING_FIRST);
         }
         for (int i = 0; i < REDRAW_QUEUE.size() && i < MAX_RENDERS_PER_FRAME; i++) {
             REDRAW_QUEUE.get(i)
@@ -297,18 +263,20 @@ public class RecipePanels {
         REDRAW_QUEUE.clear();
     }
 
-    private static void evictOverflow() {
-        int excess = PANELS.size() - MAX_PANELS;
-        if (excess <= 0) return;
-        final List<TileRecipeDisplay> idle = new ObjectArrayList<>();
-        for (Map.Entry<TileRecipeDisplay, Panel> entry : PANELS.entrySet()) {
-            if (frame - entry.getValue().lastRenderedFrame > 1) idle.add(entry.getKey());
+    private static void visit(TileRecipeDisplay display, Panel panel) {
+        if (frame - panel.lastRenderedFrame > 1) return;
+        if (panel.failed) {
+            panel.paintFallback();
+            return;
         }
-        idle.sort(Comparator.comparingLong(display -> PANELS.get(display).lastRenderedMillis));
-        for (int i = 0; i < idle.size() && excess > 0; i++, excess--) {
-            PANELS.remove(idle.get(i))
-                .release();
+        if (panel.surface == null) {
+            if (resolves++ < MAX_RESOLVES_PER_FRAME) panel.resolve();
+            return;
         }
+        if (frame - panel.lastSeenFrame > 1) return;
+        panel.viewerDistanceSquared = Minecraft.getMinecraft().renderViewEntity
+            .getDistanceSq(panel.anchorX, panel.anchorY, panel.anchorZ);
+        VISIBLE.add(panel);
     }
 
     private static void updateHover(Minecraft mc, Panel panel, float partialTicks) {
@@ -317,15 +285,14 @@ public class RecipePanels {
         final EntityLivingBase viewer = mc.renderViewEntity;
         final Vec3 eye = viewer.getPosition(partialTicks);
         final Vec3 look = viewer.getLook(partialTicks);
-        final double[] localEye = WorldPanel
-            .toLocal(panel.pose, eye.xCoord - panel.anchorX, eye.yCoord - panel.anchorY, eye.zCoord - panel.anchorZ);
-        final double[] direction = WorldPanel.toLocal(panel.pose, look.xCoord, look.yCoord, look.zCoord);
-        final boolean viewedFromBack = localEye[2] < 0;
-        if ((viewedFromBack && !panel.showsBothSides) || Math.abs(direction[2]) < 1.0E-6) return;
-        final double t = -localEye[2] / direction[2];
-        if (t <= 0 || t > HOVER_RANGE_BLOCKS) return;
-        final double hitX = (localEye[0] + direction[0] * t) / panel.unit;
-        final double hitY = (localEye[1] + direction[1] * t) / panel.unit;
+        final double[] point = PanelGeometry
+            .lookPoint(panel.pose, panel.anchorX, panel.anchorY, panel.anchorZ, eye, look, HOVER_RANGE_BLOCKS);
+        if (point == null) return;
+        final boolean viewedFromBack = point[2] != 0;
+        if (viewedFromBack && !panel.showsBothSides) return;
+        final double t = point[3];
+        final double hitX = point[0] / panel.unit;
+        final double hitY = point[1] / panel.unit;
         final RecipeSurface surface = panel.surface;
         final double halfWidth = surface.getWidth() / 2.0;
         final double layoutX = viewedFromBack ? halfWidth - hitX : hitX + halfWidth;
@@ -369,7 +336,7 @@ public class RecipePanels {
         return single;
     }
 
-    private static class Panel {
+    private static class Panel implements PanelStore.Entry {
 
         private String recipe;
         private final String theme;
@@ -383,6 +350,7 @@ public class RecipePanels {
         private Pose pose = Pose.ofYaw(0);
         private boolean showsBothSides, itemTooltips, clickLookup;
         private double hoverDistance;
+        private int paintedPixels = PIXELS_PER_UNIT;
         private int hoverX = RecipeSurface.NO_MOUSE, hoverY = RecipeSurface.NO_MOUSE;
         private int shownHoverX = RecipeSurface.NO_MOUSE, shownHoverY = RecipeSurface.NO_MOUSE;
         private int tooltipFailedX = RecipeSurface.NO_MOUSE, tooltipFailedY = RecipeSurface.NO_MOUSE;
@@ -417,9 +385,16 @@ public class RecipePanels {
             }
         }
 
+        private int wantedPixels() {
+            final double far = Math.max(MIN_FAR_PAINT_BLOCKS, 2.0 * Config.sharpDistance);
+            final double edge = paintedPixels == PIXELS_PER_UNIT ? far : far * NEAR_RETURN_SHARE;
+            return viewerDistanceSquared > edge * edge ? FAR_PIXELS_PER_UNIT : PIXELS_PER_UNIT;
+        }
+
         private void redraw() {
             try {
-                surface.redraw(PIXELS_PER_UNIT, hoverX, hoverY);
+                paintedPixels = wantedPixels();
+                surface.redraw(paintedPixels, hoverX, hoverY);
                 updateTooltip();
                 shownHoverX = hoverX;
                 shownHoverY = hoverY;
@@ -481,7 +456,13 @@ public class RecipePanels {
             }
         }
 
-        private void release() {
+        @Override
+        public long lastUsed() {
+            return lastRenderedMillis;
+        }
+
+        @Override
+        public void release() {
             if (surface != null) surface.release();
             surface = null;
             fallbackCanvas.release();

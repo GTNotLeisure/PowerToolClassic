@@ -17,7 +17,6 @@ public class PacketStatusRequest implements IMessage {
     public static final int VALUES_PER_DISPLAY = 4;
     private static final int BYTES_PER_DISPLAY = VALUES_PER_DISPLAY * Integer.BYTES;
 
-    // Each display is x, y, z and the content hash the client already shows.
     private final IntArrayList displays = new IntArrayList();
 
     public PacketStatusRequest() {}

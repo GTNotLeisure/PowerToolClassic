@@ -1,7 +1,6 @@
 package com.powertoolclassic.client.recipe.nei;
 
 import java.lang.ref.WeakReference;
-import java.util.LinkedHashSet;
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
@@ -22,6 +21,7 @@ import codechicken.nei.recipe.GuiRecipe;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 
 public class BookmarkSession {
 
@@ -99,7 +99,7 @@ public class BookmarkSession {
     }
 
     private static Set<String> snapshot() {
-        final Set<String> recipes = new LinkedHashSet<>();
+        final Set<String> recipes = new ObjectLinkedOpenHashSet<>();
         final BookmarkGrid grid = ItemPanels.bookmarkPanel.getGrid();
         for (int i = 0; i < grid.size(); i++) {
             final BookmarkItem item = grid.getBookmarkItem(i);

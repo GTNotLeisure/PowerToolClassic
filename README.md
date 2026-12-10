@@ -59,6 +59,14 @@ Highlights selected block types through walls while held or worn in the helmet s
 
 - By default, only the player who placed a display and operators can edit it (`placerCanEdit` in `config/powertoolclassic.cfg`).
 - Configuration options also cover crafting recipe toggles, JSON sign command restrictions, machine binding distance and GregTech owner checks, and per-display scale/offset limits.
+- Settings can also be changed in game: select the mod in the mod list and click Config. Most settings take effect as soon as you click Done.
+- The view distance (`general.viewDistance`, default 64 blocks) applies to every sign and display alike: normal-size and smaller ones disappear at 64 blocks, enlarged ones and large wall screens reach up to twice as far, and the distance a panel is offset from its block is added on top. Item display tooltips use `item_display.tooltipDistance` (default 24 blocks) with the same rule.
+- The sharp distance (`general.sharpDistance`, default 16 blocks) keeps display pictures fully sharp within that range and smooths them further away to avoid flicker.
+
+### Upgrading from 0.1.2
+
+- The sign config category was renamed from `signs` to `holographic_sign`, and `placeholderInterval` to `placeholderRefreshTicks`. Old config files are migrated on startup and keep their values.
+- The separate `viewDistance` settings of recipe displays, machine status displays and item displays were merged into `general.viewDistance`; their old values are not carried over. Server owners who changed them should set the new one after updating.
 
 ## Dependencies
 

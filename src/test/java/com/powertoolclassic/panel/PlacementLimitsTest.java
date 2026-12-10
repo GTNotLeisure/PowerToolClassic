@@ -78,7 +78,7 @@ public class PlacementLimitsTest {
             .toFile();
         final Configuration first = new Configuration(file);
         final PlacementLimits limits = new PlacementLimits();
-        limits.load(first, "recipe_display", 0.25);
+        limits.loadConfig(first, "recipe_display", 0.25, true);
         first.save();
         assertEquals(PlacementLimits.DEFAULT_MAX_SCALE, limits.maxScale, "a new config gets the default scale");
         assertEquals(PlacementLimits.DEFAULT_MAX_OFFSET, limits.maxOffset, "a new config gets the default offset");
@@ -87,9 +87,12 @@ public class PlacementLimitsTest {
             .set(100000.0);
         edited.get("recipe_display", "maxOffset", 0.0)
             .set(-3.0);
-        limits.load(edited, "recipe_display", 0.25);
+        limits.loadConfig(edited, "recipe_display", 0.25, true);
         assertEquals(PlacementLimits.MAX_CONFIG_SCALE, limits.maxScale, "an oversized scale in the file is capped");
         assertEquals(0, limits.maxOffset, "a negative offset in the file becomes 0");
+        limits.maxScale = 2;
+        limits.loadConfig(edited, "recipe_display", 0.25, false);
+        assertEquals(2, limits.maxScale, "a client on another server keeps the limits that server sent");
     }
 
     @Test

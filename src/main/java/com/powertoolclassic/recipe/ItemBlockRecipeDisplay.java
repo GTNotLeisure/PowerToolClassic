@@ -25,8 +25,9 @@ public class ItemBlockRecipeDisplay extends ItemBlock {
         float hitX, float hitY, float hitZ, int metadata) {
         if (!super.placeBlockAt(stack, player, world, x, y, z, side, hitX, hitY, hitZ, metadata)) return false;
         if (world.getTileEntity(x, y, z) instanceof TileRecipeDisplay display) {
-            display.settings.mountSide = PanelMount.mountSideOnPlace(player, world, x, y, z, side);
-            display.settings.clamp();
+            final TileRecipeDisplay.DisplaySettings placed = display.settings.copy();
+            placed.mountSide = PanelMount.mountSideOnPlace(player, world, x, y, z, side);
+            display.applySettings(placed);
             world.markBlockForUpdate(x, y, z);
         }
         return true;

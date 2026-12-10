@@ -1,12 +1,12 @@
 package com.powertoolclassic.sign;
 
-import java.util.UUID;
-
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.panel.SyncSize;
+import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.permission.EditPermission;
 
 import cpw.mods.fml.common.network.ByteBufUtils;
@@ -14,12 +14,8 @@ import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
-import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 
 public class PacketUpdateSign implements IMessage {
-
-    private static final long MIN_UPDATE_INTERVAL_MS = 250;
-    private static final Object2LongOpenHashMap<UUID> LAST_UPDATE = new Object2LongOpenHashMap<>();
 
     private int x, y, z;
     private NBTTagCompound tag;
@@ -53,31 +49,26 @@ public class PacketUpdateSign implements IMessage {
         final World world = player.worldObj;
         if (tag == null || !world.blockExists(x, y, z)) return;
         if (!(world.getTileEntity(x, y, z) instanceof TileHoloSign sign)) return;
-        if (!EditPermission.canEditInRange(player, sign, sign.owner) || isTooFast(player)) {
-            world.markBlockForUpdate(x, y, z);
-            return;
-        }
-        final boolean wasLit = sign.lit;
+        if (!EditGate.mayEdit(player, sign, sign.owner) || EditGate.contentTooFast(player, sign)) return;
+        final boolean wasLit = sign.lit, wasByOp = sign.editedByOp;
+        final NBTTagCompound before = sign.writeEditTag();
         sign.readEditTag(tag, true);
         sign.editedByOp = EditPermission.isOperator(player);
         sign.refreshShownLines();
+        if (!SyncSize.fits(sign)) {
+            sign.readEditTag(before, false);
+            sign.editedByOp = wasByOp;
+            sign.refreshShownLines();
+            EditGate.tell(player, "powertoolclassic.gui.too_large");
+            world.markBlockForUpdate(x, y, z);
+            return;
+        }
         if (wasLit != sign.lit) {
             world.setBlockMetadataWithNotify(x, y, z, sign.lit ? BlockHoloSign.META_LIT : BlockHoloSign.META_UNLIT, 3);
             world.func_147451_t(x, y, z);
         }
         sign.markDirty();
         world.markBlockForUpdate(x, y, z);
-    }
-
-    public static void onServerStopped() {
-        LAST_UPDATE.clear();
-    }
-
-    private static boolean isTooFast(EntityPlayerMP player) {
-        final long now = System.currentTimeMillis();
-        final boolean known = LAST_UPDATE.containsKey(player.getUniqueID());
-        final long last = LAST_UPDATE.put(player.getUniqueID(), now);
-        return known && now - last < MIN_UPDATE_INTERVAL_MS;
     }
 
     public static class Handler implements IMessageHandler<PacketUpdateSign, IMessage> {

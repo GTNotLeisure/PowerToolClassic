@@ -2,16 +2,12 @@ package com.powertoolclassic.client.recipe.nei;
 
 import java.awt.Dimension;
 import java.awt.Point;
-import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.EnumChatFormatting;
 
 import org.lwjgl.opengl.GL11;
 
@@ -19,33 +15,26 @@ import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
 import com.powertoolclassic.client.recipe.theme.IRecipeTheme;
 
-import codechicken.lib.colour.LocalizedColours;
 import codechicken.lib.gui.GuiDraw;
 import codechicken.lib.gui.GuiDraw.ITooltipLineHandler;
 import codechicken.nei.NEIClientConfig;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.guihook.GuiContainerManager;
-import codechicken.nei.guihook.IContainerTooltipHandler;
 import codechicken.nei.recipe.AcceptsFollowingTooltipLineHandler;
 import codechicken.nei.recipe.Badge;
 import codechicken.nei.recipe.GuiRecipeButton;
 import codechicken.nei.recipe.RecipeHandlerRef;
 import codechicken.nei.recipe.StackInfo;
 import codechicken.nei.recipe.widget.RecipeWidget;
-import codechicken.nei.util.ItemUntranslator;
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class RecipeSurface {
 
     public static final int NO_MOUSE = -10000;
 
     private static final long ANIMATION_STEP_MS = 50;
-    private static final int TOOLTIP_OFFSET = 12, TOOLTIP_PADDING = 4;
-    private static final int TOOLTIP_LINE_HEIGHT = 10, TOOLTIP_SPACED_LINE_HEIGHT = 12;
-    private static final String TIP_LINE_REGISTRY = "tipLineHandlers";
-    private static Field tipLineRegistryField;
-    private static boolean tipLineRegistryMissing;
-    private static final GuiScreen STAND_IN_SCREEN = new GuiScreen();
+    private static final int TOOLTIP_OFFSET = 12, TOOLTIP_PADDING = NeiTooltips.PADDING;
+    private static final int TOOLTIP_LINE_HEIGHT = NeiTooltips.LINE_HEIGHT;
+    private static final int FRAME_CORNER = 3;
     private static final int ICON_SIZE = 16, ICON_GAP = 4;
     private static final int FALLBACK_NOTICE_COLOR = 0xAA0000;
 
@@ -144,50 +133,10 @@ public class RecipeSurface {
             releaseTooltip();
             return;
         }
-        final List<ITooltipLineHandler> registry = tipLineRegistry();
-        final int registered = registry == null ? 0 : registry.size();
-        try {
-            final List<String> lines = widget.itemTooltip(stack, mouseX, mouseY);
-            final List<Object> resolved = new ObjectArrayList<>(lines.size());
-            for (String line : lines) {
-                if (line == null) continue;
-                if (line.startsWith(GuiDraw.TOOLTIP_HANDLER)) {
-                    final ITooltipLineHandler handler = GuiDraw.getTipLine(line);
-                    if (handler != null) resolved.add(handler);
-                } else {
-                    resolved.add(line);
-                }
-            }
-            tooltipLines = resolved;
-            tooltipFont = GuiContainerManager.getFontRenderer(stack);
-            tooltipLeft = mouseX + TOOLTIP_OFFSET - TOOLTIP_PADDING;
-            tooltipTop = mouseY - TOOLTIP_OFFSET - TOOLTIP_PADDING;
-        } finally {
-            // NEI empties its line handler registry only when it draws a tooltip of its own.
-            if (registry != null) {
-                while (registry.size() > registered) registry.remove(registry.size() - 1);
-            }
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<ITooltipLineHandler> tipLineRegistry() {
-        if (tipLineRegistryField == null && !tipLineRegistryMissing) {
-            try {
-                tipLineRegistryField = GuiDraw.class.getDeclaredField(TIP_LINE_REGISTRY);
-                tipLineRegistryField.setAccessible(true);
-            } catch (ReflectiveOperationException | RuntimeException e) {
-                PowerToolClassic.LOG
-                    .warn("NEI tooltip line registry not found; item grids in board tooltips may pile up", e);
-                tipLineRegistryMissing = true;
-            }
-        }
-        if (tipLineRegistryField == null) return null;
-        try {
-            return (List<ITooltipLineHandler>) tipLineRegistryField.get(null);
-        } catch (IllegalAccessException e) {
-            return null;
-        }
+        tooltipLines = NeiTooltips.collect(() -> widget.itemTooltip(stack, mouseX, mouseY));
+        tooltipFont = GuiContainerManager.getFontRenderer(stack);
+        tooltipLeft = mouseX + TOOLTIP_OFFSET - TOOLTIP_PADDING;
+        tooltipTop = mouseY - TOOLTIP_OFFSET - TOOLTIP_PADDING;
     }
 
     public boolean hasTooltip() {
@@ -224,18 +173,8 @@ public class RecipeSurface {
     public void paintTooltip(int pixelsPerUnit) {
         if (tooltipLines.isEmpty()) return;
         final FontRenderer font = tooltipFont;
-        int textWidth = 0, textHeight = -2;
-        for (int i = 0; i < tooltipLines.size(); i++) {
-            final Object line = tooltipLines.get(i);
-            if (line instanceof ITooltipLineHandler handler) {
-                final Dimension size = handler.getSize();
-                textWidth = Math.max(textWidth, size.width);
-                textHeight += size.height;
-            } else {
-                textWidth = Math.max(textWidth, font.getStringWidth((String) line));
-                textHeight += lineHeight((String) line, i + 1 < tooltipLines.size());
-            }
-        }
+        final Dimension text = NeiTooltips.measure(tooltipLines, font);
+        final int textWidth = text.width, textHeight = text.height;
         final int boxWidth = textWidth + TOOLTIP_PADDING * 2 - 1, boxHeight = textHeight + TOOLTIP_PADDING * 2 - 1;
         tooltipWidth = boxWidth + 1;
         tooltipHeight = boxHeight + 1;
@@ -243,11 +182,7 @@ public class RecipeSurface {
             tooltipWidth,
             tooltipHeight,
             pixelsPerUnit,
-            () -> withScreen(() -> drawTooltipLines(font, boxWidth, boxHeight)));
-    }
-
-    private static int lineHeight(String line, boolean followed) {
-        return line.endsWith(GuiDraw.TOOLTIP_LINESPACE) && followed ? TOOLTIP_SPACED_LINE_HEIGHT : TOOLTIP_LINE_HEIGHT;
+            () -> NeiTooltips.withScreen(() -> drawTooltipLines(font, boxWidth, boxHeight)));
     }
 
     private void drawTooltipLines(FontRenderer font, int boxWidth, int boxHeight) {
@@ -256,20 +191,7 @@ public class RecipeSurface {
         try {
             GuiContainerManager.enable2DRender();
             GuiDraw.drawTooltipBox(0, 0, boxWidth, boxHeight);
-            final int x = TOOLTIP_PADDING;
-            int y = TOOLTIP_PADDING;
-            for (int i = 0; i < tooltipLines.size(); i++) {
-                final Object line = tooltipLines.get(i);
-                if (line instanceof ITooltipLineHandler handler) {
-                    GL11.glColor4f(1, 1, 1, 1);
-                    handler.draw(x, y);
-                    GuiContainerManager.enable2DRender();
-                    y += handler.getSize().height;
-                } else {
-                    font.drawStringWithShadow((String) line, x, y, LocalizedColours.TOOLTIP_TEXT);
-                    y += lineHeight((String) line, i + 1 < tooltipLines.size());
-                }
-            }
+            NeiTooltips.drawLines(tooltipLines, font, TOOLTIP_PADDING, TOOLTIP_PADDING);
             OffscreenCanvas.makeOpaque(1, 1, boxWidth, boxHeight);
         } finally {
             GL11.glPopAttrib();
@@ -281,25 +203,8 @@ public class RecipeSurface {
         tooltipCanvas.release();
     }
 
-    private static void withScreen(Runnable drawing) {
-        final Minecraft mc = Minecraft.getMinecraft();
-        final boolean standIn = mc.currentScreen == null;
-        if (standIn) {
-            // NEI badges and item grids read currentScreen.width to size their text.
-            final ScaledResolution resolution = new ScaledResolution(mc, mc.displayWidth, mc.displayHeight);
-            STAND_IN_SCREEN.width = resolution.getScaledWidth();
-            STAND_IN_SCREEN.height = resolution.getScaledHeight();
-            mc.currentScreen = STAND_IN_SCREEN;
-        }
-        try {
-            drawing.run();
-        } finally {
-            if (standIn && mc.currentScreen == STAND_IN_SCREEN) mc.currentScreen = null;
-        }
-    }
-
     private void drawLayout(int mouseX, int mouseY) {
-        withScreen(() -> {
+        NeiTooltips.withScreen(() -> {
             GL11.glPushAttrib(
                 GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_DEPTH_BUFFER_BIT);
             try {
@@ -308,7 +213,7 @@ public class RecipeSurface {
                 drawFrame();
                 GL11.glColor4f(1, 1, 1, 1);
                 widget.draw(mouseX, mouseY);
-                makeStacksOpaque();
+                makeBoxOpaque();
             } finally {
                 GL11.glPopAttrib();
             }
@@ -330,7 +235,7 @@ public class RecipeSurface {
         final int width = textX + Math.max(font.getStringWidth(notice), font.getStringWidth(name)) + inset;
         final int height = inset * 2 + Math.max(ICON_SIZE, TOOLTIP_LINE_HEIGHT * 2 - 2);
         final int iconY = (height - ICON_SIZE) / 2;
-        canvas.paint(width, height, pixelsPerUnit, () -> withScreen(() -> {
+        canvas.paint(width, height, pixelsPerUnit, () -> NeiTooltips.withScreen(() -> {
             GL11.glPushAttrib(
                 GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_DEPTH_BUFFER_BIT);
             try {
@@ -342,7 +247,11 @@ public class RecipeSurface {
                 font.drawString(notice, textX, inset, FALLBACK_NOTICE_COLOR);
                 font.drawString(name, textX, inset + TOOLTIP_LINE_HEIGHT, theme.getTextColor());
                 GL11.glColor4f(1, 1, 1, 1);
-                OffscreenCanvas.makeOpaque(inset, iconY, inset + ICON_SIZE, iconY + ICON_SIZE);
+                OffscreenCanvas.makeOpaque(
+                    bleed + FRAME_CORNER,
+                    bleed + FRAME_CORNER,
+                    width - bleed - FRAME_CORNER,
+                    height - bleed - FRAME_CORNER);
             } finally {
                 GL11.glPopAttrib();
             }
@@ -350,24 +259,15 @@ public class RecipeSurface {
         return new Dimension(width, height);
     }
 
-    // Some item renderers blend with a separate alpha factor that copies the icon alpha into the canvas.
-    private void makeStacksOpaque() {
-        final int recipeIndex = ref.recipeIndex;
-        final List<PositionedStack> stacks = new ObjectArrayList<>(ref.handler.getIngredientStacks(recipeIndex));
-        stacks.addAll(ref.handler.getOtherStacks(recipeIndex));
-        stacks.addAll(ref.handler.getResultStacks(recipeIndex));
-        final int yShift = widget.getHandlerInfo()
-            .getYShift();
-        final int[] rects = new int[stacks.size() * 4];
-        int i = 0;
-        for (PositionedStack stack : stacks) {
-            if (stack == null) continue;
-            rects[i++] = stack.relx;
-            rects[i++] = stack.rely + yShift;
-            rects[i++] = stack.relx + stack.width;
-            rects[i++] = stack.rely + yShift + stack.height;
-        }
-        OffscreenCanvas.makeOpaque(rects);
+    // Font, item and NEI drawing overwrite or square the canvas alpha, but everything inside the frame lies on its
+    // solid background, so the whole box is set opaque. The rounded corners stay as drawn.
+    private void makeBoxOpaque() {
+        final int padding = theme.getPadding();
+        OffscreenCanvas.makeOpaque(
+            -padding + FRAME_CORNER,
+            -padding - theme.getTitleHeight() + FRAME_CORNER,
+            getWidth() + padding - FRAME_CORNER,
+            getHeight() + padding - FRAME_CORNER);
     }
 
     public boolean isReady() {
@@ -412,14 +312,7 @@ public class RecipeSurface {
         }
 
         private List<String> itemTooltip(ItemStack stack, int mouseX, int mouseY) {
-            List<String> tooltip;
-            try {
-                tooltip = GuiContainerManager.itemDisplayNameMultiline(stack, null, true);
-            } catch (RuntimeException e) {
-                PowerToolClassic.LOG.debug("NEI item name handlers failed outside a screen", e);
-                tooltip = plainTooltip(stack);
-            }
-            GuiContainerManager.applyItemCountDetails(tooltip, stack);
+            List<String> tooltip = NeiTooltips.base(stack, Minecraft.getMinecraft().gameSettings.advancedItemTooltips);
             try {
                 tooltip = handler.handleItemTooltip(null, stack, tooltip, getRecipeIndex());
             } catch (RuntimeException e) {
@@ -438,35 +331,7 @@ public class RecipeSurface {
             }
             updateAccepts(cycling);
             if (acceptsTooltip != null) tooltip.add(GuiDraw.TOOLTIP_HANDLER + GuiDraw.getTipLineId(acceptsTooltip));
-            for (IContainerTooltipHandler global : GuiContainerManager.tooltipHandlers) {
-                try {
-                    tooltip = global.handleItemTooltip(null, stack, mouseX, mouseY, tooltip);
-                } catch (RuntimeException e) {
-                    PowerToolClassic.LOG.debug("NEI tooltip handler {} failed outside a screen", global.getClass(), e);
-                }
-            }
-            if (tooltip.isEmpty()) return tooltip;
-            final String untranslated = ItemUntranslator.getInstance()
-                .getItemStackDisplayName(stack);
-            if (!untranslated.isEmpty()) {
-                tooltip.add(1, EnumChatFormatting.DARK_GRAY + untranslated + GuiDraw.TOOLTIP_LINESPACE);
-            } else if (!tooltip.get(0)
-                .startsWith(GuiDraw.TOOLTIP_HANDLER)) {
-                    tooltip.set(0, tooltip.get(0) + GuiDraw.TOOLTIP_LINESPACE);
-                }
-            return tooltip;
-        }
-
-        private static List<String> plainTooltip(ItemStack stack) {
-            final Minecraft mc = Minecraft.getMinecraft();
-            @SuppressWarnings("unchecked")
-            final List<String> lines = stack.getTooltip(mc.thePlayer, mc.gameSettings.advancedItemTooltips);
-            if (lines.isEmpty()) lines.add(stack.getDisplayName());
-            lines.set(0, stack.getRarity().rarityColor + lines.get(0));
-            for (int i = 1; i < lines.size(); i++) {
-                lines.set(i, EnumChatFormatting.GRAY + lines.get(i));
-            }
-            return lines;
+            return NeiTooltips.finish(stack, tooltip, mouseX, mouseY);
         }
 
         private void updateAccepts(PositionedStack cycling) {

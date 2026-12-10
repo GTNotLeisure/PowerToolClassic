@@ -15,7 +15,7 @@ import com.cleanroommc.modularui.factory.ClientGUI;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.powertoolclassic.client.panel.EditorScreen;
+import com.powertoolclassic.client.mui.EditorScreen;
 import com.powertoolclassic.client.panel.PanelControls;
 import com.powertoolclassic.glass.GlassGroup;
 import com.powertoolclassic.glass.ItemExamineGlass;

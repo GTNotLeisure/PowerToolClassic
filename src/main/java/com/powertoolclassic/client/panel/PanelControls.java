@@ -1,5 +1,7 @@
 package com.powertoolclassic.client.panel;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
@@ -26,6 +28,7 @@ import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.panel.PanelPlacement;
 import com.powertoolclassic.panel.PlacementLimits;
+import com.powertoolclassic.panel.ScreenPlacement;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -51,6 +54,9 @@ public class PanelControls {
     private static final int NUMBER_LENGTH = 9, COARSE_SCROLL = 10;
     private static final int DEFAULT_MOUNT_SIDE = 1;
     private static final double OFFSET_STEP = 1 / PanelPlacement.OFFSET_STEPS_PER_BLOCK;
+    private static final DecimalFormat BLOCKS = new DecimalFormat(
+        "0.##",
+        DecimalFormatSymbols.getInstance(Locale.ROOT));
 
     private final List<SliderWidget> sliders = new ObjectArrayList<>();
 
@@ -192,6 +198,72 @@ public class PanelControls {
             setter.set((int) Math.round(value * PanelPlacement.OFFSET_STEPS_PER_BLOCK));
             changed.run();
         }, available);
+    }
+
+    public List<IWidget> screenRows(int width, ScreenPlacement screen, Runnable changed) {
+        final List<IWidget> rows = new ObjectArrayList<>();
+        rows.add(
+            toggle(
+                width,
+                () -> StatCollector.translateToLocalFormatted(
+                    "powertoolclassic.gui.size",
+                    translate(
+                        screen.hugsContent() ? "powertoolclassic.gui.size.auto" : "powertoolclassic.gui.size.fixed")),
+                screen::isMounted,
+                () -> {
+                    screen.sizeMode = screen.hugsContent() ? ScreenPlacement.SIZE_FIXED : ScreenPlacement.SIZE_AUTO;
+                    changed.run();
+                }));
+        rows.add(
+            mountSize(
+                width,
+                screen,
+                "powertoolclassic.gui.mount_width",
+                () -> screen.mountWidth,
+                v -> screen.mountWidth = v,
+                changed));
+        rows.add(
+            mountSize(
+                width,
+                screen,
+                "powertoolclassic.gui.mount_height",
+                () -> screen.mountHeight,
+                v -> screen.mountHeight = v,
+                changed));
+        rows.add(
+            slider(
+                width,
+                () -> StatCollector
+                    .translateToLocalFormatted("powertoolclassic.gui.background_opacity", screen.backgroundOpacity),
+                0,
+                ScreenPlacement.MAX_OPACITY,
+                1,
+                () -> screen.backgroundOpacity,
+                value -> {
+                    screen.backgroundOpacity = (int) Math.round(value);
+                    changed.run();
+                },
+                () -> true));
+        return rows;
+    }
+
+    private IWidget mountSize(int width, ScreenPlacement screen, String key, IntSupplier getter, IntConsumer setter,
+        Runnable changed) {
+        return slider(
+            width,
+            () -> StatCollector.translateToLocalFormatted(
+                key,
+                getter.getAsInt(),
+                BLOCKS.format(getter.getAsInt() / (double) ScreenPlacement.MOUNT_PIXELS_PER_BLOCK)),
+            ScreenPlacement.MIN_MOUNT_PIXELS,
+            ScreenPlacement.MAX_MOUNT_PIXELS,
+            1,
+            getter::getAsInt,
+            value -> {
+                setter.accept((int) Math.round(value));
+                changed.run();
+            },
+            () -> screen.isMounted() && !screen.hugsContent());
     }
 
     private interface StepSetter {

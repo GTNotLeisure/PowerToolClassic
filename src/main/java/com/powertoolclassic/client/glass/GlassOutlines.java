@@ -9,6 +9,7 @@ import java.util.EnumSet;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.player.EntityPlayer;
@@ -47,6 +48,9 @@ public class GlassOutlines {
     private double[] boxes = new double[64 * BOX_VALUES];
     private int boxCount;
     private int ticksUntilScan;
+    private int displayList = -1;
+    private boolean listStale;
+    private int originX, originY, originZ;
     private EnumSet<GlassGroup> lastGroups = EnumSet.noneOf(GlassGroup.class);
 
     @SubscribeEvent
@@ -84,6 +88,10 @@ public class GlassOutlines {
 
     private void scan(World world, EntityPlayer player, EnumSet<GlassGroup> groups, int renderDistance) {
         boxCount = 0;
+        listStale = true;
+        originX = MathHelper.floor_double(player.posX);
+        originY = MathHelper.floor_double(player.posY);
+        originZ = MathHelper.floor_double(player.posZ);
         final int radiusChunks = MathHelper.clamp_int(renderDistance, MIN_RADIUS_CHUNKS, MAX_RADIUS_CHUNKS);
         final double maxDistanceSq = (double) (radiusChunks * 16) * (radiusChunks * 16);
         final int centerX = MathHelper.floor_double(player.posX) >> 4;
@@ -144,12 +152,12 @@ public class GlassOutlines {
         }
         if ((boxCount + 1) * BOX_VALUES > boxes.length) boxes = Arrays.copyOf(boxes, boxes.length * 2);
         final int i = boxCount * BOX_VALUES;
-        boxes[i] = box.minX - GROW;
-        boxes[i + 1] = box.minY - GROW;
-        boxes[i + 2] = box.minZ - GROW;
-        boxes[i + 3] = box.maxX + GROW;
-        boxes[i + 4] = box.maxY + GROW;
-        boxes[i + 5] = box.maxZ + GROW;
+        boxes[i] = box.minX - GROW - originX;
+        boxes[i + 1] = box.minY - GROW - originY;
+        boxes[i + 2] = box.minZ - GROW - originZ;
+        boxes[i + 3] = box.maxX + GROW - originX;
+        boxes[i + 4] = box.maxY + GROW - originY;
+        boxes[i + 5] = box.maxZ + GROW - originZ;
         boxCount++;
     }
 
@@ -169,17 +177,30 @@ public class GlassOutlines {
         GL11.glEnable(GL11.GL_BLEND);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glLineWidth(LINE_WIDTH);
+        if (listStale) compileList();
+        GL11.glPushMatrix();
+        GL11.glTranslated(
+            originX - RenderManager.renderPosX,
+            originY - RenderManager.renderPosY,
+            originZ - RenderManager.renderPosZ);
+        GL11.glCallList(displayList);
+        GL11.glPopMatrix();
+        GL11.glPopAttrib();
+    }
+
+    private void compileList() {
+        if (displayList < 0) displayList = GLAllocation.generateDisplayLists(1);
+        GL11.glNewList(displayList, GL11.GL_COMPILE);
         final Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawing(GL11.GL_LINES);
         tessellator.setColorRGBA_I(OUTLINE_COLOR, OUTLINE_ALPHA);
-        tessellator.setTranslation(-RenderManager.renderPosX, -RenderManager.renderPosY, -RenderManager.renderPosZ);
         for (int b = 0; b < boxCount; b++) {
             final int i = b * BOX_VALUES;
             addEdges(tessellator, boxes[i], boxes[i + 1], boxes[i + 2], boxes[i + 3], boxes[i + 4], boxes[i + 5]);
         }
         tessellator.draw();
-        tessellator.setTranslation(0, 0, 0);
-        GL11.glPopAttrib();
+        GL11.glEndList();
+        listStale = false;
     }
 
     private static void addEdges(Tessellator t, double x0, double y0, double z0, double x1, double y1, double z1) {

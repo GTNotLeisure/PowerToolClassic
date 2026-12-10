@@ -1,24 +1,22 @@
 package com.powertoolclassic.client.recipe;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.util.StatCollector;
-import net.minecraft.world.World;
 
 import com.cleanroommc.modularui.api.drawable.IKey;
-import com.cleanroommc.modularui.factory.ClientGUI;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.layout.Flow;
-import com.powertoolclassic.client.panel.EditorScreen;
+import com.powertoolclassic.client.mui.EditorScreen;
+import com.powertoolclassic.client.panel.ClientMods;
 import com.powertoolclassic.client.panel.PanelControls;
+import com.powertoolclassic.client.panel.PanelEditor;
 import com.powertoolclassic.client.recipe.nei.BookmarkSession;
 import com.powertoolclassic.client.recipe.nei.RecipePanels;
 import com.powertoolclassic.client.recipe.theme.RecipeThemes;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.panel.PacketOpenEditor;
 import com.powertoolclassic.panel.PlacementLimits;
-import com.powertoolclassic.permission.EditPermission;
-import com.powertoolclassic.recipe.PacketOpenRecipeDisplay;
 import com.powertoolclassic.recipe.PacketUpdateRecipeDisplay;
 import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.recipe.TileRecipeDisplay;
@@ -28,28 +26,23 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 @SideOnly(Side.CLIENT)
-public class RecipeDisplayGui implements EditorScreen.Listener {
+public class RecipeDisplayGui extends PanelEditor {
 
-    private static final int WIDTH = 220, PADDING = 7, INNER = WIDTH - PADDING * 2;
-    private static final int HALF = PanelControls.half(INNER);
+    private static final int WIDTH = 220, CONTENT = WIDTH - PADDING * 2;
+    private static final int CONTENT_HALF = PanelControls.half(CONTENT);
 
     private final TileRecipeDisplay display;
     private final DisplaySettings settings;
-    private final PanelControls controls = new PanelControls();
-    private boolean unsent;
 
     private RecipeDisplayGui(TileRecipeDisplay display) {
+        super(display);
         this.display = display;
         this.settings = display.settings.copy();
     }
 
-    public static void open(PacketOpenRecipeDisplay message) {
-        final World world = Minecraft.getMinecraft().theWorld;
-        if (world == null || !world.blockExists(message.getX(), message.getY(), message.getZ())) return;
-        if (world.getTileEntity(message.getX(), message.getY(), message.getZ()) instanceof TileRecipeDisplay display) {
-            final RecipeDisplayGui gui = new RecipeDisplayGui(display);
-            EditorScreen.openWithRecipeViewer(gui.buildPanel(), gui);
-        }
+    public static void open(TileRecipeDisplay display, PacketOpenEditor message) {
+        final RecipeDisplayGui gui = new RecipeDisplayGui(display);
+        EditorScreen.openWithRecipeViewer(gui.buildPanel(), gui);
     }
 
     public static boolean isOpen(GuiScreen screen) {
@@ -62,24 +55,25 @@ public class RecipeDisplayGui implements EditorScreen.Listener {
             .coverChildrenHeight()
             .crossAxisAlignment(Alignment.CrossAxis.START)
             .childPadding(PanelControls.GAP)
-            .child(PanelControls.label(INNER, IKey.str(RecipeDisplays.block.getLocalizedName())))
-            .child(PanelControls.label(INNER, IKey.dynamic(this::recipeLine)))
+            .child(PanelControls.label(CONTENT, IKey.str(RecipeDisplays.block.getLocalizedName())))
+            .child(PanelControls.label(CONTENT, IKey.dynamic(this::recipeLine)))
             .child(
                 IKey.lang("powertoolclassic.gui.hint")
                     .asWidget()
-                    .width(INNER)
+                    .width(CONTENT)
                     .alignment(Alignment.CenterLeft));
-        controls.placementRows(INNER, settings, PlacementLimits.RECIPE_DISPLAY, this::changed)
+        controls.placementRows(CONTENT, settings, PlacementLimits.RECIPE_DISPLAY, this::changed)
             .forEach(column::child);
-        column.child(PanelControls.pair(INNER, PanelControls.toggle(HALF, this::itemTooltipsLabel, () -> true, () -> {
-            settings.itemTooltips = !settings.itemTooltips;
-            changed();
-        }), PanelControls.toggle(HALF, this::clickLookupLabel, () -> true, () -> {
-            settings.clickLookup = !settings.clickLookup;
-            changed();
-        })));
+        column.child(
+            PanelControls.pair(CONTENT, PanelControls.toggle(CONTENT_HALF, this::itemTooltipsLabel, () -> true, () -> {
+                settings.itemTooltips = !settings.itemTooltips;
+                changed();
+            }), PanelControls.toggle(CONTENT_HALF, this::clickLookupLabel, () -> true, () -> {
+                settings.clickLookup = !settings.clickLookup;
+                changed();
+            })));
         if (RecipeThemes.ids()
-            .size() > 1) column.child(PanelControls.toggle(INNER, this::themeLabel, () -> true, () -> {
+            .size() > 1) column.child(PanelControls.toggle(CONTENT, this::themeLabel, () -> true, () -> {
                 settings.theme = RecipeThemes.next(settings.theme);
                 changed();
             }));
@@ -106,42 +100,25 @@ public class RecipeDisplayGui implements EditorScreen.Listener {
     }
 
     private String recipeLine() {
-        if (!RecipeDisplaysClient.neiLoaded)
-            return StatCollector.translateToLocal("powertoolclassic.recipe_display.need_nei");
+        if (!ClientMods.neiLoaded) return StatCollector.translateToLocal("powertoolclassic.recipe_display.need_nei");
         if (display.recipe == null) return StatCollector.translateToLocal("powertoolclassic.gui.recipe.unset");
         final String name = RecipePanels.getRecipeName(display);
         if (name == null) return StatCollector.translateToLocal("powertoolclassic.gui.recipe.unknown");
         return StatCollector.translateToLocalFormatted("powertoolclassic.gui.recipe", name);
     }
 
-    private void changed() {
+    @Override
+    protected void applyLocally() {
         display.applySettings(settings.copy());
-        unsent = true;
     }
 
-    private void sendPending() {
-        if (!unsent) return;
-        unsent = false;
+    @Override
+    protected void send() {
         PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketUpdateRecipeDisplay(display, null, settings.copy()));
     }
 
     @Override
-    public void update() {
-        final Minecraft mc = Minecraft.getMinecraft();
-        if (display.isInvalid() || mc.thePlayer == null || !EditPermission.isInRange(mc.thePlayer, display)) {
-            ClientGUI.close();
-            return;
-        }
-        if (!controls.isDragging()) sendPending();
-    }
-
-    @Override
     public void opened() {
-        if (RecipeDisplaysClient.neiLoaded) BookmarkSession.onDisplayOpened(display);
-    }
-
-    @Override
-    public void closed() {
-        sendPending();
+        if (ClientMods.neiLoaded) BookmarkSession.onDisplayOpened(display);
     }
 }

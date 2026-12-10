@@ -6,18 +6,20 @@ navigation:
 
 # PowerTool Classic
 
-PowerTool Classic 可以在世界中投影全息内容，包括文字告示、NEI 配方与机器状态。
+PowerTool Classic 可以在世界中投影全息内容，包括文字告示、NEI 配方、机器状态与物品。
 
 <Row gap="8">
   <ItemImage id="powertoolclassic:holographic_sign" scale="2" />
   <ItemImage id="powertoolclassic:recipe_display" scale="2" />
   <ItemImage id="powertoolclassic:machine_status" scale="2" />
+  <ItemImage id="powertoolclassic:item_display" scale="2" />
   <ItemImage id="powertoolclassic:examine_holo_glass" scale="2" />
 </Row>
 
 - [全息告示牌](holo_sign.md)：悬浮文字牌，另有超链接和 JSON 两种变体。
 - [配方展示板](recipe_display.md)：将一条 NEI 配方投影到世界中。
 - [机器状态展示板](machine_status.md)：实时显示指定机器的 Waila 状态信息。
+- [物品展示板](item_display.md)：展示一个物品，并可常驻显示它的提示框。
 - [贴面安装](mounting.md)：像覆盖板一样，将上述展示板贴在方块表面。
 - [全息透视眼镜](examine_glass.md)：透视隐藏的全息方块以及其他难找的方块。
 
