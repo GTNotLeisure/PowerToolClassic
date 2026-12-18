@@ -9,9 +9,8 @@ import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 
+import com.powertoolclassic.imagedisplay.ImageDisplayConfig;
 import com.powertoolclassic.itemdisplay.ItemDisplays;
-import com.powertoolclassic.panel.PanelPlacement;
-import com.powertoolclassic.panel.PlacementLimits;
 import com.powertoolclassic.panel.ViewDistance;
 import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.sign.HoloSigns;
@@ -25,7 +24,8 @@ public class Config {
         HoloSigns.CONFIG_CATEGORY,
         RecipeDisplays.CONFIG_CATEGORY,
         MachineStatusConfig.CONFIG_CATEGORY,
-        ItemDisplays.CONFIG_CATEGORY);
+        ItemDisplays.CONFIG_CATEGORY,
+        ImageDisplayConfig.CONFIG_CATEGORY);
 
     public static final boolean DEFAULT_PLACER_CAN_EDIT = true;
     public static boolean placerCanEdit = DEFAULT_PLACER_CAN_EDIT;
@@ -40,16 +40,14 @@ public class Config {
     public static final String VIEW_DISTANCE = "viewDistance";
     public static final String OLD_SIGN_CATEGORY = "signs", OLD_PLACEHOLDER_INTERVAL = "placeholderInterval";
     public static final List<String> RETIRED_VIEW_DISTANCE_CATEGORIES = Arrays
-        .asList(RecipeDisplays.CONFIG_CATEGORY, MachineStatusConfig.CONFIG_CATEGORY, ItemDisplays.CONFIG_CATEGORY);
-
-    private static final double PANEL_MIN_SCALE = (double) PanelPlacement.MIN_SCALE / PanelPlacement.SCALE_PERCENT;
+        .asList(RecipeDisplays.CONFIG_CATEGORY, MachineStatusConfig.CONFIG_CATEGORY);
 
     private Config() {}
 
     public static void load(File file) {
         configuration = new Configuration(file);
         migrate(configuration);
-        sync(true);
+        sync();
     }
 
     // 0.1.2 and earlier wrote these names; servers keep their values when they update.
@@ -75,8 +73,7 @@ public class Config {
         }
     }
 
-    // A client on another server keeps the placement limits that server sent instead of its own.
-    public static void sync(boolean applyPlacementLimits) {
+    public static void sync() {
         placerCanEdit = configuration.getBoolean(
             "placerCanEdit",
             Configuration.CATEGORY_GENERAL,
@@ -108,13 +105,7 @@ public class Config {
         RecipeDisplays.loadConfig(configuration);
         MachineStatusConfig.loadConfig(configuration);
         ItemDisplays.loadConfig(configuration);
-        PlacementLimits.SIGN.loadConfig(configuration, HoloSigns.CONFIG_CATEGORY, 0, applyPlacementLimits);
-        PlacementLimits.RECIPE_DISPLAY
-            .loadConfig(configuration, RecipeDisplays.CONFIG_CATEGORY, PANEL_MIN_SCALE, applyPlacementLimits);
-        PlacementLimits.MACHINE_STATUS
-            .loadConfig(configuration, MachineStatusConfig.CONFIG_CATEGORY, PANEL_MIN_SCALE, applyPlacementLimits);
-        PlacementLimits.ITEM_DISPLAY
-            .loadConfig(configuration, ItemDisplays.CONFIG_CATEGORY, PANEL_MIN_SCALE, applyPlacementLimits);
+        ImageDisplayConfig.loadConfig(configuration);
         nameEntries();
         if (configuration.hasChanged()) configuration.save();
     }
@@ -124,7 +115,8 @@ public class Config {
             final ConfigCategory category = configuration.getCategory(name);
             category.setLanguageKey(LANG_PREFIX + name);
             for (Property property : category.values()) {
-                property.setLanguageKey(LANG_PREFIX + name + "." + property.getName());
+                if (property.getLanguageKey()
+                    .equals(property.getName())) property.setLanguageKey(LANG_PREFIX + name + "." + property.getName());
             }
         }
     }

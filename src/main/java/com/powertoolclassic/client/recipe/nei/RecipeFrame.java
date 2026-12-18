@@ -5,14 +5,15 @@ import net.minecraft.client.gui.FontRenderer;
 
 import org.lwjgl.opengl.GL11;
 
-import com.powertoolclassic.client.recipe.theme.IRecipeTheme;
-
 import codechicken.lib.gui.GuiDraw;
 import codechicken.nei.drawable.DrawableBuilder;
 import codechicken.nei.drawable.DrawableResource;
 
-// Drawn like the recipe preview of NEI bookmarks, so resource packs that retexture NEI apply here too.
-public class NeiPreviewTheme implements IRecipeTheme {
+// Drawn like the recipe preview of NEI bookmarks, so resource packs that retexture NEI apply here too. Sizes are GUI
+// pixels of the recipe page; the bleed is how far the texture shadow reaches past the frame edge.
+public class RecipeFrame {
+
+    public static final RecipeFrame NEI_PREVIEW = new RecipeFrame();
 
     private static final String TEXTURE = "nei:textures/gui/recipebg.png";
     private static final int TEXTURE_WIDTH = 176, TEXTURE_HEIGHT = 166, TEXTURE_SHADOW = 4;
@@ -21,22 +22,18 @@ public class NeiPreviewTheme implements IRecipeTheme {
 
     private DrawableResource texture;
 
-    @Override
     public int getPadding() {
         return PADDING;
     }
 
-    @Override
     public int getBleed() {
         return TEXTURE_SHADOW;
     }
 
-    @Override
     public int getTitleHeight() {
         return TITLE_HEIGHT;
     }
 
-    @Override
     public void drawFrame(int left, int top, int right, int bottom) {
         texture().draw(
             left - TEXTURE_SHADOW,
@@ -45,7 +42,6 @@ public class NeiPreviewTheme implements IRecipeTheme {
             bottom - top + TEXTURE_SHADOW * 2);
     }
 
-    @Override
     public void drawTitle(String title, int width) {
         GL11.glEnable(GL11.GL_ALPHA_TEST);
         GuiDraw.drawRect(0, -TITLE_HEIGHT, width, TITLE_HEIGHT, TITLE_SHADE);
@@ -53,7 +49,6 @@ public class NeiPreviewTheme implements IRecipeTheme {
         GuiDraw.drawStringC(font.trimStringToWidth(title, width), width / 2, 2 - TITLE_HEIGHT, TITLE_COLOR);
     }
 
-    @Override
     public int getTextColor() {
         return TEXT_COLOR;
     }

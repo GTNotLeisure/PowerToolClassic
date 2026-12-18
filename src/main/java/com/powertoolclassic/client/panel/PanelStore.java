@@ -20,9 +20,9 @@ import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 
 // Client-side panels of display tiles. A weak map would drop panels of unloaded tiles without freeing their
 // video memory, so panels are released here once their tile is gone, idle too long, or over the count limit.
-public class PanelStore<K extends TileEntity, P extends PanelStore.Entry> {
+public class PanelStore<K extends TileEntity, P extends PanelStore.StoredPanel> {
 
-    public interface Entry {
+    public interface StoredPanel {
 
         /** When the panel was last drawn, in the store's own time unit. */
         long lastUsed();

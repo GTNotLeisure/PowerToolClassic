@@ -1,6 +1,5 @@
 package com.powertoolclassic.client.config;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 
 import com.gtnewhorizon.gtnhlib.config.SimpleGuiFactory;
@@ -27,7 +26,6 @@ public class ConfigGuiFactory implements SimpleGuiFactory {
     @SubscribeEvent
     public void onConfigChanged(OnConfigChangedEvent event) {
         if (!PowerToolClassic.MODID.equals(event.modID)) return;
-        final Minecraft mc = Minecraft.getMinecraft();
-        Config.sync(mc.theWorld == null || mc.isIntegratedServerRunning());
+        Config.sync();
     }
 }

@@ -12,13 +12,14 @@ item_ids:
 
 <ItemImage id="powertoolclassic:machine_status" scale="2" />
 
-Projects a machine's live status into the world—the same info Waila shows when looking at it. Without Waila, only the machine's name and coordinates are displayed.
+Projects a machine's live status into the world using **Waila** info or **GregTech scanner** output. Without Waila, only the machine's name and coordinates are displayed.
 
 ## Binding a machine
 
-- **Fastest**: hold the display and **sneak + right-click the machine** to mount and bind it at once.
-- **After placing floating**: open the screen, click **Rebind**, then sneak + right-click the target machine within 30 seconds.
-- **By coordinates**: enter X, Y, and Z in the screen. Since this bypasses claim protection, it is restricted to operators by default.
+- **Plain right-click**: places the display floating and binds to the clicked block.
+- **Sneak + right-click a machine**: mounts directly onto that face and binds to it.
+- **After placing**: open the screen, click **Rebind**, then sneak + right-click the target machine within 30 seconds.
+- **By coordinates**: enter X, Y, and Z in the screen (operators only by default, as this bypasses claim protection).
 
 > [!TIP]
 > If you move a machine together with its mounted display using a Matter Manipulator, the binding stays intact.
@@ -28,6 +29,10 @@ Projects a machine's live status into the world—the same info Waila shows when
 
 ## Settings
 
-Toggle the icon, name, details, mod name, and advanced info individually, along with rotation, scale, offset, direction, and double-sided rendering.
+Toggle the icon, name, details, mod name, and advanced info individually, and configure the content source and screen layout:
+
+- **Content**: **Waila** shows what Waila displays for the machine; **Scanner** shows the GregTech scanner readout.
+- **Hide common** (Scanner only): omits generic lines shared by every machine of that kind, keeping only machine-specific lines.
+- Size, background opacity, base, and rotation/scale/offset are covered in [Face Mounting](mounting.md).
 
 <RecipeFor id="powertoolclassic:machine_status" fallbackText="PowerTool Classic crafting recipes are disabled on this server." />

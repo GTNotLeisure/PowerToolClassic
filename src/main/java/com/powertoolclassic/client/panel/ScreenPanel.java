@@ -8,7 +8,7 @@ import com.powertoolclassic.panel.PanelGeometry.Pose;
 import com.powertoolclassic.panel.PanelPlacement;
 import com.powertoolclassic.panel.ScreenPlacement;
 
-public class ScreenPanel implements PanelStore.Entry {
+public class ScreenPanel implements PanelStore.StoredPanel {
 
     public static final float MOUNT_MARGIN = 1 / 64F;
     public static final int[] DEFAULT_FRAME = { 0xCC100010, 0x505000FF, 0x5028007F };
@@ -16,7 +16,7 @@ public class ScreenPanel implements PanelStore.Entry {
     private static final int PIXELS_PER_UNIT = 3;
     private static final int MOUNTED_PIXELS_PER_BLOCK = 512, MAX_PIXELS_PER_UNIT = 8;
     // Colour takes 4 bytes per pixel and mipmaps a third more, so this keeps one canvas under 12 MB.
-    private static final int MAX_CANVAS_PIXELS = 2 * 1024 * 1024;
+    public static final int MAX_CANVAS_PIXELS = 2 * 1024 * 1024;
     private static final float FRAME_BORDER = 1;
 
     public final ContentSurface surface = new ContentSurface();
@@ -85,11 +85,11 @@ public class ScreenPanel implements PanelStore.Entry {
         anchorX = relX - x + tile.xCoord;
         anchorY = relY - y + tile.yCoord;
         anchorZ = relZ - z + tile.zCoord;
-        final OffscreenCanvas canvas = surface.getCanvas();
+        final OffscreenCanvas canvas = surface.canvas;
         if (mounted) {
             if (sizeUnknown) return;
             setPlate(-spanWidth / 2, spanHeight / 2, spanWidth / 2, -spanHeight / 2);
-            if (!plateless) WorldPanel.drawPlate(
+            if (!plateless) PanelDraw.drawPlate(
                 relX,
                 relY,
                 relZ,
@@ -103,7 +103,7 @@ public class ScreenPanel implements PanelStore.Entry {
                 frameColors,
                 settings.opacity());
             if (!canvas.isReady()) return;
-            final int width = surface.getCanvasWidth(), height = surface.getCanvasHeight();
+            final int width = surface.canvasWidth, height = surface.canvasHeight;
             final float unit = PanelGeometry.mountedUnit(width, height, spanWidth, spanHeight, margin);
             final float[] area = PanelGeometry.mountedContent(width, height, spanWidth, spanHeight, margin);
             final float left = area[0] / unit, top = area[1] / unit;
@@ -111,11 +111,11 @@ public class ScreenPanel implements PanelStore.Entry {
             return;
         }
         if (!canvas.isReady()) return;
-        final float halfWidth = surface.getCanvasWidth() / 2F, top = surface.getCanvasHeight();
+        final float halfWidth = surface.canvasWidth / 2F, top = surface.canvasHeight;
         final float left = viewedFromBack ? halfWidth : -halfWidth;
         final float unit = PanelGeometry.unit(settings);
         setPlate(-halfWidth * unit, top * unit, halfWidth * unit, 0);
-        if (!plateless) WorldPanel.drawPlate(
+        if (!plateless) PanelDraw.drawPlate(
             relX,
             relY,
             relZ,
@@ -137,21 +137,28 @@ public class ScreenPanel implements PanelStore.Entry {
         layoutContent = content;
         layoutFacing = facing;
         final boolean mounted = settings.isMounted();
-        final float contentMargin = mounted ? MOUNT_MARGIN * settings.scale / PanelPlacement.DEFAULT_SCALE : 0;
-        final float[] span = span(settings, content, contentMargin);
-        setSpan(span[0], span[1], contentMargin);
         fixedPose = mounted || settings.lockDirection ? PanelGeometry.pose(settings, facing, 0, 0) : null;
         mountShiftX = mountShiftY = mountShiftZ = 0;
         facePose = null;
-        if (!mounted) return;
-        final Pose face = Pose.mounted(settings.mountSide, facing, 0);
-        facePose = face;
-        final double right = settings.offsetXBlocks(), up = settings.offsetYBlocks(), out = settings.offsetZBlocks();
-        final double[] shift = centered ? PanelGeometry.toWorld(face, right, up, out)
-            : PanelGeometry.spanCenter(face, spanWidth, spanHeight, right, up, out);
-        mountShiftX = shift[0];
-        mountShiftY = shift[1];
-        mountShiftZ = shift[2];
+        if (!mounted) {
+            setSpan(0, 0, 0);
+            return;
+        }
+        final float contentMargin = MOUNT_MARGIN * settings.scale / PanelPlacement.DEFAULT_SCALE;
+        final PanelGeometry.Mount mount = content == null
+            ? PanelGeometry.mount(settings, facing, 0, 0, contentMargin, centered)
+            : PanelGeometry.mount(
+                settings,
+                facing,
+                Math.max(1, content.getWidth()),
+                Math.max(1, content.getHeight()),
+                contentMargin,
+                centered);
+        setSpan(mount.width, mount.height, contentMargin);
+        facePose = mount.face;
+        mountShiftX = mount.shiftX;
+        mountShiftY = mount.shiftY;
+        mountShiftZ = mount.shiftZ;
     }
 
     // Call layout first. A panel that turns to the viewer gets a new pose every frame.
@@ -162,9 +169,9 @@ public class ScreenPanel implements PanelStore.Entry {
     private void drawCanvas(OffscreenCanvas canvas, float unit, float left, float top, float right, float bottom,
         boolean onPlate, ScreenPlacement settings) {
         if (plateless) {
-            WorldPanel.drawCanvasPremultiplied(canvas, relX, relY, relZ, pose, unit, left, top, right, bottom, onPlate);
+            PanelDraw.drawCanvasPremultiplied(canvas, relX, relY, relZ, pose, unit, left, top, right, bottom, onPlate);
         } else {
-            WorldPanel.drawCanvasOnPlate(
+            PanelDraw.drawCanvasOnPlate(
                 canvas,
                 relX,
                 relY,
@@ -210,16 +217,7 @@ public class ScreenPanel implements PanelStore.Entry {
 
     @Override
     public void release() {
-        surface.getCanvas()
-            .release();
-    }
-
-    public static float[] span(ScreenPlacement settings, ContentSurface.Content content, float margin) {
-        if (!settings.isMounted()) return new float[2];
-        final float width = settings.screenWidthBlocks(), height = settings.screenHeightBlocks();
-        if (!settings.hugsContent() || content == null) return new float[] { width, height };
-        return PanelGeometry
-            .mountedHug(Math.max(1, content.getWidth()), Math.max(1, content.getHeight()), width, margin);
+        surface.canvas.free();
     }
 
     public static int mountedPixelsPerUnit(int width, int height, float spanWidth, float spanHeight, float margin) {

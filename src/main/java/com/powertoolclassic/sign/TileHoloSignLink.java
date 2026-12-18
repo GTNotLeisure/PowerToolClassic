@@ -1,10 +1,7 @@
 package com.powertoolclassic.sign;
 
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 import net.minecraft.nbt.NBTTagCompound;
 
@@ -46,15 +43,4 @@ public class TileHoloSignLink extends TileHoloSign {
         text = validate ? truncate(newText, HoloSigns.maxLineLength) : newText;
     }
 
-    public static URI parseWebLink(String address) {
-        try {
-            final URI uri = new URI(address.trim());
-            final String scheme = uri.getScheme();
-            if (scheme == null || uri.getHost() == null) return null;
-            final String lower = scheme.toLowerCase(Locale.ROOT);
-            return lower.equals("http") || lower.equals("https") ? uri : null;
-        } catch (URISyntaxException e) {
-            return null;
-        }
-    }
 }

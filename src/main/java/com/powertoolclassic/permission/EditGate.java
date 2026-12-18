@@ -26,6 +26,8 @@ public class EditGate {
         SETTINGS_WINDOW.defaultReturnValue(Long.MIN_VALUE);
     }
 
+    public static final String NO_PERMISSION = "powertoolclassic.gui.no_permission";
+
     private EditGate() {}
 
     // A refused edit sends the real state back, so the editor does not keep showing its own preview.

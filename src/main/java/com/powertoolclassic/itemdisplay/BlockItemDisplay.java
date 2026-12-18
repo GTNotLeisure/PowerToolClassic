@@ -13,7 +13,7 @@ import com.powertoolclassic.permission.EditGate;
 public class BlockItemDisplay extends BlockDisplay<TileItemDisplay> {
 
     public BlockItemDisplay() {
-        super(Material.iron, TileItemDisplay.class, true, "powertoolclassic.item_display.no_permission");
+        super(Material.iron, TileItemDisplay.class, true);
         setHardness(1.5F);
         setResistance(10.0F);
         setStepSound(soundTypeMetal);

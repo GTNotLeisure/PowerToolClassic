@@ -2,6 +2,7 @@ package com.powertoolclassic.panel;
 
 import java.util.UUID;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
@@ -14,7 +15,8 @@ import com.powertoolclassic.permission.EditPermission;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-public abstract class TileDisplay<S extends PanelPlacement> extends TileEntity implements PanelMount.Mountable {
+public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> extends TileEntity
+    implements PanelMount.Mountable {
 
     private static final String TAG_FACING = "Facing", TAG_OWNER_MOST = "OwnerMost", TAG_OWNER_LEAST = "OwnerLeast";
 
@@ -27,8 +29,11 @@ public abstract class TileDisplay<S extends PanelPlacement> extends TileEntity i
         this.settings = settings;
     }
 
-    /** Returns a copy of the settings with every value inside its allowed range. */
-    protected abstract S sanitized(S changed);
+    protected S sanitized(S changed) {
+        final S copy = changed.copy();
+        copy.clamp();
+        return copy;
+    }
 
     /** Writes everything other players need to draw the display. */
     protected abstract void writeDisplay(NBTTagCompound tag);
@@ -40,8 +45,17 @@ public abstract class TileDisplay<S extends PanelPlacement> extends TileEntity i
     @SideOnly(Side.CLIENT)
     protected abstract AxisAlignedBB computeRenderBounds(S shown);
 
+    /** Called on both sides after the item placed this display and its mount side was set. */
+    public void onPlaced(EntityPlayer player, int side) {}
+
     public boolean hidesBase() {
-        return false;
+        return settings instanceof ScreenPlacement screen && (!screen.showBase || screen.isMounted());
+    }
+
+    @Override
+    @SideOnly(Side.CLIENT)
+    public double getMaxRenderDistanceSquared() {
+        return ViewDistance.reachSquared(settings);
     }
 
     // Render caches compare settings by reference, so settings are always replaced, never changed in place.
@@ -84,11 +98,11 @@ public abstract class TileDisplay<S extends PanelPlacement> extends TileEntity i
     }
 
     private void readDescription(NBTTagCompound tag) {
-        final boolean hadBase = !hidesBase();
+        final boolean hidBase = hidesBase();
         facing = tag.getInteger(TAG_FACING);
         readDisplay(tag);
         // The base model is baked into the chunk, so showing or hiding it has to redraw it.
-        if (worldObj != null && worldObj.isRemote && hidesBase() == hadBase) {
+        if (worldObj != null && worldObj.isRemote && hidesBase() != hidBase) {
             worldObj.markBlockRangeForRenderUpdate(xCoord, yCoord, zCoord, xCoord, yCoord, zCoord);
         }
     }

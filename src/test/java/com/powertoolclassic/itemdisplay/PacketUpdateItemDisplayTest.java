@@ -40,10 +40,10 @@ public class PacketUpdateItemDisplayTest {
         new PacketUpdateItemDisplay(new TileItemDisplay(), settings, PacketUpdateItemDisplay.ITEM_SENT, bytes)
             .toBytes(buf);
         final PacketUpdateItemDisplay read = roundTrip(buf);
-        assertFalse(read.isMalformed(), "a well-formed packet is accepted");
-        assertEquals(PacketUpdateItemDisplay.ITEM_SENT, read.getItemSource(), "the item source survives");
-        assertArrayEquals(bytes, read.getItemBytes(), "the item bytes survive");
-        assertEquals(150, read.getSettings().itemScale, "the settings survive");
+        assertFalse(read.malformed, "a well-formed packet is accepted");
+        assertEquals(PacketUpdateItemDisplay.ITEM_SENT, read.itemSource, "the item source survives");
+        assertArrayEquals(bytes, read.itemBytes, "the item bytes survive");
+        assertEquals(150, read.settings.itemScale, "the settings survive");
     }
 
     @Test
@@ -55,13 +55,13 @@ public class PacketUpdateItemDisplayTest {
             PacketUpdateItemDisplay.ITEM_KEEP,
             new byte[] { 1 }).toBytes(buf);
         final PacketUpdateItemDisplay read = roundTrip(buf);
-        assertFalse(read.isMalformed(), "a settings-only packet is accepted");
-        assertNull(read.getItemBytes(), "a settings-only packet carries no item");
+        assertFalse(read.malformed, "a settings-only packet is accepted");
+        assertNull(read.itemBytes, "a settings-only packet carries no item");
     }
 
     @Test
     public void unknownSource() {
-        assertTrue(roundTrip(header(7)).isMalformed(), "an unknown item source is refused");
+        assertTrue(roundTrip(header(7)).malformed, "an unknown item source is refused");
     }
 
     @Test
@@ -69,7 +69,7 @@ public class PacketUpdateItemDisplayTest {
         final ByteBuf buf = header(PacketUpdateItemDisplay.ITEM_SENT);
         buf.writeShort(100);
         buf.writeBytes(new byte[10]);
-        assertTrue(roundTrip(buf).isMalformed(), "a length longer than the packet is refused");
+        assertTrue(roundTrip(buf).malformed, "a length longer than the packet is refused");
     }
 
     @Test
@@ -78,6 +78,6 @@ public class PacketUpdateItemDisplayTest {
         final int length = ItemCodec.MAX_ITEM_BYTES + 1;
         buf.writeShort(length);
         buf.writeBytes(new byte[length]);
-        assertTrue(roundTrip(buf).isMalformed(), "item bytes over the limit are refused");
+        assertTrue(roundTrip(buf).malformed, "item bytes over the limit are refused");
     }
 }

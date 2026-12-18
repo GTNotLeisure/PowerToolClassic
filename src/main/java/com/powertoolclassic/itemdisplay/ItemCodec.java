@@ -7,6 +7,8 @@ import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTSizeTracker;
 import net.minecraft.nbt.NBTTagCompound;
 
+import com.gtnewhorizon.gtnhlib.util.ItemUtil;
+
 public class ItemCodec {
 
     // The vanilla tile update packet stores the compressed tag length in a short, so items stay well under 32 KB.
@@ -45,8 +47,6 @@ public class ItemCodec {
 
     private static ItemStack single(ItemStack stack) {
         if (stack == null || stack.getItem() == null) return null;
-        final ItemStack copy = stack.copy();
-        copy.stackSize = 1;
-        return copy;
+        return ItemUtil.copyAmount(1, stack);
     }
 }

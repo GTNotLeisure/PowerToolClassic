@@ -10,12 +10,8 @@ import com.cleanroommc.modularui.screen.ModularScreen;
 import com.cleanroommc.modularui.screen.RecipeViewerSettingsImpl;
 import com.cleanroommc.modularui.screen.UISettings;
 import com.powertoolclassic.PowerToolClassic;
-import com.powertoolclassic.client.panel.ClientMods;
+import com.powertoolclassic.client.compat.ClientMods;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public class EditorScreen extends ModularScreen {
 
     public interface Listener {

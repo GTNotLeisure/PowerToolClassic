@@ -16,6 +16,7 @@ import net.minecraftforge.event.world.WorldEvent;
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.panel.ViewDistance;
+import com.powertoolclassic.permission.EditPermission;
 import com.powertoolclassic.status.gregtech.GtInfoData;
 import com.powertoolclassic.status.waila.WailaServerBridge;
 
@@ -35,6 +36,8 @@ public class StatusServer {
     private static final Map<UUID, RequestWindow> REQUEST_WINDOWS = new Object2ObjectOpenHashMap<>();
 
     private static long tick;
+    // Whether a display is too far depends on the display, not the machine, so it is never cached per machine.
+    private static final CacheEntry TOO_FAR = new CacheEntry(PacketStatusData.STATE_TOO_FAR, null);
 
     public static void onRequest(EntityPlayerMP player, IntArrayList displays) {
         final RequestWindow window = REQUEST_WINDOWS.computeIfAbsent(player.getUniqueID(), id -> new RequestWindow());
@@ -123,7 +126,8 @@ public class StatusServer {
     }
 
     private static void answer(Request request, TileMachineStatus display, TargetKey key, CacheEntry fresh) {
-        CacheEntry entry = fresh;
+        final double maxDistance = MachineStatusConfig.maxLinkDistance;
+        CacheEntry entry = display.distanceSqToTarget() > maxDistance * maxDistance ? TOO_FAR : fresh;
         if (entry == null) {
             entry = collect(request.player, display);
             CACHE.put(key, entry);
@@ -140,10 +144,6 @@ public class StatusServer {
     }
 
     private static CacheEntry collect(EntityPlayerMP player, TileMachineStatus display) {
-        final double maxDistance = MachineStatusConfig.maxLinkDistance;
-        if (display.distanceSqToTarget() > maxDistance * maxDistance) {
-            return new CacheEntry(PacketStatusData.STATE_TOO_FAR, null);
-        }
         final World world = display.getWorldObj();
         final int x = display.getTargetX(), y = display.getTargetY(), z = display.getTargetZ();
         if (!world.blockExists(x, y, z)) return new CacheEntry(PacketStatusData.STATE_NOT_LOADED, null);
@@ -152,7 +152,7 @@ public class StatusServer {
         final TileEntity tile = world.getTileEntity(x, y, z);
         if (tile == null) return new CacheEntry(PacketStatusData.STATE_OK, null);
         NBTTagCompound tag = null;
-        if (display.settings.showsScanner() && MachineStatus.gregtechLoaded) {
+        if (display.settings.showsScanner() && EditPermission.gregtechLoaded) {
             tag = ScannerInfo.write(GtInfoData.collect(tile, display.settings.hidesCommonLines()));
         }
         if (tag == null && MachineStatus.wailaLoaded) {

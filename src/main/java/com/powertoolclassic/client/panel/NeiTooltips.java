@@ -1,4 +1,4 @@
-package com.powertoolclassic.client.recipe.nei;
+package com.powertoolclassic.client.panel;
 
 import java.awt.Dimension;
 import java.lang.reflect.Field;
@@ -15,7 +15,6 @@ import net.minecraft.util.EnumChatFormatting;
 import org.lwjgl.opengl.GL11;
 
 import com.powertoolclassic.PowerToolClassic;
-import com.powertoolclassic.client.panel.ItemTooltips;
 
 import codechicken.lib.colour.LocalizedColours;
 import codechicken.lib.gui.GuiDraw;
@@ -101,7 +100,7 @@ public class NeiTooltips {
                 tipLineRegistryField.setAccessible(true);
             } catch (ReflectiveOperationException | RuntimeException e) {
                 PowerToolClassic.LOG
-                    .warn("NEI tooltip line registry not found; item grids in board tooltips may pile up", e);
+                    .warn("NEI tooltip line registry not found; item grids in display tooltips may pile up", e);
                 tipLineRegistryMissing = true;
             }
         }

@@ -13,10 +13,6 @@ import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.widget.Widget;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public class GhostItemSlot extends Widget<GhostItemSlot>
     implements Interactable, RecipeViewerGhostIngredientSlot<ItemStack> {
 

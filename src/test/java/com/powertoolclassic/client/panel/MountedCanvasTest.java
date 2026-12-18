@@ -10,7 +10,6 @@ import com.powertoolclassic.status.TileMachineStatus.StatusSettings;
 
 public class MountedCanvasTest {
 
-    private static final long BYTES_PER_PIXEL = 8, CANVAS_BUDGET = 16L * 1024 * 1024;
     private static final float MAX_BLOCKS = StatusSettings.MAX_MOUNT_PIXELS
         / (float) StatusSettings.MOUNT_PIXELS_PER_BLOCK;
 
@@ -44,7 +43,7 @@ public class MountedCanvasTest {
         final long pixels = ScreenPanel
             .mountedPixelsPerUnit(width, height, MAX_BLOCKS, MAX_BLOCKS, ScreenPanel.MOUNT_MARGIN);
         assertTrue(
-            width * pixels * height * pixels * BYTES_PER_PIXEL <= CANVAS_BUDGET,
+            (long) width * pixels * height * pixels <= ScreenPanel.MAX_CANVAS_PIXELS,
             "a large panel on the largest area stays inside the canvas budget");
     }
 
@@ -54,7 +53,7 @@ public class MountedCanvasTest {
         final long pixels = ScreenPanel
             .mountedPixelsPerUnit(width, height, MAX_BLOCKS, MAX_BLOCKS, ScreenPanel.MOUNT_MARGIN);
         assertTrue(
-            width * pixels * height * pixels * BYTES_PER_PIXEL <= CANVAS_BUDGET,
+            (long) width * pixels * height * pixels <= ScreenPanel.MAX_CANVAS_PIXELS,
             "a very long tooltip drops below the usual sharpness to stay inside the canvas budget");
     }
 
@@ -66,7 +65,14 @@ public class MountedCanvasTest {
         final long pixels = ScreenPanel.mountedPixelsPerUnit(width, height, span[0], span[1], margin);
         assertEquals(8, pixels, "a self-sized screen at the largest scale gets the sharpest setting");
         assertTrue(
-            width * pixels * height * pixels * BYTES_PER_PIXEL <= CANVAS_BUDGET,
+            (long) width * pixels * height * pixels <= ScreenPanel.MAX_CANVAS_PIXELS,
             "a self-sized screen stays inside the canvas budget");
+    }
+
+    @Test
+    public void borderTone() {
+        assertEquals(0x100010, PanelDraw.mix(0x100010, 0x005000FF), "a clear border leaves the background");
+        assertEquals(0x5000FF, PanelDraw.mix(0x100010, 0xFF5000FF), "a solid border hides the background");
+        assertEquals(0x7F7F7F, PanelDraw.mix(0x000000, 0x80FEFEFE), "a half-clear border lands halfway");
     }
 }

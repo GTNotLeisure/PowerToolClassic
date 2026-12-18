@@ -3,12 +3,12 @@ package com.powertoolclassic.recipe;
 import java.nio.charset.StandardCharsets;
 
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.world.World;
 
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.panel.DisplayEdits;
 import com.powertoolclassic.panel.SyncSize;
 import com.powertoolclassic.permission.EditGate;
-import com.powertoolclassic.recipe.TileRecipeDisplay.DisplaySettings;
+import com.powertoolclassic.recipe.TileRecipeDisplay.RecipeSettings;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
@@ -17,31 +17,19 @@ import io.netty.buffer.ByteBuf;
 
 public class PacketUpdateRecipeDisplay implements IMessage {
 
-    private int x, y, z;
-    private String recipe;
-    private boolean malformed;
-    private DisplaySettings settings;
+    public int x, y, z;
+    public String recipe;
+    public boolean malformed;
+    public RecipeSettings settings;
 
     public PacketUpdateRecipeDisplay() {}
 
-    public PacketUpdateRecipeDisplay(TileRecipeDisplay display, String recipe, DisplaySettings settings) {
+    public PacketUpdateRecipeDisplay(TileRecipeDisplay display, String recipe, RecipeSettings settings) {
         this.x = display.xCoord;
         this.y = display.yCoord;
         this.z = display.zCoord;
         this.recipe = recipe;
         this.settings = settings;
-    }
-
-    public boolean isMalformed() {
-        return malformed;
-    }
-
-    public String getRecipe() {
-        return recipe;
-    }
-
-    public DisplaySettings getSettings() {
-        return settings;
     }
 
     // ByteBufUtils.writeUTF8String refuses strings above 16383 bytes, which recipes with item NBT exceed.
@@ -65,7 +53,7 @@ public class PacketUpdateRecipeDisplay implements IMessage {
         x = buf.readInt();
         y = buf.readInt();
         z = buf.readInt();
-        settings = buf.readBoolean() ? DisplaySettings.read(buf) : null;
+        settings = buf.readBoolean() ? RecipeSettings.read(buf) : null;
         if (!buf.readBoolean()) return;
         final int length = buf.readInt();
         if (length < 0 || length > TileRecipeDisplay.MAX_RECIPE_BYTES || length > buf.readableBytes()) {
@@ -79,12 +67,9 @@ public class PacketUpdateRecipeDisplay implements IMessage {
     }
 
     private void apply(EntityPlayerMP player) {
-        final World world = player.worldObj;
-        if (!world.blockExists(x, y, z)) return;
-        if (!(world.getTileEntity(x, y, z) instanceof TileRecipeDisplay display)) return;
-        if (!EditGate.mayEdit(player, display, display.owner)) return;
-        if (recipe != null ? EditGate.contentTooFast(player, display) : EditGate.settingsTooFast(player, display))
-            return;
+        final TileRecipeDisplay display = DisplayEdits
+            .editable(player, x, y, z, TileRecipeDisplay.class, tile -> tile.owner, recipe != null);
+        if (display == null) return;
         if (settings != null) display.applySettings(settings);
         if (recipe != null) {
             final String before = display.recipe;
@@ -94,8 +79,7 @@ public class PacketUpdateRecipeDisplay implements IMessage {
                 EditGate.tell(player, "powertoolclassic.gui.too_large");
             }
         }
-        display.markDirty();
-        world.markBlockForUpdate(x, y, z);
+        display.changed();
     }
 
     public static class Handler implements IMessageHandler<PacketUpdateRecipeDisplay, IMessage> {

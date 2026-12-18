@@ -1,11 +1,10 @@
-package com.powertoolclassic.client.panel;
+package com.powertoolclassic.panel;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-import com.powertoolclassic.panel.PanelGeometry;
 import com.powertoolclassic.panel.PanelGeometry.Pose;
 
 public class PoseTest {
@@ -131,13 +130,6 @@ public class PoseTest {
         final float[] tall = PanelGeometry.mountedHug(50, 200, 1, 0);
         assertEquals(0.25F, tall[0], 1e-6, "tall content gets a narrow area");
         assertEquals(1F, tall[1], 1e-6, "the longer side of tall content takes the whole length");
-    }
-
-    @Test
-    public void borderTone() {
-        assertEquals(0x100010, WorldPanel.mix(0x100010, 0x005000FF), "a clear border leaves the background");
-        assertEquals(0x5000FF, WorldPanel.mix(0x100010, 0xFF5000FF), "a solid border hides the background");
-        assertEquals(0x7F7F7F, WorldPanel.mix(0x000000, 0x80FEFEFE), "a half-clear border lands halfway");
     }
 
     @Test

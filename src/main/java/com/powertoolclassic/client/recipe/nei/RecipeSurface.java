@@ -4,6 +4,8 @@ import java.awt.Dimension;
 import java.awt.Point;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -12,8 +14,9 @@ import net.minecraft.item.ItemStack;
 import org.lwjgl.opengl.GL11;
 
 import com.powertoolclassic.PowerToolClassic;
+import com.powertoolclassic.client.panel.NeiTooltipBox;
+import com.powertoolclassic.client.panel.NeiTooltips;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
-import com.powertoolclassic.client.recipe.theme.IRecipeTheme;
 
 import codechicken.lib.gui.GuiDraw;
 import codechicken.lib.gui.GuiDraw.ITooltipLineHandler;
@@ -32,6 +35,8 @@ public class RecipeSurface {
     public static final int NO_MOUSE = -10000;
 
     private static final long ANIMATION_STEP_MS = 50;
+    // NEI caches one handler per recipe, so displays showing the same recipe share it and must step it once.
+    private static final Map<Object, Long> HANDLER_STEPS = new WeakHashMap<>();
     private static final int TOOLTIP_OFFSET = 12, TOOLTIP_PADDING = NeiTooltips.PADDING;
     private static final int TOOLTIP_LINE_HEIGHT = NeiTooltips.LINE_HEIGHT;
     private static final int FRAME_CORNER = 3;
@@ -39,19 +44,19 @@ public class RecipeSurface {
     private static final int FALLBACK_NOTICE_COLOR = 0xAA0000;
 
     private final RecipeHandlerRef ref;
-    private final IRecipeTheme theme;
+    private final RecipeFrame frame;
     private final DisplayRecipeWidget widget;
     private final boolean rotating;
-    private final OffscreenCanvas canvas = new OffscreenCanvas();
-    private final OffscreenCanvas tooltipCanvas = new OffscreenCanvas();
+    public final OffscreenCanvas canvas = new OffscreenCanvas();
+    public final OffscreenCanvas tooltipCanvas = new OffscreenCanvas();
     private List<Object> tooltipLines = Collections.emptyList();
     private FontRenderer tooltipFont;
-    private int tooltipLeft, tooltipTop, tooltipWidth, tooltipHeight;
+    public int tooltipLeft, tooltipTop, tooltipWidth, tooltipHeight;
     private long lastAnimationStep;
 
-    public RecipeSurface(RecipeHandlerRef ref, IRecipeTheme theme) {
+    public RecipeSurface(RecipeHandlerRef ref, RecipeFrame frame) {
         this.ref = ref;
-        this.theme = theme;
+        this.frame = frame;
         this.widget = new DisplayRecipeWidget(ref);
         this.widget.showAsWidget(true);
         this.widget.setLocation(0, 0);
@@ -80,11 +85,11 @@ public class RecipeSurface {
     }
 
     public int getMarginX() {
-        return theme.getPadding() + theme.getBleed();
+        return frame.getPadding() + frame.getBleed();
     }
 
     public int getMarginY() {
-        return getMarginX() + theme.getTitleHeight();
+        return getMarginX() + frame.getTitleHeight();
     }
 
     public int getCanvasWidth() {
@@ -96,15 +101,15 @@ public class RecipeSurface {
     }
 
     public int getFrameWidth() {
-        return getWidth() + theme.getPadding() * 2;
+        return getWidth() + frame.getPadding() * 2;
     }
 
     public int getFrameHeight() {
-        return getHeight() + theme.getPadding() * 2 + theme.getTitleHeight();
+        return getHeight() + frame.getPadding() * 2 + frame.getTitleHeight();
     }
 
     public float getFrameCenterOffset() {
-        return theme.getTitleHeight() / 2F;
+        return frame.getTitleHeight() / 2F;
     }
 
     public String getRecipeName() {
@@ -118,7 +123,11 @@ public class RecipeSurface {
         final long now = System.currentTimeMillis();
         if (now - lastAnimationStep < ANIMATION_STEP_MS) return false;
         lastAnimationStep = now;
-        ref.handler.onUpdate();
+        final Long handlerStep = HANDLER_STEPS.get(ref.handler);
+        if (handlerStep == null || now - handlerStep >= ANIMATION_STEP_MS) {
+            HANDLER_STEPS.put(ref.handler, now);
+            ref.handler.onUpdate();
+        }
         if (!smooth && !(rotating && widget.isRotationDue())) {
             widget.skipStep();
             return false;
@@ -150,57 +159,21 @@ public class RecipeSurface {
         return false;
     }
 
-    public int getTooltipLeft() {
-        return tooltipLeft;
-    }
-
-    public int getTooltipTop() {
-        return tooltipTop;
-    }
-
-    public int getTooltipWidth() {
-        return tooltipWidth;
-    }
-
-    public int getTooltipHeight() {
-        return tooltipHeight;
-    }
-
-    public OffscreenCanvas getTooltipCanvas() {
-        return tooltipCanvas;
-    }
-
     public void paintTooltip(int pixelsPerUnit) {
         if (tooltipLines.isEmpty()) return;
-        final FontRenderer font = tooltipFont;
-        final Dimension text = NeiTooltips.measure(tooltipLines, font);
-        final int textWidth = text.width, textHeight = text.height;
-        final int boxWidth = textWidth + TOOLTIP_PADDING * 2 - 1, boxHeight = textHeight + TOOLTIP_PADDING * 2 - 1;
-        tooltipWidth = boxWidth + 1;
-        tooltipHeight = boxHeight + 1;
+        final NeiTooltipBox box = new NeiTooltipBox(tooltipLines, tooltipFont);
+        tooltipWidth = box.getWidth();
+        tooltipHeight = box.getHeight();
         tooltipCanvas.paint(
             tooltipWidth,
             tooltipHeight,
             pixelsPerUnit,
-            () -> NeiTooltips.withScreen(() -> drawTooltipLines(font, boxWidth, boxHeight)));
-    }
-
-    private void drawTooltipLines(FontRenderer font, int boxWidth, int boxHeight) {
-        GL11.glPushAttrib(
-            GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_DEPTH_BUFFER_BIT);
-        try {
-            GuiContainerManager.enable2DRender();
-            GuiDraw.drawTooltipBox(0, 0, boxWidth, boxHeight);
-            NeiTooltips.drawLines(tooltipLines, font, TOOLTIP_PADDING, TOOLTIP_PADDING);
-            OffscreenCanvas.makeOpaque(1, 1, boxWidth, boxHeight);
-        } finally {
-            GL11.glPopAttrib();
-        }
+            () -> box.draw(() -> OffscreenCanvas.makeOpaque(1, 1, box.boxWidth, box.boxHeight)));
     }
 
     public void releaseTooltip() {
         tooltipLines = Collections.emptyList();
-        tooltipCanvas.release();
+        tooltipCanvas.free();
     }
 
     private void drawLayout(int mouseX, int mouseY) {
@@ -221,14 +194,14 @@ public class RecipeSurface {
     }
 
     private void drawFrame() {
-        final int padding = theme.getPadding();
-        theme.drawFrame(-padding, -padding - theme.getTitleHeight(), getWidth() + padding, getHeight() + padding);
-        theme.drawTitle(getRecipeName(), getWidth());
+        final int padding = frame.getPadding();
+        frame.drawFrame(-padding, -padding - frame.getTitleHeight(), getWidth() + padding, getHeight() + padding);
+        frame.drawTitle(getRecipeName(), getWidth());
     }
 
-    public static Dimension paintFallback(OffscreenCanvas canvas, IRecipeTheme theme, ItemStack result, String notice,
+    public static Dimension paintFallback(OffscreenCanvas canvas, RecipeFrame frame, ItemStack result, String notice,
         int pixelsPerUnit) {
-        final int bleed = theme.getBleed(), inset = theme.getPadding() + bleed;
+        final int bleed = frame.getBleed(), inset = frame.getPadding() + bleed;
         final FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         final String name = result.getDisplayName();
         final int textX = inset + ICON_SIZE + ICON_GAP;
@@ -241,11 +214,11 @@ public class RecipeSurface {
             try {
                 GuiContainerManager.enable2DRender();
                 GL11.glColor4f(1, 1, 1, 1);
-                theme.drawFrame(bleed, bleed, width - bleed, height - bleed);
+                frame.drawFrame(bleed, bleed, width - bleed, height - bleed);
                 GuiContainerManager.drawItem(inset, iconY, result);
                 GuiContainerManager.enable2DRender();
                 font.drawString(notice, textX, inset, FALLBACK_NOTICE_COLOR);
-                font.drawString(name, textX, inset + TOOLTIP_LINE_HEIGHT, theme.getTextColor());
+                font.drawString(name, textX, inset + TOOLTIP_LINE_HEIGHT, frame.getTextColor());
                 GL11.glColor4f(1, 1, 1, 1);
                 OffscreenCanvas.makeOpaque(
                     bleed + FRAME_CORNER,
@@ -262,20 +235,16 @@ public class RecipeSurface {
     // Font, item and NEI drawing overwrite or square the canvas alpha, but everything inside the frame lies on its
     // solid background, so the whole box is set opaque. The rounded corners stay as drawn.
     private void makeBoxOpaque() {
-        final int padding = theme.getPadding();
+        final int padding = frame.getPadding();
         OffscreenCanvas.makeOpaque(
             -padding + FRAME_CORNER,
-            -padding - theme.getTitleHeight() + FRAME_CORNER,
+            -padding - frame.getTitleHeight() + FRAME_CORNER,
             getWidth() + padding - FRAME_CORNER,
             getHeight() + padding - FRAME_CORNER);
     }
 
     public boolean isReady() {
         return canvas.isReady();
-    }
-
-    public OffscreenCanvas getCanvas() {
-        return canvas;
     }
 
     public void redraw(int pixelsPerUnit, int mouseX, int mouseY) {
@@ -286,7 +255,7 @@ public class RecipeSurface {
     }
 
     public void release() {
-        canvas.release();
+        canvas.free();
         releaseTooltip();
     }
 
@@ -311,6 +280,8 @@ public class RecipeSurface {
             cycleticks++;
         }
 
+        // NEI adds badge and per-stack lines in its recipe screen code, which needs an open GuiRecipe, so the
+        // display assembles the same lines itself.
         private List<String> itemTooltip(ItemStack stack, int mouseX, int mouseY) {
             List<String> tooltip = NeiTooltips.base(stack, Minecraft.getMinecraft().gameSettings.advancedItemTooltips);
             try {

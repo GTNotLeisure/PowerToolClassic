@@ -4,7 +4,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.Vec3;
 
-// Where a panel sits and faces, in blocks. Pure maths, so both the server and the client can use it.
 public class PanelGeometry {
 
     private static final float BLOCKS_PER_UNIT = 0.01F;
@@ -42,7 +41,7 @@ public class PanelGeometry {
 
     public static class Pose {
 
-        private final float yaw, pitch, roll;
+        public final float yaw, pitch, roll;
         private final double yawCos, yawSin, pitchCos, pitchSin, rollCos, rollSin;
 
         public Pose(float yaw, float pitch, float roll) {
@@ -58,18 +57,6 @@ public class PanelGeometry {
             final double rollAngle = Math.toRadians(roll);
             rollCos = Math.cos(rollAngle);
             rollSin = Math.sin(rollAngle);
-        }
-
-        public float yaw() {
-            return yaw;
-        }
-
-        public float pitch() {
-            return pitch;
-        }
-
-        public float roll() {
-            return roll;
         }
 
         public static Pose ofYaw(float yaw) {
@@ -108,6 +95,35 @@ public class PanelGeometry {
         return toWorld(face, (spanWidth - 1) / 2.0 + right, (1 - spanHeight) / 2.0 + up, outward);
     }
 
+    public static class Mount {
+
+        public float width, height;
+        public Pose face;
+        public double shiftX, shiftY, shiftZ;
+    }
+
+    // Shared by the renderers and the render bounds so the drawn screen and its bounds cannot drift apart. A zero
+    // content size means it is not known yet; a hugging screen then takes its full size.
+    public static Mount mount(ScreenPlacement settings, int facing, float contentWidth, float contentHeight,
+        float margin, boolean centered) {
+        final Mount mount = new Mount();
+        mount.width = settings.screenWidthBlocks();
+        mount.height = settings.screenHeightBlocks();
+        if (settings.hugsContent() && contentWidth > 0 && contentHeight > 0) {
+            final float[] hug = mountedHug(contentWidth, contentHeight, mount.width, margin);
+            mount.width = hug[0];
+            mount.height = hug[1];
+        }
+        mount.face = Pose.mounted(settings.mountSide, facing, 0);
+        final double right = settings.offsetXBlocks(), up = settings.offsetYBlocks(), out = settings.offsetZBlocks();
+        final double[] shift = centered ? toWorld(mount.face, right, up, out)
+            : spanCenter(mount.face, mount.width, mount.height, right, up, out);
+        mount.shiftX = shift[0];
+        mount.shiftY = shift[1];
+        mount.shiftZ = shift[2];
+        return mount;
+    }
+
     public static double[] lookPoint(Pose pose, double anchorX, double anchorY, double anchorZ, Vec3 eye, Vec3 look,
         double range) {
         final double[] localEye = toLocal(pose, eye.xCoord - anchorX, eye.yCoord - anchorY, eye.zCoord - anchorZ);
@@ -128,18 +144,12 @@ public class PanelGeometry {
         final AxisAlignedBB block = AxisAlignedBB
             .getBoundingBox(tile.xCoord, tile.yCoord, tile.zCoord, tile.xCoord + 1, tile.yCoord + 1, tile.zCoord + 1);
         if (settings.isMounted()) {
-            final float width = settings.screenWidthBlocks(), height = settings.screenHeightBlocks();
-            final double[] shift = spanCenter(
-                Pose.mounted(settings.mountSide, facing, 0),
-                width,
-                height,
-                settings.offsetXBlocks(),
-                settings.offsetYBlocks(),
-                settings.offsetZBlocks());
-            final double reach = (settings.hugsContent() ? width : Math.hypot(width, height) / 2) + extra;
-            final double centerX = tile.xCoord + settings.centerX() + shift[0];
-            final double centerY = tile.yCoord + settings.centerY() + shift[1];
-            final double centerZ = tile.zCoord + settings.centerZ() + shift[2];
+            final Mount mount = mount(settings, facing, 0, 0, 0, false);
+            final double reach = (settings.hugsContent() ? mount.width : Math.hypot(mount.width, mount.height) / 2)
+                + extra;
+            final double centerX = tile.xCoord + settings.centerX() + mount.shiftX;
+            final double centerY = tile.yCoord + settings.centerY() + mount.shiftY;
+            final double centerZ = tile.zCoord + settings.centerZ() + mount.shiftZ;
             return AxisAlignedBB
                 .getBoundingBox(
                     centerX - reach,

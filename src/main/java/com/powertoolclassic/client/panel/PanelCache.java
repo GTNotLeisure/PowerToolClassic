@@ -16,15 +16,11 @@ public class PanelCache<K extends TileEntity, P extends ScreenPanel> extends Pan
     private static final int MAX_RENDERS_PER_FRAME = 4;
 
     private final Supplier<P> factory;
-    private long tick;
+    public long tick;
 
     public PanelCache(int maxPanels, Supplier<P> factory) {
         super(maxPanels, SEEN_TICKS, RELEASE_AFTER_TICKS);
         this.factory = factory;
-    }
-
-    public long now() {
-        return tick;
     }
 
     public P get(K key) {
@@ -50,8 +46,7 @@ public class PanelCache<K extends TileEntity, P extends ScreenPanel> extends Pan
         for (P panel : panels.values()) {
             if (renders >= MAX_RENDERS_PER_FRAME) return;
             if (!isSeen(panel) || panel.content == null || panel.hidden) continue;
-            if (!panel.dirty && panel.surface.getCanvas()
-                .isReady()) continue;
+            if (!panel.dirty && panel.surface.canvas.isReady()) continue;
             renders++;
             try {
                 panel.surface.render(panel.content, panel.pixelsPerUnit(), background, panel.canvasFade);

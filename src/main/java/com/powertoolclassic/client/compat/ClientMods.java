@@ -1,4 +1,4 @@
-package com.powertoolclassic.client.panel;
+package com.powertoolclassic.client.compat;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -8,17 +8,15 @@ import net.minecraft.tileentity.TileEntity;
 import com.powertoolclassic.PowerToolClassic;
 
 import cpw.mods.fml.common.Loader;
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
 
-@SideOnly(Side.CLIENT)
 public class ClientMods {
 
-    public static final String NEI_MODID = "NotEnoughItems", CHROMATIC_TOOLTIPS_MODID = "chromatictooltips";
+    public static final String NEI_MODID = "NotEnoughItems", CHROMATIC_TOOLTIPS_MODID = "chromatictooltips",
+        GTNLLIB_MODID = "gtnllib";
     private static final String ANGELICA_BOUNDS_REGISTRY = "com.gtnewhorizons.angelica.rendering.TileEntityRenderBoundsRegistry";
     private static final String ANGELICA_SHADOW_RENDERER = "net.coderbot.iris.pipeline.ShadowRenderer";
 
-    public static boolean neiLoaded, chromaticTooltipsLoaded;
+    public static boolean neiLoaded, chromaticTooltipsLoaded, gtnlLibLoaded;
     private static Field shadowPass;
 
     private ClientMods() {}
@@ -26,7 +24,9 @@ public class ClientMods {
     public static void init() {
         neiLoaded = Loader.isModLoaded(NEI_MODID);
         chromaticTooltipsLoaded = Loader.isModLoaded(CHROMATIC_TOOLTIPS_MODID);
+        gtnlLibLoaded = Loader.isModLoaded(GTNLLIB_MODID);
         shadowPass = findShadowPassFlag();
+        AngelicaText.init();
     }
 
     private static Field findShadowPassFlag() {

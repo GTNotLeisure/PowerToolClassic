@@ -9,21 +9,23 @@ import org.lwjgl.opengl.GL11;
 
 import com.powertoolclassic.panel.PanelGeometry.Pose;
 
-public class WorldPanel {
+public class PanelDraw {
 
-    private static final int FULL_BRIGHT = 240;
-    private static final float ALPHA_CUTOFF = 0.1F;
-    private static final float HALF_ALPHA = 0.5F;
+    public static final int FULL_BRIGHT = 240;
+    public static final float ALPHA_CUTOFF = 0.1F;
+    public static final float HALF_ALPHA = 0.5F;
+    public static final int BLEND_NONE = 0, BLEND_STRAIGHT = 1, BLEND_PREMULTIPLIED = 2;
     private static final int LABEL_COLOR = 0xFFFFFF;
     private static final float OVERLAY_DEPTH_OFFSET = -3;
-    private static final int COLOR_MAX = 255;
+    public static final int COLOR_MAX = 255;
+    private static final float[] CANVAS_UV = { 0, 1, 1, 0 };
 
-    private WorldPanel() {}
+    private PanelDraw() {}
 
     public static void applyPose(Pose pose) {
-        GL11.glRotatef(180 - pose.yaw(), 0, 1, 0);
-        GL11.glRotatef(pose.pitch(), 1, 0, 0);
-        GL11.glRotatef(pose.roll(), 0, 0, 1);
+        GL11.glRotatef(180 - pose.yaw, 0, 1, 0);
+        GL11.glRotatef(pose.pitch, 1, 0, 0);
+        GL11.glRotatef(pose.roll, 0, 0, 1);
     }
 
     public static void drawCanvas(OffscreenCanvas canvas, double x, double y, double z, Pose pose, float unit,
@@ -45,6 +47,20 @@ public class WorldPanel {
         float left, float top, float right, float bottom, boolean onPlate, boolean plateOpaque, boolean premultiplied) {
         if (!canvas.bindTexture()) return;
         canvas.keepSharpWithin(Math.abs(right - left) * unit / Math.max(1, canvas.pixelWidth()));
+        final float[] rect = { left, top, right, bottom };
+        if (premultiplied) drawTexture(x, y, z, pose, unit, rect, CANVAS_UV, BLEND_PREMULTIPLIED, HALF_ALPHA, onPlate);
+        // Items blended into the texture leave alpha below 1, so a sharp canvas is drawn as cutout like PowerTool.
+        else if (!OffscreenCanvas.smoothsDistance())
+            drawTexture(x, y, z, pose, unit, rect, CANVAS_UV, BLEND_NONE, ALPHA_CUTOFF, onPlate);
+        else if (plateOpaque)
+            drawTexture(x, y, z, pose, unit, rect, CANVAS_UV, BLEND_NONE, OffscreenCanvas.FAINT_ALPHA, onPlate);
+        else drawTexture(x, y, z, pose, unit, rect, CANVAS_UV, BLEND_STRAIGHT, HALF_ALPHA, onPlate);
+    }
+
+    // Draws the bound texture on a full-bright quad; rect and uv are left, top, right, bottom. Blended modes write
+    // depth only above the cutoff, so things behind clear parts still show.
+    public static void drawTexture(double x, double y, double z, Pose pose, float unit, float[] rect, float[] uv,
+        int blend, float cutoff, boolean onPlate) {
         GL11.glPushMatrix();
         GL11.glPushAttrib(
             GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT
@@ -67,72 +83,41 @@ public class WorldPanel {
             GL11.glEnable(GL11.GL_DEPTH_TEST);
             GL11.glEnable(GL11.GL_TEXTURE_2D);
             GL11.glEnable(GL11.GL_ALPHA_TEST);
-            if (premultiplied) drawPremultiplied(left, top, right, bottom);
-            else if (!OffscreenCanvas.smoothsDistance()) drawSharp(left, top, right, bottom);
-            else if (plateOpaque) drawOverOpaque(left, top, right, bottom);
-            else drawStraight(left, top, right, bottom);
+            GL11.glColor4f(1, 1, 1, 1);
+            if (blend == BLEND_NONE) {
+                GL11.glDisable(GL11.GL_BLEND);
+                GL11.glDepthMask(true);
+                GL11.glAlphaFunc(GL11.GL_GREATER, cutoff);
+                texturedQuad(rect, uv);
+                return;
+            }
+            GL11.glEnable(GL11.GL_BLEND);
+            OpenGlHelper.glBlendFunc(
+                blend == BLEND_PREMULTIPLIED ? GL11.GL_ONE : GL11.GL_SRC_ALPHA,
+                GL11.GL_ONE_MINUS_SRC_ALPHA,
+                GL11.GL_ONE,
+                GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GL11.glDepthMask(false);
+            GL11.glAlphaFunc(GL11.GL_GREATER, OffscreenCanvas.FAINT_ALPHA);
+            texturedQuad(rect, uv);
+            GL11.glDepthMask(true);
+            GL11.glColorMask(false, false, false, false);
+            GL11.glAlphaFunc(GL11.GL_GREATER, cutoff);
+            texturedQuad(rect, uv);
+            GL11.glColorMask(true, true, true, true);
         } finally {
             GL11.glPopAttrib();
             GL11.glPopMatrix();
         }
     }
 
-    private static void drawSharp(float left, float top, float right, float bottom) {
-        GL11.glDepthMask(true);
-        GL11.glAlphaFunc(GL11.GL_GREATER, ALPHA_CUTOFF);
-        // Items blended into the texture leave alpha below 1, so draw it as cutout like PowerTool.
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glColor4f(1, 1, 1, 1);
-        canvasQuad(left, top, right, bottom);
-    }
-
-    private static void drawOverOpaque(float left, float top, float right, float bottom) {
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glDepthMask(true);
-        GL11.glAlphaFunc(GL11.GL_GREATER, OffscreenCanvas.FAINT_ALPHA);
-        GL11.glColor4f(1, 1, 1, 1);
-        canvasQuad(left, top, right, bottom);
-    }
-
-    private static void drawStraight(float left, float top, float right, float bottom) {
-        GL11.glEnable(GL11.GL_BLEND);
-        OpenGlHelper
-            .glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glColor4f(1, 1, 1, 1);
-        softPass(left, top, right, bottom);
-        depthPass(left, top, right, bottom, HALF_ALPHA);
-    }
-
-    private static void drawPremultiplied(float left, float top, float right, float bottom) {
-        GL11.glEnable(GL11.GL_BLEND);
-        OpenGlHelper.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        GL11.glColor4f(1, 1, 1, 1);
-        softPass(left, top, right, bottom);
-        depthPass(left, top, right, bottom, HALF_ALPHA);
-    }
-
-    private static void softPass(float left, float top, float right, float bottom) {
-        GL11.glDepthMask(false);
-        GL11.glAlphaFunc(GL11.GL_GREATER, OffscreenCanvas.FAINT_ALPHA);
-        canvasQuad(left, top, right, bottom);
-    }
-
-    private static void depthPass(float left, float top, float right, float bottom, float cutoff) {
-        GL11.glDepthMask(true);
-        GL11.glColorMask(false, false, false, false);
-        GL11.glAlphaFunc(GL11.GL_GREATER, cutoff);
-        GL11.glColor4f(1, 1, 1, 1);
-        canvasQuad(left, top, right, bottom);
-        GL11.glColorMask(true, true, true, true);
-    }
-
-    private static void canvasQuad(float left, float top, float right, float bottom) {
+    private static void texturedQuad(float[] rect, float[] uv) {
         final Tessellator tessellator = Tessellator.instance;
         tessellator.startDrawingQuads();
-        tessellator.addVertexWithUV(left, top, 0, 0, 1);
-        tessellator.addVertexWithUV(left, bottom, 0, 0, 0);
-        tessellator.addVertexWithUV(right, bottom, 0, 1, 0);
-        tessellator.addVertexWithUV(right, top, 0, 1, 1);
+        tessellator.addVertexWithUV(rect[0], rect[1], 0, uv[0], uv[1]);
+        tessellator.addVertexWithUV(rect[0], rect[3], 0, uv[0], uv[3]);
+        tessellator.addVertexWithUV(rect[2], rect[3], 0, uv[2], uv[3]);
+        tessellator.addVertexWithUV(rect[2], rect[1], 0, uv[2], uv[1]);
         tessellator.draw();
     }
 

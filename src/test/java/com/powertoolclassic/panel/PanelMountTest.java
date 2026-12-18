@@ -8,7 +8,7 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import org.junit.jupiter.api.Test;
 
-import com.powertoolclassic.recipe.TileRecipeDisplay.DisplaySettings;
+import com.powertoolclassic.recipe.TileRecipeDisplay.RecipeSettings;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -17,38 +17,38 @@ public class PanelMountTest {
 
     @Test
     public void savesSide() {
-        final DisplaySettings saved = new DisplaySettings();
+        final RecipeSettings saved = new RecipeSettings();
         saved.mountSide = 3;
         final NBTTagCompound tag = new NBTTagCompound();
         saved.write(tag);
-        final DisplaySettings loaded = new DisplaySettings();
+        final RecipeSettings loaded = new RecipeSettings();
         loaded.read(tag);
         assertEquals(3, loaded.mountSide, "the mounted face is saved");
-        final DisplaySettings old = new DisplaySettings();
+        final RecipeSettings old = new RecipeSettings();
         old.read(new NBTTagCompound());
         assertFalse(old.isMounted(), "displays saved before mounting existed stay floating");
     }
 
     @Test
     public void packetSide() {
-        final DisplaySettings sent = new DisplaySettings();
+        final RecipeSettings sent = new RecipeSettings();
         sent.mountSide = 5;
         final ByteBuf buf = Unpooled.buffer();
         sent.write(buf);
-        assertEquals(5, DisplaySettings.read(buf).mountSide, "the mounted face crosses the network");
+        assertEquals(5, RecipeSettings.read(buf).mountSide, "the mounted face crosses the network");
         final ByteBuf bad = Unpooled.buffer();
-        final DisplaySettings forged = new DisplaySettings();
+        final RecipeSettings forged = new RecipeSettings();
         forged.mountSide = 42;
         forged.write(bad);
         assertFalse(
-            DisplaySettings.read(bad)
+            RecipeSettings.read(bad)
                 .isMounted(),
             "an unknown face reads as floating");
     }
 
     @Test
     public void mountedRules() {
-        final DisplaySettings settings = new DisplaySettings();
+        final RecipeSettings settings = new RecipeSettings();
         settings.mountSide = 1;
         settings.rotation = 100;
         settings.clamp();
@@ -74,7 +74,7 @@ public class PanelMountTest {
 
     @Test
     public void placementCenter() {
-        final DisplaySettings settings = new DisplaySettings();
+        final RecipeSettings settings = new RecipeSettings();
         settings.offsetY = 150;
         assertEquals(2.0, settings.centerY(), 1e-9, "a floating panel sits at the block center plus its offset");
         settings.mountSide = 1;

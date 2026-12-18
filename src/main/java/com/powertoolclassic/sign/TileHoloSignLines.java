@@ -6,14 +6,13 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-public class TileHoloSignCommon extends TileHoloSign {
+// Signs whose content is a list of lines. Each kind keeps its own registered class, since the name is saved.
+public abstract class TileHoloSignLines extends TileHoloSign {
 
     public List<String> content = new ObjectArrayList<>();
 
-    @Override
-    public SignType getType() {
-        return SignType.COMMON;
-    }
+    /** Longest line the server accepts for this kind of sign. */
+    protected abstract int maxLineLength();
 
     @Override
     public List<String> getRawLines() {
@@ -27,7 +26,7 @@ public class TileHoloSignCommon extends TileHoloSign {
 
     @Override
     protected void readContent(NBTTagCompound tag, boolean validate) {
-        content = validate ? readLines(tag, TAG_CONTENT, HoloSigns.maxLines, HoloSigns.maxLineLength)
+        content = validate ? readLines(tag, TAG_CONTENT, HoloSigns.maxLines, maxLineLength())
             : readLines(tag, TAG_CONTENT, Integer.MAX_VALUE, Integer.MAX_VALUE);
     }
 }

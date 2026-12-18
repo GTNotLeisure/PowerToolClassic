@@ -20,14 +20,13 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.util.vector.Matrix4f;
 
-import com.powertoolclassic.client.panel.WorldPanel;
+import com.powertoolclassic.client.panel.PanelDraw;
 import com.powertoolclassic.panel.PanelGeometry.Pose;
 
 public class ItemModel extends RenderItem {
 
     private static final float BLOCK_SIZE = 0.25F, FLAT_SIZE = 0.5F, FLAT_LIFT = 0.125F;
     private static final float BOB_MIDDLE = 0.1F;
-    private static final int FULL_BRIGHT = 240;
     private static final int AGE_WRAP = 1 << 20;
     private static final int ITEM_STATE = GL11.GL_ENABLE_BIT | GL11.GL_LIGHTING_BIT
         | GL11.GL_CURRENT_BIT
@@ -75,10 +74,11 @@ public class ItemModel extends RenderItem {
         final boolean wasInFrame = RenderItem.renderInFrame;
         try {
             GL11.glTranslated(x, y, z);
-            if (!spin) WorldPanel.applyPose(pose);
+            if (!spin) PanelDraw.applyPose(pose);
             GL11.glScalef(scale, scale, scale);
             GL11.glTranslatef(0, -(block ? 0 : FLAT_LIFT) - (spin ? BOB_MIDDLE : 0), 0);
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, FULL_BRIGHT, FULL_BRIGHT);
+            OpenGlHelper
+                .setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, PanelDraw.FULL_BRIGHT, PanelDraw.FULL_BRIGHT);
             RenderHelper.enableStandardItemLighting();
             GL11.glColor4f(1, 1, 1, 1);
             RenderItem.renderInFrame = false;
@@ -101,11 +101,12 @@ public class ItemModel extends RenderItem {
         GL11.glPushAttrib(ITEM_STATE);
         try {
             GL11.glTranslated(x, y, z);
-            WorldPanel.applyPose(pose);
+            PanelDraw.applyPose(pose);
             squashed = hasDepth(stack) && squashDepth();
             GL11.glScalef(mirrored ? -scale : scale, -scale, scale);
             GL11.glTranslatef(-ICON_SIZE / 2, -ICON_SIZE / 2, 0);
-            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, FULL_BRIGHT, FULL_BRIGHT);
+            OpenGlHelper
+                .setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, PanelDraw.FULL_BRIGHT, PanelDraw.FULL_BRIGHT);
             GL11.glDisable(GL11.GL_CULL_FACE);
             GL11.glEnable(GL11.GL_DEPTH_TEST);
             GL11.glDepthMask(true);

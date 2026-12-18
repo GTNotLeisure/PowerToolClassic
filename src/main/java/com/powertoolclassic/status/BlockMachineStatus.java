@@ -11,7 +11,7 @@ import com.powertoolclassic.panel.BlockDisplay;
 public class BlockMachineStatus extends BlockDisplay<TileMachineStatus> {
 
     public BlockMachineStatus() {
-        super(Material.iron, TileMachineStatus.class, true, "powertoolclassic.machine_status.no_permission");
+        super(Material.iron, TileMachineStatus.class, true);
         setHardness(1.5F);
         setResistance(10.0F);
         setStepSound(soundTypeMetal);

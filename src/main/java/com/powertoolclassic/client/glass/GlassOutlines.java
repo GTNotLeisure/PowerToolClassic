@@ -45,7 +45,7 @@ public class GlassOutlines {
     private static final int BOX_VALUES = 6;
 
     private final Reference2BooleanOpenHashMap<Block> powerToolClassicBlocks = new Reference2BooleanOpenHashMap<>();
-    private double[] boxes = new double[64 * BOX_VALUES];
+    private double[] boxes = new double[64 * BOX_VALUES], previousBoxes = new double[64 * BOX_VALUES];
     private int boxCount;
     private int ticksUntilScan;
     private int displayList = -1;
@@ -86,9 +86,30 @@ public class GlassOutlines {
         }
     }
 
+    // Compiling the outline list is the costly part, so a rescan that finds the same boxes keeps the old list.
     private void scan(World world, EntityPlayer player, EnumSet<GlassGroup> groups, int renderDistance) {
+        final double[] previous = boxes;
+        final int previousCount = boxCount, previousX = originX, previousY = originY, previousZ = originZ;
+        boxes = previousBoxes;
+        previousBoxes = previous;
+        collect(world, player, groups, renderDistance);
+        final int values = boxCount * BOX_VALUES;
+        if (listStale || boxCount != previousCount
+            || originX != previousX
+            || originY != previousY
+            || originZ != previousZ
+            || !sameStart(boxes, previous, values)) listStale = true;
+    }
+
+    private static boolean sameStart(double[] a, double[] b, int length) {
+        for (int i = 0; i < length; i++) {
+            if (a[i] != b[i]) return false;
+        }
+        return true;
+    }
+
+    private void collect(World world, EntityPlayer player, EnumSet<GlassGroup> groups, int renderDistance) {
         boxCount = 0;
-        listStale = true;
         originX = MathHelper.floor_double(player.posX);
         originY = MathHelper.floor_double(player.posY);
         originZ = MathHelper.floor_double(player.posZ);

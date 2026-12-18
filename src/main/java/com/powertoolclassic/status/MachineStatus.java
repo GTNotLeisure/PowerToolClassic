@@ -8,7 +8,6 @@ import net.minecraftforge.common.MinecraftForge;
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.panel.PacketOpenEditor;
-import com.powertoolclassic.permission.EditPermission;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
@@ -21,15 +20,17 @@ public class MachineStatus {
     public static final int PACKET_REQUEST = 20, PACKET_DATA = 21, PACKET_ACTION = 22;
 
     public static BlockMachineStatus block;
-    public static boolean wailaLoaded, gregtechLoaded;
+    public static boolean wailaLoaded;
     public static Consumer<PacketStatusData> statusDataHandler = message -> {};
 
     private MachineStatus() {}
 
     public static void preInit() {
         block = new BlockMachineStatus();
-        GameRegistry.registerBlock(block, ItemBlockMachineStatus.class, "machine_status");
-        GameRegistry.registerTileEntity(TileMachineStatus.class, PowerToolClassic.MODID + ":machine_status");
+        GameRegistry.registerBlock(block, ItemBlockMachineStatus.class, MachineStatusConfig.REGISTRY_NAME);
+        GameRegistry.registerTileEntity(
+            TileMachineStatus.class,
+            PowerToolClassic.MODID + ":" + MachineStatusConfig.REGISTRY_NAME);
         PowerToolClassicNetwork.CHANNEL
             .registerMessage(PacketStatusRequest.Handler.class, PacketStatusRequest.class, PACKET_REQUEST, Side.SERVER);
         PowerToolClassicNetwork.CHANNEL
@@ -40,7 +41,6 @@ public class MachineStatus {
 
     public static void init() {
         wailaLoaded = Loader.isModLoaded(WAILA_MODID);
-        gregtechLoaded = Loader.isModLoaded(EditPermission.GT_MODID);
         final StatusServer server = new StatusServer();
         FMLCommonHandler.instance()
             .bus()

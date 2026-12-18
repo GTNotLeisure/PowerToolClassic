@@ -22,23 +22,20 @@ import com.cleanroommc.modularui.value.DoubleValue;
 import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.widgets.ButtonWidget;
 import com.cleanroommc.modularui.widgets.SliderWidget;
-import com.cleanroommc.modularui.widgets.TextWidget;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
+import com.powertoolclassic.client.mui.Widgets;
 import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.panel.PanelPlacement;
 import com.powertoolclassic.panel.PlacementLimits;
 import com.powertoolclassic.panel.ScreenPlacement;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
-@SideOnly(Side.CLIENT)
 public class PanelControls {
 
     public static final String DEGREE = String.valueOf((char) 0xB0);
-    public static final int ROW_HEIGHT = 18, GAP = 4, FIELD_WIDTH = 42, LABEL_HEIGHT = 11;
+    public static final int FIELD_WIDTH = 42;
 
     private static final String UNAVAILABLE = EnumChatFormatting.DARK_GRAY.toString();
     private static final String SLIDER_UNAVAILABLE = EnumChatFormatting.GRAY.toString();
@@ -95,7 +92,7 @@ public class PanelControls {
                 IKey.dynamic(() -> (available.getAsBoolean() ? "" : SLIDER_UNAVAILABLE) + caption.get())
                     .color(SLIDER_TEXT)
                     .shadow(true))
-            .size(width - FIELD_WIDTH - GAP, ROW_HEIGHT);
+            .size(width - FIELD_WIDTH - Widgets.GAP, Widgets.ROW_HEIGHT);
         sliders.add(slider);
         final TextFieldWidget field = new TextFieldWidget().setPattern(NUMBER)
             .setMaxLength(NUMBER_LENGTH)
@@ -103,10 +100,10 @@ public class PanelControls {
                 final Double value = parse(text);
                 if (value != null) snapped.accept(value);
             }))
-            .size(FIELD_WIDTH, ROW_HEIGHT);
+            .size(FIELD_WIDTH, Widgets.ROW_HEIGHT);
         return Flow.row()
-            .size(width, ROW_HEIGHT)
-            .childPadding(GAP)
+            .size(width, Widgets.ROW_HEIGHT)
+            .childPadding(Widgets.GAP)
             .child(slider)
             .child(field);
     }
@@ -271,31 +268,21 @@ public class PanelControls {
         void set(int steps);
     }
 
-    public static ButtonWidget<?> button(int width, Supplier<String> text, Runnable action) {
-        return new ButtonWidget<>().size(width, ROW_HEIGHT)
-            .overlay(IKey.dynamic(text))
-            .onMousePressed(mouseButton -> {
-                if (mouseButton != 0) return false;
-                action.run();
-                return true;
-            });
-    }
-
     public static ButtonWidget<?> toggle(int width, Supplier<String> text, BooleanSupplier available, Runnable action) {
-        return button(
+        return Widgets.button(
             width,
             () -> (available.getAsBoolean() ? "" : UNAVAILABLE) + text.get(),
             () -> { if (available.getAsBoolean()) action.run(); });
     }
 
     public static int half(int width) {
-        return (width - GAP) / 2;
+        return (width - Widgets.GAP) / 2;
     }
 
     public static IWidget pair(int width, IWidget left, IWidget right) {
         return Flow.row()
-            .size(width, ROW_HEIGHT)
-            .childPadding(GAP)
+            .size(width, Widgets.ROW_HEIGHT)
+            .childPadding(Widgets.GAP)
             .child(left)
             .child(right);
     }
@@ -327,16 +314,11 @@ public class PanelControls {
         return StatCollector.translateToLocalFormatted("powertoolclassic.gui.mount.side", sideName);
     }
 
-    public static TextWidget<?> label(int width, IKey key) {
-        return key.asWidget()
-            .size(width, LABEL_HEIGHT);
-    }
-
-    private static String lockLabel(boolean locked) {
+    public static String lockLabel(boolean locked) {
         return translate(locked ? "powertoolclassic.gui.direction.locked" : "powertoolclassic.gui.direction.follow");
     }
 
-    private static String doubleSidedLabel(boolean doubleSided) {
+    public static String doubleSidedLabel(boolean doubleSided) {
         return translate(
             doubleSided ? "powertoolclassic.gui.double_sided.on" : "powertoolclassic.gui.double_sided.off");
     }

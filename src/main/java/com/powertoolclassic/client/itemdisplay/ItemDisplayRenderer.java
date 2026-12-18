@@ -3,7 +3,7 @@ package com.powertoolclassic.client.itemdisplay;
 import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 
-import com.powertoolclassic.client.panel.ClientMods;
+import com.powertoolclassic.client.compat.ClientMods;
 import com.powertoolclassic.itemdisplay.TileItemDisplay;
 
 public class ItemDisplayRenderer extends TileEntitySpecialRenderer {

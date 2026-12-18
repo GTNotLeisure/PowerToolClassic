@@ -2,9 +2,13 @@ package com.powertoolclassic.status;
 
 import net.minecraftforge.common.config.Configuration;
 
+import com.powertoolclassic.panel.PlacementLimits;
+
 public class MachineStatusConfig {
 
-    public static final String CONFIG_CATEGORY = "machine_status";
+    public static final String REGISTRY_NAME = "machine_status", CONFIG_CATEGORY = REGISTRY_NAME;
+    public static final PlacementLimits LIMITS = PlacementLimits
+        .register(2, CONFIG_CATEGORY, PlacementLimits.PANEL_MIN_SCALE);
     public static final String COORDINATES_OPS = "ops", COORDINATES_ALL = "all", COORDINATES_OFF = "off";
     public static final int MIN_REFRESH_TICKS = 5;
 
@@ -24,6 +28,7 @@ public class MachineStatusConfig {
     private MachineStatusConfig() {}
 
     public static void loadConfig(Configuration configuration) {
+        LIMITS.loadConfig(configuration);
         configuration.setCategoryComment(CONFIG_CATEGORY, "Machine status display");
         maxLinkDistance = configuration.getInt(
             "maxLinkDistance",

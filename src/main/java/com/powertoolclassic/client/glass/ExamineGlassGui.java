@@ -16,16 +16,12 @@ import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.powertoolclassic.client.mui.EditorScreen;
-import com.powertoolclassic.client.panel.PanelControls;
+import com.powertoolclassic.client.mui.Widgets;
 import com.powertoolclassic.glass.GlassGroup;
 import com.powertoolclassic.glass.ItemExamineGlass;
 import com.powertoolclassic.glass.PacketGlassSelection;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public class ExamineGlassGui implements EditorScreen.Listener {
 
     private static final int WIDTH = 234, PADDING = 7, INNER = WIDTH - PADDING * 2;
@@ -49,9 +45,9 @@ public class ExamineGlassGui implements EditorScreen.Listener {
         final Flow column = Flow.column()
             .widthRel(1f)
             .coverChildrenHeight()
-            .childPadding(PanelControls.GAP)
+            .childPadding(Widgets.GAP)
             .child(
-                PanelControls.label(INNER, IKey.lang("powertoolclassic.glass.screen.title"))
+                Widgets.label(INNER, IKey.lang("powertoolclassic.glass.screen.title"))
                     .alignment(Alignment.Center))
             .child(
                 IKey.lang("powertoolclassic.glass.screen.hint")
@@ -60,10 +56,9 @@ public class ExamineGlassGui implements EditorScreen.Listener {
                     .alignment(Alignment.Center));
         for (GlassGroup group : GlassGroup.values()) {
             column.child(
-                PanelControls
-                    .button(INNER, () -> label(group), () -> { if (!selected.remove(group)) selected.add(group); }));
+                Widgets.button(INNER, () -> label(group), () -> { if (!selected.remove(group)) selected.add(group); }));
         }
-        column.child(PanelControls.button(INNER, () -> StatCollector.translateToLocal("gui.done"), ClientGUI::close));
+        column.child(Widgets.button(INNER, () -> StatCollector.translateToLocal("gui.done"), ClientGUI::close));
         return new ModularPanel("powertoolclassic_examine_glass").width(WIDTH)
             .coverChildrenHeight()
             .padding(PADDING)
@@ -71,8 +66,8 @@ public class ExamineGlassGui implements EditorScreen.Listener {
     }
 
     private String label(GlassGroup group) {
-        final String state = StatCollector.translateToLocal(
-            selected.contains(group) ? "powertoolclassic.glass.screen.on" : "powertoolclassic.glass.screen.off");
+        final String state = StatCollector
+            .translateToLocal(selected.contains(group) ? "powertoolclassic.gui.on" : "powertoolclassic.gui.off");
         return StatCollector.translateToLocalFormatted(
             "powertoolclassic.glass.screen.group",
             StatCollector.translateToLocal(group.langKey()),
@@ -93,7 +88,5 @@ public class ExamineGlassGui implements EditorScreen.Listener {
         if (stack == null || !(stack.getItem() instanceof ItemExamineGlass)) return;
         ItemExamineGlass.writeGroups(stack, selected);
         PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketGlassSelection(slot, selected));
-        original.clear();
-        original.addAll(selected);
     }
 }

@@ -14,15 +14,13 @@ import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.powertoolclassic.client.mui.EditorScreen;
+import com.powertoolclassic.client.mui.Widgets;
 import com.powertoolclassic.panel.PacketOpenEditor;
 import com.powertoolclassic.permission.EditPermission;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 
-@SideOnly(Side.CLIENT)
 public abstract class PanelEditor implements EditorScreen.Listener {
 
     public static final int COLUMN = 200, COLUMN_GAP = 10, PADDING = 7;
@@ -48,8 +46,8 @@ public abstract class PanelEditor implements EditorScreen.Listener {
 
     private static void open(PacketOpenEditor message) {
         final World world = Minecraft.getMinecraft().theWorld;
-        if (world == null || !world.blockExists(message.getX(), message.getY(), message.getZ())) return;
-        final TileEntity tile = world.getTileEntity(message.getX(), message.getY(), message.getZ());
+        if (world == null || !world.blockExists(message.x, message.y, message.z)) return;
+        final TileEntity tile = world.getTileEntity(message.x, message.y, message.z);
         final BiConsumer<TileEntity, PacketOpenEditor> opener = tile == null ? null : OPENERS.get(tile.getClass());
         if (opener != null) opener.accept(tile, message);
     }
@@ -80,7 +78,7 @@ public abstract class PanelEditor implements EditorScreen.Listener {
             .width(width)
             .coverChildrenHeight()
             .crossAxisAlignment(Alignment.CrossAxis.START)
-            .childPadding(PanelControls.GAP);
+            .childPadding(Widgets.GAP);
     }
 
     public static ModularPanel twoColumns(String name, Flow left, Flow right, IWidget... header) {

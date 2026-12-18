@@ -52,7 +52,7 @@ public class StatusBinding {
 
     // Blocks that are not GT machines have no owner to check; a GT machine whose owner cannot be read is refused.
     private static boolean ownsMachine(EntityPlayerMP player, TileEntity tile) {
-        if (tile == null || !MachineStatus.gregtechLoaded) return true;
+        if (tile == null || !EditPermission.gregtechLoaded) return true;
         return GtInfoData.isOwnedBy(tile, player.getUniqueID(), player.getCommandSenderName());
     }
 
@@ -61,12 +61,12 @@ public class StatusBinding {
         return ownerName != null && !ownerName.isEmpty() && ownerName.equalsIgnoreCase(playerName);
     }
 
-    public static boolean bindOnPlace(EntityPlayerMP player, World world, int x, int y, int z, int side) {
-        if (!(world.getTileEntity(x, y, z) instanceof TileMachineStatus display)) return false;
+    public static void bindOnPlace(EntityPlayerMP player, TileMachineStatus display, int side) {
         final ForgeDirection direction = ForgeDirection.getOrientation(side);
-        final int clickedX = x - direction.offsetX, clickedY = y - direction.offsetY, clickedZ = z - direction.offsetZ;
-        if (checkTarget(player, world, clickedX, clickedY, clickedZ) != null) return false;
-        return bind(player, display, clickedX, clickedY, clickedZ, true);
+        final int clickedX = display.xCoord - direction.offsetX, clickedY = display.yCoord - direction.offsetY,
+            clickedZ = display.zCoord - direction.offsetZ;
+        if (checkTarget(player, display.getWorldObj(), clickedX, clickedY, clickedZ) != null) return;
+        bind(player, display, clickedX, clickedY, clickedZ, true, true);
     }
 
     // A display that follows its support would silently switch machines when turned to another face.
@@ -75,18 +75,22 @@ public class StatusBinding {
         final int side = display.settings.mountSide;
         final int x = PanelMount.supportX(display.xCoord, side), y = PanelMount.supportY(display.yCoord, side),
             z = PanelMount.supportZ(display.zCoord, side);
-        if (bind(player, display, x, y, z, true)) display.bindToSupport();
-        else display.followSupport = false;
+        if (!bind(player, display, x, y, z, true, true)) display.followSupport = false;
     }
 
     public static boolean bind(EntityPlayerMP player, TileMachineStatus display, int x, int y, int z, boolean report) {
+        return bind(player, display, x, y, z, report, false);
+    }
+
+    public static boolean bind(EntityPlayerMP player, TileMachineStatus display, int x, int y, int z, boolean report,
+        boolean followsSupport) {
         String problem = checkDistance(display, x, y, z);
         if (problem == null) problem = checkTarget(player, display.getWorldObj(), x, y, z);
         if (problem != null) {
             if (report) EditGate.tell(player, problem);
             return false;
         }
-        display.bind(x, y, z);
+        display.bind(x, y, z, followsSupport);
         if (report) EditGate.tell(player, "powertoolclassic.machine_status.bound", x, y, z);
         return true;
     }
@@ -97,8 +101,11 @@ public class StatusBinding {
         pending.x = display.xCoord;
         pending.y = display.yCoord;
         pending.z = display.zCoord;
-        pending.expiresAt = MinecraftServer.getServer()
-            .getTickCounter() + REBIND_TIMEOUT_TICKS;
+        final int now = MinecraftServer.getServer()
+            .getTickCounter();
+        pending.expiresAt = now + REBIND_TIMEOUT_TICKS;
+        PENDING_REBINDS.values()
+            .removeIf(old -> old.expiresAt < now);
         PENDING_REBINDS.put(player.getUniqueID(), pending);
         EditGate.tell(player, "powertoolclassic.machine_status.rebind.start");
     }

@@ -14,9 +14,9 @@ public class PacketStatusData implements IMessage {
     public static final int MAX_DATA_BYTES = 32 * 1024;
     public static final int UNKNOWN_CONTENT = 0;
 
-    private int x, y, z;
-    private int state;
-    private byte[] data;
+    public int x, y, z;
+    public int state;
+    public byte[] data;
 
     public PacketStatusData() {}
 
@@ -31,26 +31,6 @@ public class PacketStatusData implements IMessage {
     public static int contentHash(int state, byte[] data) {
         final int hash = 31 * state + Arrays.hashCode(data);
         return hash == UNKNOWN_CONTENT ? 1 : hash;
-    }
-
-    public int getX() {
-        return x;
-    }
-
-    public int getY() {
-        return y;
-    }
-
-    public int getZ() {
-        return z;
-    }
-
-    public int getState() {
-        return state;
-    }
-
-    public byte[] getData() {
-        return data;
     }
 
     @Override

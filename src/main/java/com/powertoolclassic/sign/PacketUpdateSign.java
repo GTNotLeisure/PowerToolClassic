@@ -5,6 +5,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.world.World;
 
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.panel.DisplayEdits;
 import com.powertoolclassic.panel.SyncSize;
 import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.permission.EditPermission;
@@ -46,10 +47,10 @@ public class PacketUpdateSign implements IMessage {
     }
 
     private void apply(EntityPlayerMP player) {
+        if (tag == null) return;
+        final TileHoloSign sign = DisplayEdits.editable(player, x, y, z, TileHoloSign.class, tile -> tile.owner, true);
+        if (sign == null) return;
         final World world = player.worldObj;
-        if (tag == null || !world.blockExists(x, y, z)) return;
-        if (!(world.getTileEntity(x, y, z) instanceof TileHoloSign sign)) return;
-        if (!EditGate.mayEdit(player, sign, sign.owner) || EditGate.contentTooFast(player, sign)) return;
         final boolean wasLit = sign.lit, wasByOp = sign.editedByOp;
         final NBTTagCompound before = sign.writeEditTag();
         sign.readEditTag(tag, true);

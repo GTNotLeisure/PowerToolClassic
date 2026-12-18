@@ -1,5 +1,6 @@
 package com.powertoolclassic;
 
+import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -9,6 +10,7 @@ import net.minecraftforge.oredict.ShapedOreRecipe;
 import net.minecraftforge.oredict.ShapelessOreRecipe;
 
 import com.powertoolclassic.glass.ExamineGlass;
+import com.powertoolclassic.imagedisplay.ImageDisplays;
 import com.powertoolclassic.itemdisplay.ItemDisplays;
 import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.sign.HoloSigns;
@@ -39,24 +41,14 @@ public class CraftingRecipes {
 
     public static void register() {
         if (!enableCraftingRecipes) return;
-        final ItemStack sign = new ItemStack(HoloSigns.BLOCKS.get(SignType.COMMON));
+        final ItemStack sign = new ItemStack(HoloSigns.BLOCKS.get(SignType.PLAIN));
         GameRegistry.addRecipe(
             new ShapedOreRecipe(sign.copy(), " D ", "PSP", 'D', GLOWSTONE, 'P', GLASS_PANE, 'S', Items.sign));
         GameRegistry
             .addRecipe(new ShapelessOreRecipe(new ItemStack(HoloSigns.BLOCKS.get(SignType.LINK)), sign.copy(), LAPIS));
         GameRegistry.addRecipe(
             new ShapelessOreRecipe(new ItemStack(HoloSigns.BLOCKS.get(SignType.RAW_JSON)), sign.copy(), REDSTONE));
-        GameRegistry.addRecipe(
-            new ShapedOreRecipe(
-                new ItemStack(RecipeDisplays.block),
-                "PDP",
-                "PCP",
-                'D',
-                GLOWSTONE,
-                'P',
-                GLASS_PANE,
-                'C',
-                Blocks.crafting_table));
+        addPanel(RecipeDisplays.block, Blocks.crafting_table);
         GameRegistry.addRecipe(
             new ShapedOreRecipe(
                 new ItemStack(MachineStatus.block),
@@ -82,16 +74,12 @@ public class CraftingRecipes {
                 GLASS_PANE,
                 'D',
                 GLOWSTONE));
+        addPanel(ItemDisplays.block, Items.item_frame);
+        addPanel(ImageDisplays.block, Items.painting);
+    }
+
+    private static void addPanel(Block result, Object center) {
         GameRegistry.addRecipe(
-            new ShapedOreRecipe(
-                new ItemStack(ItemDisplays.block),
-                "PDP",
-                "PFP",
-                'D',
-                GLOWSTONE,
-                'P',
-                GLASS_PANE,
-                'F',
-                Items.item_frame));
+            new ShapedOreRecipe(new ItemStack(result), "PDP", "PCP", 'D', GLOWSTONE, 'P', GLASS_PANE, 'C', center));
     }
 }

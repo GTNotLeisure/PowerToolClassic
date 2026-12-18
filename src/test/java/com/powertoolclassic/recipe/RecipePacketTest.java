@@ -11,7 +11,7 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import org.junit.jupiter.api.Test;
 
-import com.powertoolclassic.recipe.TileRecipeDisplay.DisplaySettings;
+import com.powertoolclassic.recipe.TileRecipeDisplay.RecipeSettings;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -24,7 +24,7 @@ public class RecipePacketTest {
         buf.writeInt(2);
         buf.writeInt(3);
         buf.writeBoolean(true);
-        new DisplaySettings().write(buf);
+        new RecipeSettings().write(buf);
         buf.writeBoolean(true);
         return buf;
     }
@@ -38,34 +38,34 @@ public class RecipePacketTest {
     @Test
     public void roundTrip() {
         final TileRecipeDisplay display = new TileRecipeDisplay();
-        final DisplaySettings settings = new DisplaySettings();
+        final RecipeSettings settings = new RecipeSettings();
         settings.scale = 250;
         settings.clickLookup = false;
         final String recipe = "{\"handler\":\"配方\"}";
         final ByteBuf buf = Unpooled.buffer();
         new PacketUpdateRecipeDisplay(display, recipe, settings).toBytes(buf);
         final PacketUpdateRecipeDisplay packet = read(buf);
-        assertFalse(packet.isMalformed(), "a normal packet is accepted");
-        assertEquals(recipe, packet.getRecipe(), "the recipe text survives, including non-ASCII");
-        assertTrue(settings.sameAs(packet.getSettings()), "the settings survive");
-        assertFalse(packet.getSettings().clickLookup, "a switched-off click lookup stays off");
+        assertFalse(packet.malformed, "a normal packet is accepted");
+        assertEquals(recipe, packet.recipe, "the recipe text survives, including non-ASCII");
+        assertTrue(settings.sameAs(packet.settings), "the settings survive");
+        assertFalse(packet.settings.clickLookup, "a switched-off click lookup stays off");
         final ByteBuf recipeOnly = Unpooled.buffer();
         new PacketUpdateRecipeDisplay(display, recipe, null).toBytes(recipeOnly);
         final PacketUpdateRecipeDisplay bookmark = read(recipeOnly);
-        assertEquals(recipe, bookmark.getRecipe(), "a recipe-only packet still carries the recipe");
-        assertNull(bookmark.getSettings(), "a recipe-only packet leaves the settings alone");
+        assertEquals(recipe, bookmark.recipe, "a recipe-only packet still carries the recipe");
+        assertNull(bookmark.settings, "a recipe-only packet leaves the settings alone");
     }
 
     @Test
     public void lookupFlag() {
-        final DisplaySettings saved = new DisplaySettings();
+        final RecipeSettings saved = new RecipeSettings();
         saved.clickLookup = false;
         final NBTTagCompound tag = new NBTTagCompound();
         saved.write(tag);
-        final DisplaySettings loaded = new DisplaySettings();
+        final RecipeSettings loaded = new RecipeSettings();
         loaded.read(tag);
         assertFalse(loaded.clickLookup, "the click lookup switch is saved");
-        final DisplaySettings old = new DisplaySettings();
+        final RecipeSettings old = new RecipeSettings();
         old.read(new NBTTagCompound());
         assertTrue(old.clickLookup, "displays saved before the switch existed get click lookup on");
     }
@@ -74,14 +74,14 @@ public class RecipePacketTest {
     public void badLength() {
         final ByteBuf negative = header();
         negative.writeInt(-1);
-        assertTrue(read(negative).isMalformed(), "a negative length is refused");
+        assertTrue(read(negative).malformed, "a negative length is refused");
         final ByteBuf huge = header();
         huge.writeInt(TileRecipeDisplay.MAX_RECIPE_BYTES + 1);
-        assertTrue(read(huge).isMalformed(), "a length above the limit is refused");
+        assertTrue(read(huge).malformed, "a length above the limit is refused");
         final ByteBuf truncated = header();
         truncated.writeInt(10);
         truncated.writeBytes(new byte[3]);
-        assertTrue(read(truncated).isMalformed(), "a length beyond the packet end is refused");
+        assertTrue(read(truncated).malformed, "a length beyond the packet end is refused");
     }
 
     @Test

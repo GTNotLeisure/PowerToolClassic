@@ -17,16 +17,12 @@ public class PacketStatusRequest implements IMessage {
     public static final int VALUES_PER_DISPLAY = 4;
     private static final int BYTES_PER_DISPLAY = VALUES_PER_DISPLAY * Integer.BYTES;
 
-    private final IntArrayList displays = new IntArrayList();
+    public final IntArrayList displays = new IntArrayList();
 
     public PacketStatusRequest() {}
 
     public PacketStatusRequest(IntArrayList displays) {
         this.displays.addAll(displays);
-    }
-
-    public IntArrayList getDisplays() {
-        return displays;
     }
 
     public int size() {

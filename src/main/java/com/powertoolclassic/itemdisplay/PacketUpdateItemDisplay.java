@@ -3,10 +3,10 @@ package com.powertoolclassic.itemdisplay;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.world.World;
 
 import com.powertoolclassic.itemdisplay.TileItemDisplay.ItemSettings;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.panel.DisplayEdits;
 import com.powertoolclassic.permission.EditGate;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -18,11 +18,11 @@ public class PacketUpdateItemDisplay implements IMessage {
 
     public static final int ITEM_KEEP = 0, ITEM_CLEAR = 1, ITEM_SENT = 2;
 
-    private int x, y, z;
-    private ItemSettings settings = new ItemSettings();
-    private int itemSource;
-    private byte[] itemBytes;
-    private boolean malformed;
+    public int x, y, z;
+    public ItemSettings settings = new ItemSettings();
+    public int itemSource;
+    public byte[] itemBytes;
+    public boolean malformed;
 
     public PacketUpdateItemDisplay() {}
 
@@ -33,22 +33,6 @@ public class PacketUpdateItemDisplay implements IMessage {
         this.settings = settings;
         this.itemSource = itemSource;
         this.itemBytes = itemSource == ITEM_SENT ? itemBytes : null;
-    }
-
-    public int getItemSource() {
-        return itemSource;
-    }
-
-    public byte[] getItemBytes() {
-        return itemBytes;
-    }
-
-    public ItemSettings getSettings() {
-        return settings;
-    }
-
-    public boolean isMalformed() {
-        return malformed;
     }
 
     @Override
@@ -85,15 +69,10 @@ public class PacketUpdateItemDisplay implements IMessage {
     }
 
     private void apply(EntityPlayerMP player) {
-        final World world = player.worldObj;
-        if (!world.blockExists(x, y, z)) return;
-        if (!(world.getTileEntity(x, y, z) instanceof TileItemDisplay display)) return;
-        if (!EditGate.mayEdit(player, display, display.owner)) return;
-        if (itemSource == ITEM_KEEP) {
-            if (EditGate.settingsTooFast(player, display)) return;
-        } else if (!EditGate.contentTooFast(player, display)) {
-            applyItem(player, display);
-        }
+        final TileItemDisplay display = DisplayEdits
+            .editable(player, x, y, z, TileItemDisplay.class, tile -> tile.owner, itemSource != ITEM_KEEP);
+        if (display == null) return;
+        if (itemSource != ITEM_KEEP) applyItem(player, display);
         display.applySettings(settings);
         display.changed();
     }

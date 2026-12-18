@@ -23,13 +23,11 @@ public abstract class BlockDisplay<T extends TileDisplay<?>> extends BlockContai
 
     public final Class<T> tileClass;
     public final boolean hasBase;
-    public final String noPermissionKey;
 
-    protected BlockDisplay(Material material, Class<T> tileClass, boolean hasBase, String noPermissionKey) {
+    protected BlockDisplay(Material material, Class<T> tileClass, boolean hasBase) {
         super(material);
         this.tileClass = tileClass;
         this.hasBase = hasBase;
-        this.noPermissionKey = noPermissionKey;
         setBlockBoundsForItemRender();
     }
 
@@ -95,7 +93,7 @@ public abstract class BlockDisplay<T extends TileDisplay<?>> extends BlockContai
         if (!tileClass.isInstance(tile)) return true;
         final T display = tileClass.cast(tile);
         if (EditPermission.canEdit(playerMP, display.owner)) onUse(playerMP, display);
-        else EditGate.tell(playerMP, noPermissionKey);
+        else EditGate.tell(playerMP, EditGate.NO_PERMISSION);
         return true;
     }
 }

@@ -4,9 +4,9 @@ import java.util.function.Supplier;
 
 public enum SignType {
 
-    COMMON("holographic_sign", "holographic_sign", TileHoloSignCommon::new),
+    PLAIN("holographic_sign", "holographic_sign", TileHoloSignPlain::new),
     LINK("link_holographic_sign", "holographic_hyperlink", TileHoloSignLink::new),
-    RAW_JSON("raw_json_holographic_sign", "holographic_json", TileHoloSignJson::new);
+    RAW_JSON("raw_json_holographic_sign", "holographic_json", TileHoloSignRawJson::new);
 
     public final String registryName;
     public final String textureName;

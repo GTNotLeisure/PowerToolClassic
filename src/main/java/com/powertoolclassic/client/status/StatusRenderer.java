@@ -5,9 +5,9 @@ import net.minecraft.client.renderer.tileentity.TileEntitySpecialRenderer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.StatCollector;
 
-import com.powertoolclassic.client.panel.ClientMods;
+import com.powertoolclassic.client.compat.ClientMods;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
-import com.powertoolclassic.client.panel.WorldPanel;
+import com.powertoolclassic.client.panel.PanelDraw;
 import com.powertoolclassic.panel.PanelGeometry;
 import com.powertoolclassic.panel.PanelGeometry.Pose;
 import com.powertoolclassic.status.TileMachineStatus;
@@ -25,8 +25,8 @@ public class StatusRenderer extends TileEntitySpecialRenderer {
             return;
         }
         final double relX = x + 0.5, relZ = z + 0.5;
-        WorldPanel.drawLabel(
-            StatCollector.translateToLocal("powertoolclassic.machine_status.no_framebuffer"),
+        PanelDraw.drawLabel(
+            StatCollector.translateToLocal("powertoolclassic.gui.no_framebuffer"),
             relX,
             y + LABEL_HEIGHT,
             relZ,

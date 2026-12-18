@@ -17,21 +17,17 @@ import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
 
+import com.cleanroommc.modularui.utils.Color;
 import com.powertoolclassic.Config;
 import com.powertoolclassic.PowerToolClassic;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-
-public class OffscreenCanvas {
+public class OffscreenCanvas implements VideoBudget.Entry {
 
     private static final float NEAR_PLANE = 1000, FAR_PLANE = 3000, DRAW_DEPTH = -2000;
     private static final float BEHIND_DRAWN = -900;
     private static final int RECT_VALUES = 4;
-    private static final float COLOR_MAX = 255;
     private static final int BYTES_PER_PIXEL = 4;
     private static final long BYTES_PER_MEGABYTE = 1024 * 1024;
-    // A canvas drawn within this time is on screen, so freeing it would only make it paint again next frame.
-    private static final long IN_USE_MS = 2000;
     private static final int MAX_SHARED_SCRATCH_PIXELS = 4 * 1024 * 1024;
     private static final float MAX_ANISOTROPY = 8;
     private static final float MIN_LOD_BIAS = -4, LOD_BIAS_STEP = 0.05F;
@@ -40,15 +36,14 @@ public class OffscreenCanvas {
     private static final float SOLID_ALPHA = 0.99F;
     public static final float NO_FADE = -1;
 
-    private static final ObjectArrayList<OffscreenCanvas> LIVE = new ObjectArrayList<>();
+    public static final VideoBudget BUDGET = new VideoBudget(() -> Config.canvasMemoryMegabytes * BYTES_PER_MEGABYTE);
     private static Framebuffer scratch;
-    private static long usedBytes;
     private static int maxTextureSize;
     private static boolean capabilitiesRead, anisotropySupported;
     private static MipmapCall mipmapCall;
 
     private int texture = -1, width, height;
-    private long bytes, lastUsed;
+    private long lastUsed;
     private float lodBias;
     private int background;
 
@@ -92,11 +87,8 @@ public class OffscreenCanvas {
         final int pixelsWide = Math.max(1, Math.min(maxTextureSize, widthUnits * pixelsPerUnit));
         final int pixelsHigh = Math.max(1, Math.min(maxTextureSize, heightUnits * pixelsPerUnit));
         prepareScratch(pixelsWide, pixelsHigh);
-        scratch.setFramebufferColor(
-            (background >> 16 & 0xFF) / COLOR_MAX,
-            (background >> 8 & 0xFF) / COLOR_MAX,
-            (background & 0xFF) / COLOR_MAX,
-            0);
+        scratch
+            .setFramebufferColor(Color.getRedF(background), Color.getGreenF(background), Color.getBlueF(background), 0);
         GL11.glPushAttrib(GL11.GL_DEPTH_BUFFER_BIT);
         GL11.glDepthMask(true);
         scratch.framebufferClear();
@@ -150,14 +142,12 @@ public class OffscreenCanvas {
         if (texture < 0 || width != pixelsWide || height != pixelsHigh) {
             final long levels = mipmapCall != null ? 4 : 3;
             final long needed = (long) pixelsWide * pixelsHigh * BYTES_PER_PIXEL * levels / 3;
-            freeTexture();
-            makeRoom(needed);
+            free();
+            BUDGET.makeRoom(needed);
             texture = GL11.glGenTextures();
             width = pixelsWide;
             height = pixelsHigh;
-            bytes = needed;
-            usedBytes += needed;
-            LIVE.add(this);
+            BUDGET.add(this, needed);
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
             GL11.glTexImage2D(
                 GL11.GL_TEXTURE_2D,
@@ -258,18 +248,6 @@ public class OffscreenCanvas {
         tessellator.draw();
     }
 
-    private static void makeRoom(long needed) {
-        final long budget = Config.canvasMemoryMegabytes * BYTES_PER_MEGABYTE;
-        if (usedBytes + needed <= budget || LIVE.isEmpty()) return;
-        final long now = Minecraft.getSystemTime();
-        LIVE.sort((a, b) -> Long.compare(a.lastUsed, b.lastUsed));
-        while (!LIVE.isEmpty() && usedBytes + needed > budget) {
-            final OffscreenCanvas oldest = LIVE.get(0);
-            if (now - oldest.lastUsed < IN_USE_MS) return;
-            oldest.freeTexture();
-        }
-    }
-
     private static void readCapabilities() {
         if (capabilitiesRead) return;
         capabilitiesRead = true;
@@ -352,6 +330,10 @@ public class OffscreenCanvas {
     // Config.sharpDistance for this picture, whose texels are texelBlocks wide. Call it with the texture bound.
     public void keepSharpWithin(float texelBlocks) {
         if (mipmapCall == null || texture < 0) return;
+        lodBias = applySharpBias(texelBlocks, lodBias);
+    }
+
+    public static float applySharpBias(float texelBlocks, float currentBias) {
         float bias = 0;
         if (Config.sharpDistance > 0 && texelBlocks > 0) {
             final Minecraft mc = Minecraft.getMinecraft();
@@ -360,21 +342,28 @@ public class OffscreenCanvas {
                 / Math.max(1, mc.displayHeight);
             bias = (float) Math.max(MIN_LOD_BIAS, Math.min(0, -Math.log(pixelBlocks / texelBlocks) / LN2));
         }
-        if (Math.abs(bias - lodBias) < LOD_BIAS_STEP) return;
-        lodBias = bias;
+        if (Math.abs(bias - currentBias) < LOD_BIAS_STEP) return currentBias;
         GL11.glTexParameterf(GL11.GL_TEXTURE_2D, GL14.GL_TEXTURE_LOD_BIAS, bias);
+        return bias;
     }
 
-    public void release() {
-        freeTexture();
+    public static boolean buildMipmaps() {
+        readCapabilities();
+        if (mipmapCall == null) return false;
+        mipmapCall.generate();
+        return true;
     }
 
-    private void freeTexture() {
+    @Override
+    public long lastUsed() {
+        return lastUsed;
+    }
+
+    @Override
+    public void free() {
         if (texture < 0) return;
         GL11.glDeleteTextures(texture);
         texture = -1;
-        usedBytes -= bytes;
-        bytes = 0;
-        LIVE.remove(this);
+        BUDGET.remove(this);
     }
 }

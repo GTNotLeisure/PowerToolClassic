@@ -28,9 +28,9 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import net.minecraftforge.common.util.Constants;
 
+import com.powertoolclassic.Config;
 import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.panel.PanelPlacement;
-import com.powertoolclassic.panel.PlacementLimits;
 import com.powertoolclassic.panel.ViewDistance;
 import com.powertoolclassic.permission.EditPermission;
 
@@ -78,10 +78,10 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     public Align align = Align.CENTER;
     public boolean renderBackground = true;
     public boolean dropShadow;
-    public boolean lock;
+    public boolean lockDirection;
     public int yRotate, xRotate;
     public float xOffset, yOffset, zOffset;
-    public boolean bidirectional;
+    public boolean doubleSided;
     public boolean lit = true;
     public int mountSide = PanelMount.FLOATING;
     public int facing;
@@ -92,6 +92,7 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     public List<String> shownLines = new ObjectArrayList<>();
     public int revision;
     public Object renderCache;
+    public volatile SignBounds renderBounds;
     public boolean clientEditing;
 
     public boolean hasPlaceholders;
@@ -125,10 +126,10 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         tag.setInteger(TAG_COLOR, color);
         tag.setFloat(TAG_SCALE, scale);
         tag.setInteger(TAG_ALIGN, align.ordinal());
-        tag.setBoolean(TAG_LOCK, lock);
+        tag.setBoolean(TAG_LOCK, lockDirection);
         tag.setInteger(TAG_Y_ROTATE, yRotate);
         tag.setInteger(TAG_X_ROTATE, xRotate);
-        tag.setBoolean(TAG_BIDIRECTIONAL, bidirectional);
+        tag.setBoolean(TAG_BIDIRECTIONAL, doubleSided);
         tag.setBoolean(TAG_BACKGROUND, renderBackground);
         tag.setBoolean(TAG_SHADOW, dropShadow);
         tag.setFloat(TAG_X_OFFSET, xOffset);
@@ -144,12 +145,12 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         if (tag.hasKey(TAG_COLOR)) color = tag.getInteger(TAG_COLOR);
         if (tag.hasKey(TAG_SCALE)) scale = clampFloat(tag.getFloat(TAG_SCALE), 0F, maxScale(), 1F);
         if (tag.hasKey(TAG_ALIGN)) align = Align.byIndex(tag.getInteger(TAG_ALIGN));
-        if (tag.hasKey(TAG_LOCK)) lock = tag.getBoolean(TAG_LOCK);
+        if (tag.hasKey(TAG_LOCK)) lockDirection = tag.getBoolean(TAG_LOCK);
         if (tag.hasKey(TAG_Y_ROTATE)) yRotate = MathHelper
             .clamp_int(tag.getInteger(TAG_Y_ROTATE), -PanelPlacement.MAX_ROTATION, PanelPlacement.MAX_ROTATION);
         if (tag.hasKey(TAG_X_ROTATE)) xRotate = MathHelper
             .clamp_int(tag.getInteger(TAG_X_ROTATE), -PanelPlacement.MAX_ROTATION, PanelPlacement.MAX_ROTATION);
-        if (tag.hasKey(TAG_BIDIRECTIONAL)) bidirectional = tag.getBoolean(TAG_BIDIRECTIONAL);
+        if (tag.hasKey(TAG_BIDIRECTIONAL)) doubleSided = tag.getBoolean(TAG_BIDIRECTIONAL);
         if (tag.hasKey(TAG_BACKGROUND)) renderBackground = tag.getBoolean(TAG_BACKGROUND);
         if (tag.hasKey(TAG_SHADOW)) dropShadow = tag.getBoolean(TAG_SHADOW);
         if (tag.hasKey(TAG_X_OFFSET)) xOffset = clampFloat(tag.getFloat(TAG_X_OFFSET), -maxOffset(), maxOffset(), 0F);
@@ -317,34 +318,63 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     }
 
     public static float maxScale() {
-        return (float) PlacementLimits.SIGN.maxScale;
+        return (float) HoloSigns.LIMITS.maxScale;
     }
 
     public static float maxOffset() {
-        return (float) PlacementLimits.SIGN.maxOffset;
+        return (float) HoloSigns.LIMITS.maxOffset;
     }
 
     protected static String truncate(String text, int maxLength) {
         return text.length() > maxLength ? text.substring(0, maxLength) : text;
     }
 
-    private double furthestOffset() {
+    public double furthestOffset() {
         return Math.max(Math.abs(xOffset), Math.max(Math.abs(yOffset), Math.abs(zOffset)));
     }
 
     @Override
     @SideOnly(Side.CLIENT)
     public double getMaxRenderDistanceSquared() {
-        if (isMounted()) return ViewDistance.reachSquared(1, 0);
-        return ViewDistance.reachSquared(scale, furthestOffset());
+        final double reach = reach(Config.viewDistance);
+        return reach * reach;
     }
 
+    public double reach(double base) {
+        return isMounted() ? base : ViewDistance.reach(base, scale, furthestOffset());
+    }
+
+    public static class SignBounds {
+
+        public final boolean mounted;
+        public final float scale;
+        public final double offset;
+        public final AxisAlignedBB box;
+
+        public SignBounds(boolean mounted, float scale, double offset, AxisAlignedBB box) {
+            this.mounted = mounted;
+            this.scale = scale;
+            this.offset = offset;
+            this.box = box;
+        }
+    }
+
+    // Kept with what it was computed from and swapped in one write, since Angelica may ask from another thread.
     @Override
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {
-        if (isMounted())
-            return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
+        final boolean mounted = isMounted();
         final double furthestOffset = furthestOffset();
+        final SignBounds cached = renderBounds;
+        if (cached != null && cached.mounted == mounted && cached.scale == scale && cached.offset == furthestOffset)
+            return cached.box;
+        final AxisAlignedBB box = computeRenderBounds(mounted, furthestOffset);
+        renderBounds = new SignBounds(mounted, scale, furthestOffset, box);
+        return box;
+    }
+
+    private AxisAlignedBB computeRenderBounds(boolean mounted, double furthestOffset) {
+        if (mounted) return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
         final double radius = RENDER_RADIUS * Math.max(1F, scale) + furthestOffset;
         return AxisAlignedBB.getBoundingBox(
             xCoord - radius,

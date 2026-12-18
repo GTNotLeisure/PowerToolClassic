@@ -1,6 +1,5 @@
 package com.powertoolclassic.client.sign;
 
-import java.awt.Desktop;
 import java.net.URI;
 
 import net.minecraft.client.Minecraft;
@@ -14,24 +13,32 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.World;
 
-import com.powertoolclassic.PowerToolClassic;
+import com.gtnewhorizon.gtnhlib.util.FilesUtil;
+import com.powertoolclassic.client.compat.ClientMods;
 import com.powertoolclassic.client.permission.ClientEditPermission;
+import com.powertoolclassic.network.WebLinks;
 import com.powertoolclassic.sign.BlockHoloSign;
 import com.powertoolclassic.sign.HoloSigns;
 import com.powertoolclassic.sign.PacketSignInteract;
 import com.powertoolclassic.sign.SignType;
 import com.powertoolclassic.sign.TileHoloSign;
-import com.powertoolclassic.sign.TileHoloSignJson;
 import com.powertoolclassic.sign.TileHoloSignLink;
+import com.powertoolclassic.sign.TileHoloSignPlain;
+import com.powertoolclassic.sign.TileHoloSignRawJson;
 
 import cpw.mods.fml.client.registry.ClientRegistry;
+import cpw.mods.fml.common.FMLCommonHandler;
 
 public class HoloSignsClient {
 
     private HoloSignsClient() {}
 
     public static void init() {
+        ClientMods.registerChangingBounds(TileHoloSignPlain.class, TileHoloSignLink.class, TileHoloSignRawJson.class);
         final HoloSignRenderer renderer = new HoloSignRenderer();
+        FMLCommonHandler.instance()
+            .bus()
+            .register(renderer);
         HoloSigns.interactHandler = message -> handleInteract(
             message.x,
             message.y,
@@ -74,7 +81,7 @@ public class HoloSignsClient {
             openLink(mc, link.url);
             return;
         }
-        if (!(sign instanceof TileHoloSignJson json)) return;
+        if (!(sign instanceof TileHoloSignRawJson json)) return;
         final ClickEvent event = json.findClickEvent(mc.thePlayer.getCommandSenderName());
         if (event == null) return;
         if (event.getAction() == ClickEvent.Action.OPEN_URL) {
@@ -85,7 +92,7 @@ public class HoloSignsClient {
     }
 
     public static void openLink(Minecraft mc, String address) {
-        final URI uri = TileHoloSignLink.parseWebLink(address);
+        final URI uri = WebLinks.parse(address);
         if (uri == null) {
             mc.thePlayer.addChatMessage(new ChatComponentTranslation("powertoolclassic.sign.bad_url"));
             return;
@@ -106,12 +113,7 @@ public class HoloSignsClient {
         @Override
         public void confirmClicked(boolean result, int id) {
             if (result) {
-                try {
-                    Desktop.getDesktop()
-                        .browse(uri);
-                } catch (Exception e) {
-                    PowerToolClassic.LOG.warn("Could not open link {}", uri, e);
-                }
+                FilesUtil.openUri(uri);
             }
             mc.displayGuiScreen(null);
         }

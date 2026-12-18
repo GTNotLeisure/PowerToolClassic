@@ -6,16 +6,15 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 
 import com.powertoolclassic.panel.PanelPlacement;
-import com.powertoolclassic.panel.PlacementLimits;
+import com.powertoolclassic.panel.SettingsCopy;
 import com.powertoolclassic.panel.TileDisplay;
-import com.powertoolclassic.panel.ViewDistance;
 
 import cpw.mods.fml.common.network.ByteBufUtils;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import io.netty.buffer.ByteBuf;
 
-public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySettings> {
+public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.RecipeSettings> {
 
     private static final double RENDER_REACH_BASE = 0.5, RENDER_REACH_PER_SCALE = 0.02, MIN_RENDER_REACH = 3;
     public static final int MAX_RECIPE_LENGTH = 32768;
@@ -27,7 +26,7 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySett
     public String recipe;
 
     public TileRecipeDisplay() {
-        super(new DisplaySettings());
+        super(new RecipeSettings());
     }
 
     // NBT strings go through DataOutput.writeUTF, which throws above 65535 encoded bytes.
@@ -42,13 +41,6 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySett
     }
 
     @Override
-    protected DisplaySettings sanitized(DisplaySettings changed) {
-        final DisplaySettings copy = changed.copy();
-        copy.clamp();
-        return copy;
-    }
-
-    @Override
     protected void writeDisplay(NBTTagCompound tag) {
         if (recipe != null) tag.setString(TAG_RECIPE, recipe);
         settings.write(tag);
@@ -57,20 +49,14 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySett
     @Override
     protected void readDisplay(NBTTagCompound tag) {
         recipe = tag.hasKey(TAG_RECIPE) ? tag.getString(TAG_RECIPE) : null;
-        final DisplaySettings read = new DisplaySettings();
+        final RecipeSettings read = new RecipeSettings();
         read.read(tag);
         applySettings(read);
     }
 
     @Override
     @SideOnly(Side.CLIENT)
-    public double getMaxRenderDistanceSquared() {
-        return ViewDistance.reachSquared(settings);
-    }
-
-    @Override
-    @SideOnly(Side.CLIENT)
-    protected AxisAlignedBB computeRenderBounds(DisplaySettings shown) {
+    protected AxisAlignedBB computeRenderBounds(RecipeSettings shown) {
         if (shown.isMounted())
             return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
         final double reach = Math.max(MIN_RENDER_REACH, RENDER_REACH_BASE + RENDER_REACH_PER_SCALE * shown.scale);
@@ -86,7 +72,7 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySett
             centerZ + reach);
     }
 
-    public static class DisplaySettings extends PanelPlacement {
+    public static class RecipeSettings extends PanelPlacement implements SettingsCopy<RecipeSettings> {
 
         public static final String DEFAULT_THEME = "nei_preview";
         private static final int MAX_THEME_LENGTH = 32;
@@ -94,9 +80,10 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySett
 
         public boolean itemTooltips = true;
         public boolean clickLookup = true;
+        // Kept from the removed theme choice, so old saves and 0.1.3 clients still read and write it.
         public String theme = DEFAULT_THEME;
 
-        public DisplaySettings() {
+        public RecipeSettings() {
             lockDirection = true;
         }
 
@@ -106,8 +93,9 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySett
                     .matches();
         }
 
-        public DisplaySettings copy() {
-            final DisplaySettings copy = new DisplaySettings();
+        @Override
+        public RecipeSettings copy() {
+            final RecipeSettings copy = new RecipeSettings();
             copy.copyPlacement(this);
             copy.itemTooltips = itemTooltips;
             copy.clickLookup = clickLookup;
@@ -115,12 +103,13 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySett
             return copy;
         }
 
+        @Override
         public void clamp() {
-            clampPlacement(PlacementLimits.RECIPE_DISPLAY);
+            clampPlacement(RecipeDisplays.LIMITS);
             if (!isValidTheme(theme)) theme = DEFAULT_THEME;
         }
 
-        public boolean sameAs(DisplaySettings other) {
+        public boolean sameAs(RecipeSettings other) {
             return samePlacement(other) && itemTooltips == other.itemTooltips
                 && clickLookup == other.clickLookup
                 && theme.equals(other.theme);
@@ -133,8 +122,8 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.DisplaySett
             ByteBufUtils.writeUTF8String(buf, theme);
         }
 
-        public static DisplaySettings read(ByteBuf buf) {
-            final DisplaySettings settings = new DisplaySettings();
+        public static RecipeSettings read(ByteBuf buf) {
+            final RecipeSettings settings = new RecipeSettings();
             settings.readPlacement(buf);
             settings.itemTooltips = buf.readBoolean();
             settings.clickLookup = buf.readBoolean();

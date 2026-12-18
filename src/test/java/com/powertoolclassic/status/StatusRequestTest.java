@@ -24,7 +24,7 @@ public class StatusRequestTest {
     public void keepsHashes() {
         final IntArrayList displays = new IntArrayList(new int[] { 1, 2, 3, -77, -4, 5, -6, 123456 });
         final PacketStatusRequest received = roundTrip(new PacketStatusRequest(displays));
-        assertEquals(displays, received.getDisplays(), "positions and known content hashes arrive unchanged");
+        assertEquals(displays, received.displays, "positions and known content hashes arrive unchanged");
     }
 
     @Test
@@ -45,10 +45,7 @@ public class StatusRequestTest {
         buf.writeInt(2);
         final PacketStatusRequest received = new PacketStatusRequest();
         received.fromBytes(buf);
-        assertTrue(
-            received.getDisplays()
-                .isEmpty(),
-            "a packet shorter than its count is dropped");
+        assertTrue(received.displays.isEmpty(), "a packet shorter than its count is dropped");
     }
 
     @Test

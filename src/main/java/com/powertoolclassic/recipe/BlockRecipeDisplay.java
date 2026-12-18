@@ -12,7 +12,7 @@ import com.powertoolclassic.panel.PacketOpenEditor;
 public class BlockRecipeDisplay extends BlockDisplay<TileRecipeDisplay> {
 
     public BlockRecipeDisplay() {
-        super(Material.glass, TileRecipeDisplay.class, false, "powertoolclassic.recipe_display.no_permission");
+        super(Material.glass, TileRecipeDisplay.class, false);
         setHardness(1.0F);
         setBlockName("powertoolclassic." + RecipeDisplays.REGISTRY_NAME);
         setBlockTextureName("powertoolclassic:" + RecipeDisplays.REGISTRY_NAME);

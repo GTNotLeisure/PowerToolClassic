@@ -10,6 +10,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 
+import com.gtnewhorizon.gtnhlib.util.ServerPlayerUtils;
 import com.powertoolclassic.Config;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 
@@ -32,13 +33,13 @@ public class EditPermission {
     private static final int SYNC_INTERVAL_TICKS = 100;
     private static final Map<UUID, PacketEditRights> SENT_RIGHTS = new Object2ObjectOpenHashMap<>();
 
-    private static boolean gtLoaded;
+    public static boolean gregtechLoaded;
     private static int ticks;
 
     private EditPermission() {}
 
     public static void preInit() {
-        gtLoaded = Loader.isModLoaded(GT_MODID);
+        gregtechLoaded = Loader.isModLoaded(GT_MODID);
         PowerToolClassicNetwork.CHANNEL
             .registerMessage(PacketEditRights.Handler.class, PacketEditRights.class, PACKET_RIGHTS, Side.CLIENT);
         FMLCommonHandler.instance()
@@ -58,7 +59,7 @@ public class EditPermission {
 
     public static UUID teamOf(UUID player) {
         if (player == null) return null;
-        return gtLoaded ? GtTeams.leaderOf(player) : player;
+        return gregtechLoaded ? GtTeams.leaderOf(player) : player;
     }
 
     public static boolean canEdit(EntityPlayer player, UUID owner) {
@@ -113,9 +114,6 @@ public class EditPermission {
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || ++ticks < SYNC_INTERVAL_TICKS) return;
         ticks = 0;
-        for (Object player : MinecraftServer.getServer()
-            .getConfigurationManager().playerEntityList) {
-            sync((EntityPlayerMP) player, false);
-        }
+        ServerPlayerUtils.forAllOnlinePlayers(player -> sync(player, false));
     }
 }

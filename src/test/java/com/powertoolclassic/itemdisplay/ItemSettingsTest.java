@@ -9,7 +9,6 @@ import net.minecraft.nbt.NBTTagCompound;
 import org.junit.jupiter.api.Test;
 
 import com.powertoolclassic.itemdisplay.TileItemDisplay.ItemSettings;
-import com.powertoolclassic.panel.PlacementLimits;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -67,7 +66,7 @@ public class ItemSettingsTest {
         settings.tooltipOffsetY = 100000;
         settings.clamp();
         assertEquals(
-            ItemSettings.maxOffsetSteps(PlacementLimits.ITEM_DISPLAY),
+            ItemSettings.maxOffsetSteps(ItemDisplays.LIMITS),
             settings.tooltipOffsetY,
             "the tooltip offset stays within the configured reach");
         assertEquals(ItemSettings.MIN_ITEM_SCALE, settings.itemScale, "the item size has a lower limit");

@@ -13,9 +13,10 @@ import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.widgets.layout.Flow;
+import com.powertoolclassic.client.compat.ClientMods;
 import com.powertoolclassic.client.mui.EditorScreen;
 import com.powertoolclassic.client.mui.GhostItemSlot;
-import com.powertoolclassic.client.panel.ClientMods;
+import com.powertoolclassic.client.mui.Widgets;
 import com.powertoolclassic.client.panel.PanelControls;
 import com.powertoolclassic.client.panel.PanelEditor;
 import com.powertoolclassic.itemdisplay.ItemCodec;
@@ -26,12 +27,7 @@ import com.powertoolclassic.itemdisplay.TileItemDisplay.ItemSettings;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.panel.PacketOpenEditor;
 import com.powertoolclassic.panel.PanelPlacement;
-import com.powertoolclassic.panel.PlacementLimits;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public class ItemDisplayGui extends PanelEditor {
 
     private static final String[] VIEW_KEYS = { "powertoolclassic.item_display.gui.view.icon",
@@ -55,15 +51,14 @@ public class ItemDisplayGui extends PanelEditor {
         final Flow content = column(COLUMN).child(
             Flow.row()
                 .size(COLUMN, GhostItemSlot.SIZE)
-                .childPadding(PanelControls.GAP)
+                .childPadding(Widgets.GAP)
                 .crossAxisAlignment(Alignment.CrossAxis.CENTER)
                 .child(new GhostItemSlot(() -> display.item, this::sendItem))
-                .child(
-                    PanelControls.label(COLUMN - GhostItemSlot.SIZE - PanelControls.GAP, IKey.dynamic(this::itemName))))
+                .child(Widgets.label(COLUMN - GhostItemSlot.SIZE - Widgets.GAP, IKey.dynamic(this::itemName))))
             .child(
-                PanelControls.button(
+                Widgets.button(
                     COLUMN,
-                    () -> PanelControls.translate("powertoolclassic.item_display.gui.clear"),
+                    () -> PanelControls.translate("powertoolclassic.gui.clear"),
                     () -> sendItem(PacketUpdateItemDisplay.ITEM_CLEAR, null)))
             .child(
                 PanelControls.toggle(
@@ -139,7 +134,7 @@ public class ItemDisplayGui extends PanelEditor {
                     () -> settings.tooltipOffsetY,
                     v -> settings.tooltipOffsetY = v));
         final Flow placement = column(COLUMN);
-        controls.placementRows(COLUMN, settings, PlacementLimits.ITEM_DISPLAY, this::changed)
+        controls.placementRows(COLUMN, settings, ItemDisplays.LIMITS, this::changed)
             .forEach(placement::child);
         controls.screenRows(COLUMN, settings, this::changed)
             .forEach(placement::child);
@@ -147,11 +142,11 @@ public class ItemDisplayGui extends PanelEditor {
             "powertoolclassic_item_display",
             content,
             placement,
-            PanelControls.label(INNER, IKey.str(ItemDisplays.block.getLocalizedName())));
+            Widgets.label(INNER, IKey.str(ItemDisplays.block.getLocalizedName())));
     }
 
     private IWidget tooltipOffset(String key, IntSupplier steps, IntConsumer setSteps) {
-        final double max = PlacementLimits.ITEM_DISPLAY.maxOffset;
+        final double max = ItemDisplays.LIMITS.maxOffset;
         return controls.slider(
             COLUMN,
             PanelControls.translate(key),

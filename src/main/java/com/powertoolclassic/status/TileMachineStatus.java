@@ -1,15 +1,16 @@
 package com.powertoolclassic.status;
 
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 
 import com.powertoolclassic.panel.PanelGeometry;
 import com.powertoolclassic.panel.PanelMount;
-import com.powertoolclassic.panel.PlacementLimits;
 import com.powertoolclassic.panel.ScreenPlacement;
+import com.powertoolclassic.panel.SettingsCopy;
 import com.powertoolclassic.panel.TileDisplay;
-import com.powertoolclassic.panel.ViewDistance;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
@@ -30,9 +31,9 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
         super(new StatusSettings());
     }
 
-    public void bind(int x, int y, int z) {
+    public void bind(int x, int y, int z, boolean followsSupport) {
         bound = true;
-        followSupport = false;
+        followSupport = followsSupport && settings.isMounted();
         targetX = x;
         targetY = y;
         targetZ = z;
@@ -40,12 +41,10 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
     }
 
     // A display mounted on a machine shows that machine, even after the pair is moved together.
-    public void bindToSupport() {
-        if (!settings.isMounted()) return;
-        final int side = settings.mountSide;
-        bind(PanelMount.supportX(xCoord, side), PanelMount.supportY(yCoord, side), PanelMount.supportZ(zCoord, side));
-        followSupport = true;
-        changed();
+    @Override
+    public void onPlaced(EntityPlayer player, int side) {
+        if (!worldObj.isRemote && player instanceof EntityPlayerMP playerMP)
+            StatusBinding.bindOnPlace(playerMP, this, side);
     }
 
     public boolean isFollowingSupport() {
@@ -69,13 +68,6 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
         changed();
     }
 
-    @Override
-    protected StatusSettings sanitized(StatusSettings changed) {
-        final StatusSettings copy = changed.copy();
-        copy.clamp();
-        return copy;
-    }
-
     public double distanceSqToTarget() {
         final double dx = getTargetX() - xCoord, dy = getTargetY() - yCoord, dz = getTargetZ() - zCoord;
         return dx * dx + dy * dy + dz * dz;
@@ -89,11 +81,6 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
         tag.setInteger(TAG_TARGET_Z, targetZ);
         tag.setBoolean(TAG_FOLLOW_SUPPORT, followSupport);
         settings.write(tag);
-    }
-
-    @Override
-    public boolean hidesBase() {
-        return !settings.showBase || settings.isMounted();
     }
 
     @Override
@@ -114,13 +101,7 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
         return PanelGeometry.renderBounds(this, current, facing, 0);
     }
 
-    @Override
-    @SideOnly(Side.CLIENT)
-    public double getMaxRenderDistanceSquared() {
-        return ViewDistance.reachSquared(settings);
-    }
-
-    public static class StatusSettings extends ScreenPlacement {
+    public static class StatusSettings extends ScreenPlacement implements SettingsCopy<StatusSettings> {
 
         public static final int CONTENT_WAILA = 0, CONTENT_SCANNER = 1;
 
@@ -136,6 +117,7 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
             return contentMode == CONTENT_SCANNER;
         }
 
+        @Override
         public StatusSettings copy() {
             final StatusSettings copy = new StatusSettings();
             copy.copyScreen(this);
@@ -149,8 +131,9 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
             return copy;
         }
 
+        @Override
         public void clamp() {
-            clampScreen(PlacementLimits.MACHINE_STATUS);
+            clampScreen(MachineStatusConfig.LIMITS);
             contentMode = MathHelper.clamp_int(contentMode, CONTENT_WAILA, CONTENT_SCANNER);
         }
 

@@ -12,20 +12,18 @@ import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import com.powertoolclassic.client.mui.EditorScreen;
+import com.powertoolclassic.client.mui.Widgets;
 import com.powertoolclassic.client.panel.PanelControls;
 import com.powertoolclassic.client.panel.PanelEditor;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.panel.PacketOpenEditor;
-import com.powertoolclassic.panel.PlacementLimits;
+import com.powertoolclassic.permission.EditPermission;
 import com.powertoolclassic.status.MachineStatus;
+import com.powertoolclassic.status.MachineStatusConfig;
 import com.powertoolclassic.status.PacketStatusAction;
 import com.powertoolclassic.status.TileMachineStatus;
 import com.powertoolclassic.status.TileMachineStatus.StatusSettings;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public class MachineStatusGui extends PanelEditor {
 
     private static final int BIND_BUTTON_WIDTH = 64, COORDINATE_LENGTH = 9;
@@ -54,7 +52,7 @@ public class MachineStatusGui extends PanelEditor {
 
     private ModularPanel buildPanel() {
         final Flow placement = column(COLUMN);
-        controls.placementRows(COLUMN, settings, PlacementLimits.MACHINE_STATUS, this::changed)
+        controls.placementRows(COLUMN, settings, MachineStatusConfig.LIMITS, this::changed)
             .forEach(placement::child);
         controls.screenRows(COLUMN, settings, this::changed)
             .forEach(placement::child);
@@ -68,7 +66,7 @@ public class MachineStatusGui extends PanelEditor {
                         PanelControls.translate(
                             settings.showsScanner() ? "powertoolclassic.machine_status.gui.content.scanner"
                                 : "powertoolclassic.machine_status.gui.content.waila")),
-                    () -> MachineStatus.gregtechLoaded,
+                    () -> EditPermission.gregtechLoaded,
                     () -> {
                         settings.contentMode = settings.showsScanner() ? StatusSettings.CONTENT_WAILA
                             : StatusSettings.CONTENT_SCANNER;
@@ -121,7 +119,7 @@ public class MachineStatusGui extends PanelEditor {
             .child(
                 PanelControls.pair(
                     COLUMN,
-                    PanelControls.button(
+                    Widgets.button(
                         HALF,
                         () -> PanelControls.translate("powertoolclassic.machine_status.gui.rebind"),
                         () -> {
@@ -129,7 +127,7 @@ public class MachineStatusGui extends PanelEditor {
                                 .sendToServer(PacketStatusAction.of(display, PacketStatusAction.ACTION_REBIND));
                             ClientGUI.close();
                         }),
-                    PanelControls.button(
+                    Widgets.button(
                         HALF,
                         () -> PanelControls.translate("powertoolclassic.machine_status.gui.unbind"),
                         () -> PowerToolClassicNetwork.CHANNEL
@@ -139,8 +137,8 @@ public class MachineStatusGui extends PanelEditor {
             "powertoolclassic_machine_status",
             placement,
             content,
-            PanelControls.label(INNER, IKey.str(MachineStatus.block.getLocalizedName())),
-            PanelControls.label(INNER, IKey.dynamic(this::targetLine)));
+            Widgets.label(INNER, IKey.str(MachineStatus.block.getLocalizedName())),
+            Widgets.label(INNER, IKey.dynamic(this::targetLine)));
     }
 
     private boolean showsScannerContent() {
@@ -148,10 +146,10 @@ public class MachineStatusGui extends PanelEditor {
     }
 
     private IWidget coordinateRow() {
-        final int fieldWidth = (COLUMN - BIND_BUTTON_WIDTH - PanelControls.GAP * 3) / 3;
+        final int fieldWidth = (COLUMN - BIND_BUTTON_WIDTH - Widgets.GAP * 3) / 3;
         final Flow row = Flow.row()
-            .size(COLUMN, PanelControls.ROW_HEIGHT)
-            .childPadding(PanelControls.GAP);
+            .size(COLUMN, Widgets.ROW_HEIGHT)
+            .childPadding(Widgets.GAP);
         for (int i = 0; i < coordinates.length; i++) {
             final int axis = i;
             row.child(
@@ -159,10 +157,10 @@ public class MachineStatusGui extends PanelEditor {
                     .setPattern(TextFieldWidget.WHOLE_NUMS)
                     .value(new StringValue.Dynamic(() -> coordinates[axis], text -> coordinates[axis] = text))
                     .autoUpdateOnChange(true)
-                    .size(fieldWidth, PanelControls.ROW_HEIGHT));
+                    .size(fieldWidth, Widgets.ROW_HEIGHT));
         }
         return row.child(
-            PanelControls.button(
+            Widgets.button(
                 BIND_BUTTON_WIDTH,
                 () -> PanelControls.translate("powertoolclassic.machine_status.gui.bind"),
                 this::sendCoordinates));
@@ -193,11 +191,11 @@ public class MachineStatusGui extends PanelEditor {
     @Override
     protected void applyLocally() {
         settings.clamp();
-        display.applySettings(settings.copy());
+        display.applySettings(settings);
     }
 
     @Override
     protected void send() {
-        PowerToolClassicNetwork.CHANNEL.sendToServer(PacketStatusAction.settings(display, settings.copy()));
+        PowerToolClassicNetwork.CHANNEL.sendToServer(PacketStatusAction.settings(display, settings));
     }
 }

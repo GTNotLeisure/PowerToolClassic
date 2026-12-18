@@ -13,13 +13,12 @@ public class PowerToolClassicNetwork {
 
     private PowerToolClassicNetwork() {}
 
-    // FML 1.7.10 runs packet handlers on the network thread.
+    // FML 1.7.10 runs packet handlers on the network thread; worker threads hand results back here too.
     public static void runOnServerThread(Runnable task) {
         try {
             ServerThreadUtil.addScheduledTask(task);
         } catch (IllegalStateException e) {
-            PowerToolClassic.LOG
-                .debug("Dropped a PowerToolClassic packet that arrived while the server was stopping", e);
+            PowerToolClassic.LOG.debug("Dropped a PowerToolClassic task that arrived while the server was stopping", e);
         }
     }
 }

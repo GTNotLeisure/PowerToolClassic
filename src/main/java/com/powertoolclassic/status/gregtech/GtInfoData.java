@@ -15,6 +15,7 @@ import java.util.function.Function;
 import net.minecraft.tileentity.TileEntity;
 
 import com.powertoolclassic.PowerToolClassic;
+import com.powertoolclassic.status.FailureLog;
 import com.powertoolclassic.status.ScannerInfo;
 import com.powertoolclassic.status.StatusBinding;
 
@@ -23,13 +24,13 @@ import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.BaseMetaPipeEntity;
 import gregtech.api.metatileentity.implementations.MTEMultiBlockBase;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import tectech.thing.metaTileEntity.multi.base.TTMultiblockBase;
 
 public class GtInfoData {
 
     private static final String INFO_METHOD = "getInfoData";
-    private static final ObjectOpenHashSet<String> FAILED_MACHINES = new ObjectOpenHashSet<>();
+    private static final FailureLog FAILURES = new FailureLog(
+        "Reading scanner info of {} failed on a status display; later failures are not logged");
 
     private static List<CommonBase> commonBases;
 
@@ -51,7 +52,7 @@ public class GtInfoData {
             if (hideCommonLines) lines = ScannerInfo.withoutCommon(lines, commonLines(tile));
             info.getExtraInfoData(lines);
         } catch (RuntimeException | LinkageError e) {
-            logOnce(tile, e);
+            FAILURES.report(tile.getClass(), e);
             return null;
         }
         return lines;
@@ -110,17 +111,6 @@ public class GtInfoData {
 
     public static String decode(String line) {
         return IGregTechDeviceInformation.decode(line);
-    }
-
-    private static void logOnce(TileEntity tile, Throwable error) {
-        final String name = tile.getClass()
-            .getName();
-        if (FAILED_MACHINES.add(name)) {
-            PowerToolClassic.LOG.warn(
-                "Reading scanner info of {} failed on a status display; later failures are not logged",
-                name,
-                error);
-        }
     }
 
     private static class CommonBase {

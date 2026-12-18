@@ -1,28 +1,16 @@
 package com.powertoolclassic.sign;
 
-import java.util.List;
-
 import net.minecraft.event.ClickEvent;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.IChatComponent;
 
-import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-
-public class TileHoloSignJson extends TileHoloSign {
+public class TileHoloSignRawJson extends TileHoloSignLines {
 
     public static final int MAX_JSON_LINE_LENGTH = 4096;
-
-    public List<String> content = new ObjectArrayList<>();
 
     @Override
     public SignType getType() {
         return SignType.RAW_JSON;
-    }
-
-    @Override
-    public List<String> getRawLines() {
-        return content;
     }
 
     @Override
@@ -31,14 +19,8 @@ public class TileHoloSignJson extends TileHoloSign {
     }
 
     @Override
-    protected void writeContent(NBTTagCompound tag) {
-        tag.setTag(TAG_CONTENT, writeLines(content));
-    }
-
-    @Override
-    protected void readContent(NBTTagCompound tag, boolean validate) {
-        content = validate ? readLines(tag, TAG_CONTENT, HoloSigns.maxLines, MAX_JSON_LINE_LENGTH)
-            : readLines(tag, TAG_CONTENT, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    protected int maxLineLength() {
+        return MAX_JSON_LINE_LENGTH;
     }
 
     public static IChatComponent tryParse(String json) {

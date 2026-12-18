@@ -3,7 +3,6 @@ package com.powertoolclassic.client.status.waila;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import net.minecraft.block.Block;
 import net.minecraft.client.renderer.RenderHelper;
@@ -22,12 +21,13 @@ import org.lwjgl.opengl.GL12;
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.client.panel.ContentSurface;
 import com.powertoolclassic.client.panel.PlainContent;
+import com.powertoolclassic.client.status.StatusPanels;
+import com.powertoolclassic.status.FailureLog;
 import com.powertoolclassic.status.TileMachineStatus;
 import com.powertoolclassic.status.TileMachineStatus.StatusSettings;
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectRBTreeMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import mcp.mobius.waila.api.IWailaBlock;
 import mcp.mobius.waila.api.IWailaConfigHandler;
 import mcp.mobius.waila.api.IWailaDataProvider;
@@ -44,7 +44,8 @@ public class WailaPanelContent implements ContentSurface.Content {
 
     private static final int HEAD = 0, BODY = 1, TAIL = 2;
     private static final int ICON_LEFT = 5, ICON_HALF = 8;
-    private static final Set<String> FAILED_PROVIDERS = new ObjectOpenHashSet<>();
+    private static final FailureLog FAILURES = new FailureLog(
+        "Waila provider {} failed on a status panel; later failures are not logged");
     private static final Field TOOLTIP_X = tooltipField("x"), TOOLTIP_Y = tooltipField("y"),
         TOOLTIP_W = tooltipField("w"), TOOLTIP_H = tooltipField("h"), TOOLTIP_HAS_ICON = tooltipField("hasIcon");
 
@@ -151,7 +152,7 @@ public class WailaPanelContent implements ContentSurface.Content {
                 final ItemStack stack = wailaBlock.getWailaStack(accessor, config);
                 if (stack != null) return stack;
             } catch (RuntimeException | LinkageError e) {
-                logOnce(block.getClass(), e);
+                FAILURES.report(block.getClass(), e);
             }
         }
         final ModuleRegistrar registrar = ModuleRegistrar.instance();
@@ -165,18 +166,12 @@ public class WailaPanelContent implements ContentSurface.Content {
                         final ItemStack stack = provider.getWailaStack(accessor, config);
                         if (stack != null) return stack;
                     } catch (RuntimeException | LinkageError e) {
-                        logOnce(provider.getClass(), e);
+                        FAILURES.report(provider.getClass(), e);
                     }
                 }
             }
         }
-        try {
-            final ItemStack picked = block.getPickBlock(hit, world, hit.blockX, hit.blockY, hit.blockZ, player);
-            if (picked != null && picked.getItem() != null) return picked;
-        } catch (RuntimeException e) {
-            logOnce(block.getClass(), e);
-        }
-        return Item.getItemFromBlock(block) == null ? null : new ItemStack(block, 1, accessor.getMetadata());
+        return StatusPanels.pickStack(block, hit, world, player, accessor.getMetadata());
     }
 
     private static List<String> section(int section, ItemStack stack, PanelAccessor accessor, boolean advanced,
@@ -193,7 +188,7 @@ public class WailaPanelContent implements ContentSurface.Content {
                 };
                 if (result != null) tip = result;
             } catch (RuntimeException | LinkageError e) {
-                logOnce(block.getClass(), e);
+                FAILURES.report(block.getClass(), e);
             }
             return tip;
         }
@@ -208,7 +203,7 @@ public class WailaPanelContent implements ContentSurface.Content {
                     final List<String> result = callProvider(section, provider, stack, tip, accessor, config, advanced);
                     if (result != null) tip = result;
                 } catch (RuntimeException | LinkageError e) {
-                    logOnce(provider.getClass(), e);
+                    FAILURES.report(provider.getClass(), e);
                 }
             }
         }
@@ -248,15 +243,6 @@ public class WailaPanelContent implements ContentSurface.Content {
             if (!prefix.isEmpty() && name.startsWith(prefix)) return true;
         }
         return false;
-    }
-
-    private static void logOnce(Class<?> source, Throwable error) {
-        if (FAILED_PROVIDERS.add(source.getName())) {
-            PowerToolClassic.LOG.warn(
-                "Waila provider {} failed on a status panel; later failures are not logged",
-                source.getName(),
-                error);
-        }
     }
 
     @Override

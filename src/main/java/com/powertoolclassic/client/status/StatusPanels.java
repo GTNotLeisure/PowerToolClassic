@@ -28,6 +28,8 @@ import com.powertoolclassic.client.panel.PlainContent;
 import com.powertoolclassic.client.panel.ScreenPanel;
 import com.powertoolclassic.client.status.waila.WailaPanelContent;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
+import com.powertoolclassic.permission.EditPermission;
+import com.powertoolclassic.status.FailureLog;
 import com.powertoolclassic.status.MachineStatus;
 import com.powertoolclassic.status.MachineStatusConfig;
 import com.powertoolclassic.status.PacketStatusData;
@@ -47,6 +49,8 @@ public class StatusPanels {
 
     private static final int STATE_UNKNOWN = -1;
     private static final int MAX_BUILDS_PER_TICK = 16;
+    private static final FailureLog PICK_FAILURES = new FailureLog(
+        "Picking the block {} for a status panel failed; later failures are not logged");
     private static final int MAX_PANELS = 48;
     private static final double FAR_DISTANCE = 24;
     private static final int FAR_REFRESH_FACTOR = 4;
@@ -83,13 +87,13 @@ public class StatusPanels {
 
     public static void onStatusData(PacketStatusData message) {
         final World world = Minecraft.getMinecraft().theWorld;
-        if (world == null || !world.blockExists(message.getX(), message.getY(), message.getZ())) return;
-        final TileEntity tile = world.getTileEntity(message.getX(), message.getY(), message.getZ());
+        if (world == null || !world.blockExists(message.x, message.y, message.z)) return;
+        final TileEntity tile = world.getTileEntity(message.x, message.y, message.z);
         if (!(tile instanceof TileMachineStatus display)) return;
         final Panel panel = PANELS.get(display);
-        panel.state = message.getState();
-        panel.remoteTag = decompress(message.getData());
-        panel.contentHash = PacketStatusData.contentHash(message.getState(), message.getData());
+        panel.state = message.state;
+        panel.remoteTag = decompress(message.data);
+        panel.contentHash = PacketStatusData.contentHash(message.state, message.data);
         panel.needsBuild = true;
     }
 
@@ -105,7 +109,7 @@ public class StatusPanels {
 
     public static void render(TileMachineStatus display, double x, double y, double z) {
         PANELS.get(display)
-            .render(display, display.settings, display.facing, x, y, z, 0, 0, frameColors(), PANELS.now());
+            .render(display, display.settings, display.facing, x, y, z, 0, 0, frameColors(), PANELS.tick);
     }
 
     private static int[] frameColors() {
@@ -124,7 +128,7 @@ public class StatusPanels {
         request.clear();
         final int[] builds = { 0 };
         PANELS.tick(world, (display, panel) -> {
-            final long tick = PANELS.now();
+            final long tick = PANELS.tick;
             final boolean far = viewer.getDistanceSq(display.xCoord + 0.5, display.yCoord + 0.5, display.zCoord + 0.5)
                 > FAR_DISTANCE * FAR_DISTANCE;
             final int interval = far ? refresh * FAR_REFRESH_FACTOR : refresh;
@@ -173,7 +177,7 @@ public class StatusPanels {
 
     private static void build(TileMachineStatus display, Panel panel, World world, EntityPlayer player) {
         panel.needsBuild = false;
-        panel.lastBuildTick = PANELS.now();
+        panel.lastBuildTick = PANELS.tick;
         panel.builtSettings = display.settings.copy();
         ContentSurface.Content content;
         try {
@@ -196,6 +200,8 @@ public class StatusPanels {
                 return message("powertoolclassic.machine_status.not_loaded");
             case PacketStatusData.STATE_TOO_FAR:
                 return message("powertoolclassic.machine_status.too_far");
+            case PacketStatusData.STATE_TOO_LARGE:
+                return message("powertoolclassic.machine_status.too_large");
             default:
                 break;
         }
@@ -232,7 +238,7 @@ public class StatusPanels {
         final FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         final List<String> lines = new ObjectArrayList<>(encoded.size());
         for (String line : encoded) {
-            final String text = MachineStatus.gregtechLoaded ? decode(line) : line;
+            final String text = EditPermission.gregtechLoaded ? decode(line) : line;
             lines.add(
                 font.getStringWidth(text) <= MAX_SCANNER_LINE_WIDTH ? text
                     : font.trimStringToWidth(text, MAX_SCANNER_LINE_WIDTH) + EnumChatFormatting.RESET + ELLIPSIS);
@@ -252,27 +258,29 @@ public class StatusPanels {
         }
     }
 
+    public static ItemStack pickStack(Block block, MovingObjectPosition hit, World world, EntityPlayer player,
+        int meta) {
+        try {
+            final ItemStack picked = block.getPickBlock(hit, world, hit.blockX, hit.blockY, hit.blockZ, player);
+            if (picked != null && picked.getItem() != null) return picked;
+        } catch (RuntimeException e) {
+            PICK_FAILURES.report(block.getClass(), e);
+        }
+        return Item.getItemFromBlock(block) == null ? null : new ItemStack(block, 1, meta);
+    }
+
     private static PlainContent message(String key) {
         return PlainContent.message(EnumChatFormatting.GRAY + StatCollector.translateToLocal(key));
     }
 
     private static PlainContent basicContent(World world, EntityPlayer player, Block block, int x, int y, int z,
         List<String> scannerLines) {
-        ItemStack stack = null;
-        try {
-            stack = block.getPickBlock(
-                new MovingObjectPosition(x, y, z, 1, Vec3.createVectorHelper(x + 0.5, y + 1, z + 0.5)),
-                world,
-                x,
-                y,
-                z,
-                player);
-        } catch (RuntimeException e) {
-            PowerToolClassic.LOG.debug("Picking the block of a status panel failed", e);
-        }
-        if ((stack == null || stack.getItem() == null) && Item.getItemFromBlock(block) != null) {
-            stack = new ItemStack(block, 1, world.getBlockMetadata(x, y, z));
-        }
+        final ItemStack stack = pickStack(
+            block,
+            new MovingObjectPosition(x, y, z, 1, Vec3.createVectorHelper(x + 0.5, y + 1, z + 0.5)),
+            world,
+            player,
+            world.getBlockMetadata(x, y, z));
         final List<String> lines = new ObjectArrayList<>();
         lines.add(stack != null && stack.getItem() != null ? stack.getDisplayName() : block.getLocalizedName());
         if (scannerLines != null) {

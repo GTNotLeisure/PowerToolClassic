@@ -12,7 +12,7 @@ item_ids:
 
 # Holographic Signs
 
-All three signs project text into the world. The placer right-clicks to open the editor.
+All three signs project text into the world. The placer, their GregTech teammates, or an operator right-clicks to open the editor.
 
 ## Holographic Sign
 
@@ -55,8 +55,25 @@ Each line is a vanilla JSON text component (same syntax as `/tellraw`):
 
 <RecipeFor id="powertoolclassic:raw_json_holographic_sign" fallbackText="PowerTool Classic crafting recipes are disabled on this server." />
 
+## Text effects
+
+With GTNLLib installed, effect markup animates text on plain and JSON signs within `textEffectDistance` (default 32 blocks). Write `&{effect}` in front of the text; `&r` ends the effect.
+
+| Example | Result |
+| --- | --- |
+| `&{er}Rainbow` | Exotic rainbow (`er` is short for `exotic_rainbow`) |
+| `&{ba}Gold` | Burnished gold (`burnished_auric`) |
+| `&{pu}&oHello` | Pulse upwards, in italics |
+| `&{ba;#fc0;2}Fast` | Own color `#FFCC00` at double speed |
+| `&{nf}OPEN` | Neon tube flicker |
+
+After the name, colors start with `#` (several separated by commas) and a plain number sets the speed. There is no effect called `rainbow`. GTNLLib's `TEXT_EFFECTS.md` lists every effect and its options.
+
+> [!NOTE]
+> Beyond that range, when too many signs with effects are in view, or without GTNLLib, markup is hidden and text renders plain while `&` color codes still work. Non-effect brace text such as `&{note}` shows as typed up close but hides further away; signs with lots of effect text animate only their first few lines.
+
 ## Editing and using
 
-- **Placer or operator right-clicks**: opens the editor.
+- **Placer, GregTech teammate, or operator right-clicks**: opens the editor.
 - **Anyone else right-clicks a hyperlink or JSON sign**: opens the link or triggers the click event.
 - **Triggering your own sign**: **sneak + right-click** while floating. On a mounted sign, sneak + right-click opens the editor instead.

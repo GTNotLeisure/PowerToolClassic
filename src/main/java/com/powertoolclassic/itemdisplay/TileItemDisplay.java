@@ -6,8 +6,8 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 
 import com.powertoolclassic.panel.PanelGeometry;
-import com.powertoolclassic.panel.PlacementLimits;
 import com.powertoolclassic.panel.ScreenPlacement;
+import com.powertoolclassic.panel.SettingsCopy;
 import com.powertoolclassic.panel.TileDisplay;
 import com.powertoolclassic.panel.ViewDistance;
 
@@ -38,18 +38,6 @@ public class TileItemDisplay extends TileDisplay<TileItemDisplay.ItemSettings> {
         if (copy == null) return false;
         item = copy;
         return true;
-    }
-
-    @Override
-    protected ItemSettings sanitized(ItemSettings changed) {
-        final ItemSettings copy = changed.copy();
-        copy.clamp();
-        return copy;
-    }
-
-    @Override
-    public boolean hidesBase() {
-        return !settings.showBase || settings.isMounted();
     }
 
     @Override
@@ -87,7 +75,7 @@ public class TileItemDisplay extends TileDisplay<TileItemDisplay.ItemSettings> {
         return ViewDistance.reachSquared(settings.viewSize(), settings.tooltipViewOffset());
     }
 
-    public static class ItemSettings extends ScreenPlacement {
+    public static class ItemSettings extends ScreenPlacement implements SettingsCopy<ItemSettings> {
 
         public static final int VIEW_ICON = 0, VIEW_MODEL = 1, VIEW_NONE = 2;
         public static final int MIN_ITEM_SCALE = 10, MAX_ITEM_SCALE = 400;
@@ -124,6 +112,7 @@ public class TileItemDisplay extends TileDisplay<TileItemDisplay.ItemSettings> {
             return itemView == VIEW_MODEL;
         }
 
+        @Override
         public ItemSettings copy() {
             final ItemSettings copy = new ItemSettings();
             copy.copyScreen(this);
@@ -138,11 +127,12 @@ public class TileItemDisplay extends TileDisplay<TileItemDisplay.ItemSettings> {
             return copy;
         }
 
+        @Override
         public void clamp() {
-            clampScreen(PlacementLimits.ITEM_DISPLAY);
+            clampScreen(ItemDisplays.LIMITS);
             itemView = MathHelper.clamp_int(itemView, VIEW_ICON, VIEW_NONE);
             if (itemView == VIEW_NONE) showTooltip = true;
-            final int maxOffset = maxOffsetSteps(PlacementLimits.ITEM_DISPLAY);
+            final int maxOffset = maxOffsetSteps(ItemDisplays.LIMITS);
             tooltipOffsetX = MathHelper.clamp_int(tooltipOffsetX, -maxOffset, maxOffset);
             tooltipOffsetY = MathHelper.clamp_int(tooltipOffsetY, -maxOffset, maxOffset);
             itemScale = MathHelper.clamp_int(itemScale, MIN_ITEM_SCALE, MAX_ITEM_SCALE);

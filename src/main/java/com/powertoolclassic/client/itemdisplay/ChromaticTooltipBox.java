@@ -4,8 +4,7 @@ import java.awt.Dimension;
 
 import net.minecraft.item.ItemStack;
 
-import org.lwjgl.opengl.GL11;
-
+import com.powertoolclassic.client.panel.ContentSurface;
 import com.slprime.chromatictooltips.TooltipHandler;
 import com.slprime.chromatictooltips.api.TooltipContext;
 import com.slprime.chromatictooltips.api.TooltipLines;
@@ -13,7 +12,7 @@ import com.slprime.chromatictooltips.api.TooltipRequest;
 import com.slprime.chromatictooltips.api.TooltipTarget;
 import com.slprime.chromatictooltips.util.TooltipUtils;
 
-public class ChromaticTooltipBox implements ItemContent.TooltipBox {
+public class ChromaticTooltipBox implements ContentSurface.Content {
 
     private static long built;
 
@@ -50,17 +49,16 @@ public class ChromaticTooltipBox implements ItemContent.TooltipBox {
 
     @Override
     public String getKey() {
-        return "chromatic#" + id;
+        return "tooltip|chromatic#" + id;
     }
 
     @Override
-    public void draw(int x, int y) {
-        GL11.glPushAttrib(
-            GL11.GL_ENABLE_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_DEPTH_BUFFER_BIT);
-        try {
-            context.drawAt(x, y);
-        } finally {
-            GL11.glPopAttrib();
-        }
+    public String getTitle() {
+        return "";
+    }
+
+    @Override
+    public void draw() {
+        context.drawAt(0, 0);
     }
 }

@@ -24,22 +24,8 @@ public class ContentSurface {
         void draw();
     }
 
-    private static final float ALPHA_CUTOFF = 0.1F;
-
-    private final OffscreenCanvas canvas = new OffscreenCanvas();
-    private int canvasWidth, canvasHeight;
-
-    public OffscreenCanvas getCanvas() {
-        return canvas;
-    }
-
-    public int getCanvasWidth() {
-        return canvasWidth;
-    }
-
-    public int getCanvasHeight() {
-        return canvasHeight;
-    }
+    public final OffscreenCanvas canvas = new OffscreenCanvas();
+    public int canvasWidth, canvasHeight;
 
     public void render(Content content, int pixelsPerUnit, int background, float fade) {
         canvasWidth = Math.max(1, content.getWidth());
@@ -56,7 +42,7 @@ public class ContentSurface {
                 GL11.glDisable(GL11.GL_DEPTH_TEST);
                 GL11.glEnable(GL11.GL_TEXTURE_2D);
                 GL11.glEnable(GL11.GL_ALPHA_TEST);
-                GL11.glAlphaFunc(GL11.GL_GREATER, ALPHA_CUTOFF);
+                GL11.glAlphaFunc(GL11.GL_GREATER, PanelDraw.ALPHA_CUTOFF);
                 GL11.glEnable(GL11.GL_BLEND);
                 OpenGlHelper.glBlendFunc(
                     GL11.GL_SRC_ALPHA,

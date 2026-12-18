@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.io.File;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,8 +17,6 @@ import org.junit.jupiter.api.io.TempDir;
 import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.sign.HoloSigns;
 
-import cpw.mods.fml.relauncher.FMLInjectionData;
-
 public class ConfigMigrationTest {
 
     @TempDir
@@ -27,10 +24,7 @@ public class ConfigMigrationTest {
 
     @Test
     public void oldNames() throws IOException, ReflectiveOperationException {
-        // Forge's Configuration reads the game folder, which only FML sets.
-        final Field home = FMLInjectionData.class.getDeclaredField("minecraftHome");
-        home.setAccessible(true);
-        home.set(null, folder.toFile());
+        GameFolder.use(folder);
         final File file = folder.resolve("powertoolclassic.cfg")
             .toFile();
         Files
@@ -64,5 +58,31 @@ public class ConfigMigrationTest {
             configuration.get(RecipeDisplays.CONFIG_CATEGORY, "maxScale", 0.0)
                 .getDouble(),
             "other recipe settings stay");
+    }
+
+    @Test
+    public void keepsNewer() throws IOException, ReflectiveOperationException {
+        GameFolder.use(folder);
+        final File file = folder.resolve("powertoolclassic.cfg")
+            .toFile();
+        Files.write(
+            file.toPath(),
+            ("signs {\n    I:placeholderInterval=60\n    I:maxLines=3\n}\n"
+                + "holographic_sign {\n    I:placeholderRefreshTicks=80\n    I:maxLines=7\n}\n")
+                    .getBytes(StandardCharsets.UTF_8));
+        final Configuration configuration = new Configuration(file);
+        Config.migrate(configuration);
+        Config.migrate(configuration);
+        assertEquals(
+            80,
+            configuration.get(HoloSigns.CONFIG_CATEGORY, HoloSigns.PLACEHOLDER_REFRESH_TICKS, 0)
+                .getInt(),
+            "a value already under the new name is not overwritten");
+        assertEquals(
+            7,
+            configuration.get(HoloSigns.CONFIG_CATEGORY, "maxLines", 0)
+                .getInt(),
+            "a key in both categories keeps the new category's value");
+        assertFalse(configuration.hasCategory(Config.OLD_SIGN_CATEGORY), "running twice changes nothing more");
     }
 }

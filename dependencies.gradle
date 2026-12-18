@@ -24,4 +24,7 @@ dependencies {
     // Java 8 runs have no lwjgl3ify to bring fastutil, which GTNHLib and GuideNH need at startup.
     runtimeOnlyNonPublishable("it.unimi.dsi:fastutil:8.5.18")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Angelica:2.2.46:dev")
+    // GTNLLib is optional; it is only here to try sign text effects in the dev client.
+    runtimeOnlyNonPublishable("com.github.GTNotLeisure:GTNLLib:1.1.11:dev") { transitive = false }
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Baubles-Expanded:2.2.28-GTNH:dev") { transitive = false }
 }

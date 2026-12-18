@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
@@ -27,24 +28,22 @@ import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.cleanroommc.modularui.widgets.textfield.TextFieldWidget;
 import com.powertoolclassic.client.mui.EditorScreen;
 import com.powertoolclassic.client.mui.MultiLineTextBox;
+import com.powertoolclassic.client.mui.Widgets;
 import com.powertoolclassic.client.panel.PanelControls;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.panel.PanelPlacement;
+import com.powertoolclassic.permission.EditPermission;
 import com.powertoolclassic.sign.HoloSigns;
 import com.powertoolclassic.sign.PacketUpdateSign;
 import com.powertoolclassic.sign.TileHoloSign;
-import com.powertoolclassic.sign.TileHoloSignJson;
 import com.powertoolclassic.sign.TileHoloSignLink;
+import com.powertoolclassic.sign.TileHoloSignRawJson;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
-
-@SideOnly(Side.CLIENT)
 public class HoloSignGui implements EditorScreen.Listener {
 
     private static final int LEFT_WIDTH = 200, RIGHT_WIDTH = 216, COLUMN_GAP = 10, PADDING = 7;
-    private static final int ROW = PanelControls.ROW_HEIGHT, GAP = PanelControls.GAP;
+    private static final int ROW = Widgets.ROW_HEIGHT, GAP = Widgets.GAP;
     private static final int HALF = PanelControls.half(LEFT_WIDTH);
     private static final int LEFT_ROWS = 12, COLUMN_HEIGHT = LEFT_ROWS * ROW + (LEFT_ROWS - 1) * GAP;
     private static final int WIDTH = LEFT_WIDTH + COLUMN_GAP + RIGHT_WIDTH + PADDING * 2;
@@ -83,7 +82,7 @@ public class HoloSignGui implements EditorScreen.Listener {
                     .crossAxisAlignment(Alignment.CrossAxis.START)
                     .childPadding(GAP)
                     .child(
-                        PanelControls.label(
+                        Widgets.label(
                             WIDTH - PADDING * 2,
                             IKey.lang("powertoolclassic.sign.gui.title." + sign.getType().registryName)))
                     .child(
@@ -116,7 +115,7 @@ public class HoloSignGui implements EditorScreen.Listener {
             .child(offsetSlider("x_offset", TileHoloSign.TAG_X_OFFSET, floating))
             .child(offsetSlider("y_offset", TileHoloSign.TAG_Y_OFFSET, floating))
             .child(offsetSlider("z_offset", TileHoloSign.TAG_Z_OFFSET, floating))
-            .child(PanelControls.pair(LEFT_WIDTH, PanelControls.button(HALF, this::alignLabel, () -> {
+            .child(PanelControls.pair(LEFT_WIDTH, Widgets.button(HALF, this::alignLabel, () -> {
                 state.setInteger(
                     TileHoloSign.TAG_ALIGN,
                     TileHoloSign.Align.byIndex(state.getInteger(TileHoloSign.TAG_ALIGN))
@@ -128,15 +127,14 @@ public class HoloSignGui implements EditorScreen.Listener {
                 PanelControls.pair(
                     LEFT_WIDTH,
                     toggle("background", TileHoloSign.TAG_BACKGROUND, () -> true),
-                    toggle("lock", TileHoloSign.TAG_LOCK, floating)))
+                    toggle(PanelControls::lockLabel, TileHoloSign.TAG_LOCK, floating)))
             .child(
                 PanelControls.pair(
                     LEFT_WIDTH,
-                    toggle("bidirectional", TileHoloSign.TAG_BIDIRECTIONAL, lockedFloating),
+                    toggle(PanelControls::doubleSidedLabel, TileHoloSign.TAG_BIDIRECTIONAL, lockedFloating),
                     toggle("lit", TileHoloSign.TAG_LIT, () -> true)))
             .child(colorRow())
-            .child(
-                PanelControls.button(LEFT_WIDTH, () -> StatCollector.translateToLocal("gui.done"), ClientGUI::close));
+            .child(Widgets.button(LEFT_WIDTH, () -> StatCollector.translateToLocal("gui.done"), ClientGUI::close));
     }
 
     private IWidget contentColumn() {
@@ -145,21 +143,21 @@ public class HoloSignGui implements EditorScreen.Listener {
             .crossAxisAlignment(Alignment.CrossAxis.START)
             .childPadding(GAP);
         if (sign instanceof TileHoloSignLink) {
-            return column.child(PanelControls.label(RIGHT_WIDTH, IKey.lang("powertoolclassic.sign.gui.link_text")))
-                .child(linkField(TileHoloSignLink.TAG_TEXT, HoloSigns.maxLineLength).size(RIGHT_WIDTH, ROW))
-                .child(PanelControls.label(RIGHT_WIDTH, IKey.lang("powertoolclassic.sign.gui.link_url")))
+            return column.child(Widgets.label(RIGHT_WIDTH, IKey.lang("powertoolclassic.sign.gui.link_text")))
+                .child(linkField(TileHoloSignLink.TAG_TEXT, HoloSigns.editorMaxLineLength()).size(RIGHT_WIDTH, ROW))
+                .child(Widgets.label(RIGHT_WIDTH, IKey.lang("powertoolclassic.sign.gui.link_url")))
                 .child(linkField(TileHoloSignLink.TAG_URL, TileHoloSignLink.MAX_URL_LENGTH).size(RIGHT_WIDTH, ROW));
         }
-        final boolean json = sign instanceof TileHoloSignJson;
+        final boolean json = sign instanceof TileHoloSignRawJson;
         final MultiLineTextBox box = new MultiLineTextBox(
-            HoloSigns.maxLines,
-            json ? TileHoloSignJson.MAX_JSON_LINE_LENGTH : HoloSigns.maxLineLength)
+            HoloSigns.editorMaxLines(),
+            json ? TileHoloSignRawJson.MAX_JSON_LINE_LENGTH : HoloSigns.editorMaxLineLength())
                 .text(TileHoloSign.readLines(state, TileHoloSign.TAG_CONTENT, Integer.MAX_VALUE, Integer.MAX_VALUE));
-        if (json) box.lineCheck(line -> TileHoloSignJson.tryParse(line) != null);
+        if (json) box.lineCheck(line -> TileHoloSignRawJson.tryParse(line) != null);
         box.onChange(() -> saveLines(box.getLines()));
         return column
             .child(
-                PanelControls.label(
+                Widgets.label(
                     RIGHT_WIDTH,
                     IKey.lang(json ? "powertoolclassic.sign.gui.json_lines" : "powertoolclassic.sign.gui.lines")))
             .child(
@@ -202,7 +200,7 @@ public class HoloSignGui implements EditorScreen.Listener {
             .size(LEFT_WIDTH, ROW)
             .childPadding(GAP)
             .child(
-                PanelControls.label(labelWidth, IKey.lang("powertoolclassic.sign.gui.color"))
+                Widgets.label(labelWidth, IKey.lang("powertoolclassic.sign.gui.color"))
                     .height(ROW))
             .child(
                 new TextFieldWidget().setPattern(HEX_INPUT)
@@ -279,15 +277,17 @@ public class HoloSignGui implements EditorScreen.Listener {
     }
 
     private IWidget toggle(String name, String tag, BooleanSupplier available) {
-        return PanelControls.toggle(
-            HALF,
-            () -> StatCollector
-                .translateToLocal("powertoolclassic.sign.gui." + name + (state.getBoolean(tag) ? ".on" : ".off")),
-            available,
-            () -> {
-                state.setBoolean(tag, !state.getBoolean(tag));
-                preview();
-            });
+        return toggle(
+            on -> StatCollector.translateToLocal("powertoolclassic.sign.gui." + name + (on ? ".on" : ".off")),
+            tag,
+            available);
+    }
+
+    private IWidget toggle(Function<Boolean, String> label, String tag, BooleanSupplier available) {
+        return PanelControls.toggle(HALF, () -> label.apply(state.getBoolean(tag)), available, () -> {
+            state.setBoolean(tag, !state.getBoolean(tag));
+            preview();
+        });
     }
 
     private String alignLabel() {
@@ -305,6 +305,8 @@ public class HoloSignGui implements EditorScreen.Listener {
     public void update() {
         final Minecraft mc = Minecraft.getMinecraft();
         if (sign.isInvalid() || mc.theWorld == null
+            || mc.thePlayer == null
+            || !EditPermission.isInRange(mc.thePlayer, sign)
             || mc.theWorld.getTileEntity(sign.xCoord, sign.yCoord, sign.zCoord) != sign) {
             closed = true;
             sign.clientEditing = false;

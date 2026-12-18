@@ -22,12 +22,9 @@ import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.widget.Widget;
 
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
 import it.unimi.dsi.fastutil.booleans.BooleanArrayList;
 import me.eigenraven.lwjgl3ify.api.InputEvents;
 
-@SideOnly(Side.CLIENT)
 public class MultiLineTextBox extends Widget<MultiLineTextBox>
     implements Interactable, IFocusedWidget, ModernInteractable {
 
@@ -231,12 +228,18 @@ public class MultiLineTextBox extends Widget<MultiLineTextBox>
 
     private static int columnAt(String line, int x) {
         final FontRenderer font = font();
-        for (int i = 0; i < line.length(); i++) {
-            final int left = font.getStringWidth(line.substring(0, i));
-            final int right = font.getStringWidth(line.substring(0, i + 1));
-            if (x < (left + right) / 2) return i;
+        int low = 0, high = line.length();
+        while (low < high) {
+            final int middle = (low + high) >>> 1;
+            final int left = rawWidth(font, line.substring(0, middle));
+            final int right = rawWidth(font, line.substring(0, middle + 1));
+            if (x < (left + right) / 2) {
+                high = middle;
+            } else {
+                low = middle + 1;
+            }
         }
-        return line.length();
+        return low;
     }
 
     private void changed() {
@@ -255,7 +258,8 @@ public class MultiLineTextBox extends Widget<MultiLineTextBox>
         if (caretLine < firstLine) firstLine = caretLine;
         if (caretLine >= firstLine + visible) firstLine = caretLine - visible + 1;
         clampScroll();
-        final int caretX = font().getStringWidth(
+        final int caretX = rawWidth(
+            font(),
             text.get(caretLine)
                 .substring(0, text.getCaretColumn()));
         final int width = textWidth();
@@ -287,6 +291,26 @@ public class MultiLineTextBox extends Widget<MultiLineTextBox>
         return Minecraft.getMinecraft().fontRenderer;
     }
 
+    // Effect markup being typed must stay visible text, so it is drawn and measured in pieces; see TextEffectMarkup.
+    private static int rawWidth(FontRenderer font, String text) {
+        int width = 0, start = 0;
+        for (int end = TextEffectMarkup.nextPieceEnd(text, 0); start
+            < text.length(); start = end, end = TextEffectMarkup.nextPieceEnd(text, end)) {
+            width += font.getStringWidth(text.substring(start, end));
+        }
+        return width;
+    }
+
+    private static void drawRaw(FontRenderer font, String text, int x, int y, int color) {
+        int left = x, start = 0;
+        for (int end = TextEffectMarkup.nextPieceEnd(text, 0); start
+            < text.length(); start = end, end = TextEffectMarkup.nextPieceEnd(text, end)) {
+            final String piece = text.substring(start, end);
+            font.drawString(piece, left, y, color);
+            left += font.getStringWidth(piece);
+        }
+    }
+
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
         final FontRenderer font = font();
@@ -306,16 +330,13 @@ public class MultiLineTextBox extends Widget<MultiLineTextBox>
         for (int i = 0; i < visible && firstLine + i < text.size(); i++) {
             final int index = firstLine + i, y = PADDING + i * LINE_HEIGHT;
             drawSelection(font, index, left - scrollX, y);
-            font.drawString(
-                text.get(index),
-                left - scrollX,
-                y + 1,
-                valid.getBoolean(index) ? TEXT_COLOR : INVALID_COLOR);
+            drawRaw(font, text.get(index), left - scrollX, y + 1, valid.getBoolean(index) ? TEXT_COLOR : INVALID_COLOR);
         }
         final int caretLine = text.getCaretLine();
         if (isFocused() && blink < BLINK_TICKS && caretLine >= firstLine && caretLine < firstLine + visible) {
             final int x = left - scrollX
-                + font.getStringWidth(
+                + rawWidth(
+                    font,
                     text.get(caretLine)
                         .substring(0, text.getCaretColumn()));
             GuiDraw.drawRect(x, PADDING + (caretLine - firstLine) * LINE_HEIGHT, 1, LINE_HEIGHT, CARET_COLOR);
@@ -333,8 +354,8 @@ public class MultiLineTextBox extends Widget<MultiLineTextBox>
         final String line = text.get(index);
         final int from = index == startLine ? text.getSelectionStartColumn() : 0;
         final int to = index == endLine ? text.getSelectionEndColumn() : line.length();
-        final int x0 = x + font.getStringWidth(line.substring(0, from));
-        final int x1 = x + font.getStringWidth(line.substring(0, to)) + (index == endLine ? 0 : NEWLINE_MARK_WIDTH);
+        final int x0 = x + rawWidth(font, line.substring(0, from));
+        final int x1 = x + rawWidth(font, line.substring(0, to)) + (index == endLine ? 0 : NEWLINE_MARK_WIDTH);
         GuiDraw.drawRect(x0, y, x1 - x0, LINE_HEIGHT, SELECTION_COLOR);
     }
 

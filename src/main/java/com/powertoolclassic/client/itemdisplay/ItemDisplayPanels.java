@@ -15,7 +15,9 @@ import net.minecraft.world.World;
 import org.lwjgl.input.Keyboard;
 
 import com.powertoolclassic.PowerToolClassic;
-import com.powertoolclassic.client.panel.ClientMods;
+import com.powertoolclassic.client.compat.ClientMods;
+import com.powertoolclassic.client.panel.ContentSurface;
+import com.powertoolclassic.client.panel.NeiTooltipBox;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
 import com.powertoolclassic.client.panel.PanelCache;
 import com.powertoolclassic.client.panel.PlainContent;
@@ -59,7 +61,7 @@ public class ItemDisplayPanels {
     public static void render(TileItemDisplay display, double x, double y, double z, float partialTicks) {
         final Panel panel = PANELS.get(display);
         final ItemSettings settings = display.settings;
-        final long tick = PANELS.now();
+        final long tick = PANELS.tick;
         panel.lastRenderedTick = tick;
         panel.lastSeenTick = tick;
         final boolean mounted = settings.isMounted();
@@ -90,7 +92,6 @@ public class ItemDisplayPanels {
                 shiftUp,
                 ScreenPanel.DEFAULT_FRAME,
                 tick);
-            panel.lastSeenTick = tick;
         }
         panel.itemRadius = size / 2 + swing;
         if (size <= 0) return;
@@ -161,7 +162,7 @@ public class ItemDisplayPanels {
             final double reach = settings.tooltipReach();
             final boolean near = eye.squareDistanceTo(display.xCoord + 0.5, display.yCoord + 0.5, display.zCoord + 0.5)
                 <= reach * reach;
-            final boolean looked = near && isLookedAt(mc, display, panel, eye, look);
+            final boolean looked = near && isDisplayLookedAt(mc, display, panel, eye, look);
             final boolean shown = near && (item == null || !settings.tooltipOnLook || looked);
             panel.hidden = !shown;
             if (!shown) {
@@ -199,7 +200,7 @@ public class ItemDisplayPanels {
         return keys;
     }
 
-    private static boolean isLookedAt(Minecraft mc, TileItemDisplay display, Panel panel, Vec3 eye, Vec3 look) {
+    private static boolean isDisplayLookedAt(Minecraft mc, TileItemDisplay display, Panel panel, Vec3 eye, Vec3 look) {
         final MovingObjectPosition hit = mc.objectMouseOver;
         final boolean hitSomething = hit != null && hit.typeOfHit != MovingObjectPosition.MovingObjectType.MISS;
         if (hitSomething && hit.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK
@@ -227,7 +228,7 @@ public class ItemDisplayPanels {
             return;
         }
         try {
-            panel.setContent(new ItemContent(tooltipBox(item, display.settings.showAdvanced, gameSettings)));
+            panel.setContent(tooltipBox(item, display.settings.showAdvanced, gameSettings));
         } catch (RuntimeException e) {
             PowerToolClassic.LOG.error("Building an item display tooltip failed", e);
             panel.setContent(PlainContent.message(StatCollector.translateToLocal(ERROR_KEY)));
@@ -235,13 +236,13 @@ public class ItemDisplayPanels {
     }
 
     // ChromaticTooltips and NEI read the advanced flag from the game settings while they build.
-    private static ItemContent.TooltipBox tooltipBox(ItemStack item, boolean advanced, GameSettings gameSettings) {
+    private static ContentSurface.Content tooltipBox(ItemStack item, boolean advanced, GameSettings gameSettings) {
         final boolean before = gameSettings.advancedItemTooltips;
         gameSettings.advancedItemTooltips = advanced;
         try {
             if (chromaticWorks) {
                 try {
-                    final ItemContent.TooltipBox box = ChromaticTooltipBox.create(item);
+                    final ContentSurface.Content box = ChromaticTooltipBox.create(item);
                     if (box != null) return box;
                 } catch (RuntimeException | LinkageError e) {
                     chromaticWorks = false;

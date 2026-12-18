@@ -25,6 +25,7 @@ import net.minecraft.world.World;
 
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.panel.PanelMount;
+import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.permission.EditPermission;
 
 public class BlockHoloSign extends BlockContainer {
@@ -95,7 +96,7 @@ public class BlockHoloSign extends BlockContainer {
 
     @Override
     public MovingObjectPosition collisionRayTrace(World world, int x, int y, int z, Vec3 start, Vec3 end) {
-        if (world.isRemote && type == SignType.COMMON
+        if (world.isRemote && type == SignType.PLAIN
             && world.getTileEntity(x, y, z) instanceof TileHoloSign sign
             && clientPassThrough.test(sign)) {
             return null;
@@ -123,16 +124,16 @@ public class BlockHoloSign extends BlockContainer {
             PowerToolClassicNetwork.CHANNEL.sendTo(new PacketSignInteract(sign, PacketSignInteract.ACTION_EDIT), mp);
             return true;
         }
-        if (type == SignType.COMMON) {
-            if (!editable) mp.addChatMessage(new ChatComponentTranslation("powertoolclassic.sign.no_permission"));
+        if (type == SignType.PLAIN) {
+            if (!editable) EditGate.tell(mp, EditGate.NO_PERMISSION);
             return true;
         }
-        if (sign instanceof TileHoloSignJson json) runClickCommand(mp, json);
+        if (sign instanceof TileHoloSignRawJson json) runClickCommand(mp, json);
         PowerToolClassicNetwork.CHANNEL.sendTo(new PacketSignInteract(sign, PacketSignInteract.ACTION_USE), mp);
         return true;
     }
 
-    private static void runClickCommand(EntityPlayerMP player, TileHoloSignJson sign) {
+    private static void runClickCommand(EntityPlayerMP player, TileHoloSignRawJson sign) {
         final ClickEvent event = sign.findClickEvent(player.getCommandSenderName());
         if (event == null || event.getAction() != ClickEvent.Action.RUN_COMMAND) return;
         if (!HoloSigns.allowClickCommands || HoloSigns.clickCommandsNeedOperatorEditor && !sign.editedByOp) {

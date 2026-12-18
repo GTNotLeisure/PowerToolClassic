@@ -11,9 +11,9 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 
 import com.powertoolclassic.PowerToolClassic;
+import com.powertoolclassic.status.FailureLog;
 
 import cpw.mods.fml.relauncher.ReflectionHelper;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import mcp.mobius.waila.api.IWailaDataProvider;
 import mcp.mobius.waila.api.impl.ModuleRegistrar;
 import mcp.mobius.waila.utils.AccessHelper;
@@ -23,7 +23,8 @@ public class WailaServerBridge {
 
     public static final String TAG_X = "WailaX", TAG_Y = "WailaY", TAG_Z = "WailaZ", TAG_ID = "WailaID";
 
-    private static final ObjectOpenHashSet<String> FAILED_PROVIDERS = new ObjectOpenHashSet<>();
+    private static final FailureLog FAILURES = new FailureLog(
+        "Waila NBT provider {} failed on a status display; later failures are not logged");
     private static Map<Class<?>, String> tileNames;
 
     private WailaServerBridge() {}
@@ -70,7 +71,7 @@ public class WailaServerBridge {
                 try {
                     result = callProvider(provider, player, tile, result, world, x, y, z);
                 } catch (RuntimeException | LinkageError e) {
-                    logOnce(provider, e);
+                    FAILURES.report(provider.getClass(), e);
                 }
                 if (result == null) result = new NBTTagCompound();
             }
@@ -86,21 +87,9 @@ public class WailaServerBridge {
             try {
                 return AccessHelper.getNBTData(provider, tile, tag, world, x, y, z);
             } catch (ReflectiveOperationException | SecurityException | IllegalArgumentException legacy) {
-                logOnce(provider, legacy);
+                FAILURES.report(provider.getClass(), legacy);
                 return tag;
             }
-        }
-    }
-
-    private static void logOnce(IWailaDataProvider provider, Throwable error) {
-        if (FAILED_PROVIDERS.add(
-            provider.getClass()
-                .getName())) {
-            PowerToolClassic.LOG.warn(
-                "Waila NBT provider {} failed on a status display; later failures are not logged",
-                provider.getClass()
-                    .getName(),
-                error);
         }
     }
 

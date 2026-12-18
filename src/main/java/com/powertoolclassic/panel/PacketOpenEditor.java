@@ -19,7 +19,7 @@ public class PacketOpenEditor implements IMessage {
     public static final int OPTION_COORDINATES = 1;
     public static Consumer<PacketOpenEditor> openHandler = message -> {};
 
-    private int x, y, z, options;
+    public int x, y, z, options;
 
     public PacketOpenEditor() {}
 
@@ -36,18 +36,6 @@ public class PacketOpenEditor implements IMessage {
 
     public static void send(EntityPlayerMP player, TileEntity tile, int options) {
         PowerToolClassicNetwork.CHANNEL.sendTo(new PacketOpenEditor(tile, options), player);
-    }
-
-    public int getX() {
-        return x;
-    }
-
-    public int getY() {
-        return y;
-    }
-
-    public int getZ() {
-        return z;
     }
 
     public boolean hasOption(int option) {

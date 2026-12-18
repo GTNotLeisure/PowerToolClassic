@@ -8,7 +8,7 @@ navigation:
 
 # Face Mounting
 
-All displays can mount onto a block face like a cover, filling the entire face.
+All displays can mount onto a block face like a cover.
 
 ## How to mount
 
@@ -18,7 +18,9 @@ All displays can mount onto a block face like a cover, filling the entire face.
 ## Once mounted
 
 - The display becomes a flat plate with no collision.
-- Only the front side renders, and rotation moves in 90° steps. Scale, offset, follow-player, and double-sided are disabled.
+- Only the front side renders; **follow-player** and **double-sided** are disabled.
+- On **holographic signs** and **recipe displays**, rotation snaps to 90° steps and scale/offset are disabled.
+- On **item, machine status, and image displays**, rotation, scale (capped so the longest side is at most 16 blocks), and offset remain adjustable.
 - When mounted on a floor or ceiling, it faces the direction you were looking when placing it.
 - Breaking the block behind leaves the plate in place; it does not drop.
 
@@ -27,3 +29,12 @@ All displays can mount onto a block face like a cover, filling the entire face.
 
 > [!NOTE]
 > If a hyperlink or JSON sign is mounted on a block with a GUI, other players must **sneak + right-click** to open the link or trigger its click event; a plain right-click opens the block behind.
+
+## Shared screen settings
+
+Item, machine status, and image displays share these settings:
+
+- **Size** (mounted only): **Auto** fits the panel to its content; **Fixed** sets the width and height in pixels (4–256 px, 16 px per block, up to 16 blocks) for wall screens spanning multiple blocks.
+- **Background opacity**: fades the panel or tooltip background while keeping text and pictures solid.
+- **Base**: shows or hides the stand under a floating display (mounted displays have no base).
+- **Position, scale, and rotation**: offsets move the panel away from its block, scale resizes it, and rotation turns it; a locked direction keeps it facing one way instead of following the player.

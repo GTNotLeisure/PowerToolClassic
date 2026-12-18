@@ -5,6 +5,8 @@ import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 
+import com.powertoolclassic.permission.EditPermission;
+
 public class ClientEditPermission {
 
     private static volatile UUID team;
@@ -12,6 +14,10 @@ public class ClientEditPermission {
     private static volatile boolean placerCanEdit = true;
 
     private ClientEditPermission() {}
+
+    public static void init() {
+        EditPermission.rightsHandler = message -> update(message.team, message.operator, message.placerCanEdit);
+    }
 
     public static void update(UUID newTeam, boolean newOperator, boolean newPlacerCanEdit) {
         team = newTeam;

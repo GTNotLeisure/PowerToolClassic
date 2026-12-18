@@ -1,10 +1,9 @@
 package com.powertoolclassic.status;
 
 import net.minecraft.entity.player.EntityPlayerMP;
-import net.minecraft.world.World;
 
 import com.powertoolclassic.network.PowerToolClassicNetwork;
-import com.powertoolclassic.permission.EditGate;
+import com.powertoolclassic.panel.DisplayEdits;
 import com.powertoolclassic.status.TileMachineStatus.StatusSettings;
 
 import cpw.mods.fml.common.network.simpleimpl.IMessage;
@@ -43,7 +42,7 @@ public class PacketStatusAction implements IMessage {
         packet.y = display.yCoord;
         packet.z = display.zCoord;
         packet.action = action;
-        packet.settings = display.settings.copy();
+        packet.settings = display.settings;
         return packet;
     }
 
@@ -72,14 +71,9 @@ public class PacketStatusAction implements IMessage {
     }
 
     private void apply(EntityPlayerMP player) {
-        final World world = player.worldObj;
-        if (!world.blockExists(x, y, z)) return;
-        if (!(world.getTileEntity(x, y, z) instanceof TileMachineStatus display)
-            || !EditGate.mayEdit(player, display, display.owner)) {
-            return;
-        }
-        if (action == ACTION_SETTINGS ? EditGate.settingsTooFast(player, display)
-            : EditGate.contentTooFast(player, display)) return;
+        final TileMachineStatus display = DisplayEdits
+            .editable(player, x, y, z, TileMachineStatus.class, tile -> tile.owner, action != ACTION_SETTINGS);
+        if (display == null) return;
         switch (action) {
             case ACTION_SETTINGS -> {
                 final int oldSide = display.settings.mountSide;

@@ -18,12 +18,12 @@ public class SignEditTest {
 
     @AfterEach
     public void reset() {
-        PlacementLimits.SIGN.maxScale = PlacementLimits.DEFAULT_MAX_SCALE;
-        PlacementLimits.SIGN.maxOffset = PlacementLimits.DEFAULT_MAX_OFFSET;
+        HoloSigns.LIMITS.maxScale = PlacementLimits.DEFAULT_MAX_SCALE;
+        HoloSigns.LIMITS.maxOffset = PlacementLimits.DEFAULT_MAX_OFFSET;
     }
 
-    private static TileHoloSignCommon edit(NBTTagCompound tag) {
-        final TileHoloSignCommon sign = new TileHoloSignCommon();
+    private static TileHoloSignPlain edit(NBTTagCompound tag) {
+        final TileHoloSignPlain sign = new TileHoloSignPlain();
         sign.readEditTag(tag, true);
         return sign;
     }
@@ -36,7 +36,7 @@ public class SignEditTest {
         tag.setFloat(TileHoloSign.TAG_Y_OFFSET, Float.NaN);
         tag.setFloat(TileHoloSign.TAG_Z_OFFSET, Float.POSITIVE_INFINITY);
         tag.setInteger(TileHoloSign.TAG_Y_ROTATE, 999);
-        final TileHoloSignCommon sign = edit(tag);
+        final TileHoloSignPlain sign = edit(tag);
         assertEquals(4F, sign.scale, "the default sign scale limit is 4");
         assertEquals(-4F, sign.xOffset, "the default sign offset limit is 4 blocks");
         assertEquals(0F, sign.yOffset, "a NaN offset falls back to 0");
@@ -48,12 +48,12 @@ public class SignEditTest {
 
     @Test
     public void configuredLimits() {
-        PlacementLimits.SIGN.maxScale = 10;
-        PlacementLimits.SIGN.maxOffset = 1;
+        HoloSigns.LIMITS.maxScale = 10;
+        HoloSigns.LIMITS.maxOffset = 1;
         final NBTTagCompound tag = new NBTTagCompound();
         tag.setFloat(TileHoloSign.TAG_SCALE, 8F);
         tag.setFloat(TileHoloSign.TAG_Z_OFFSET, 3F);
-        final TileHoloSignCommon sign = edit(tag);
+        final TileHoloSignPlain sign = edit(tag);
         assertEquals(8F, sign.scale, "a raised scale limit lets larger signs through");
         assertEquals(1F, sign.zOffset, "a lowered offset limit applies");
     }
@@ -65,7 +65,7 @@ public class SignEditTest {
         for (int i = 0; i < HoloSigns.maxLines + 3; i++) list.appendTag(new NBTTagString(longLine));
         final NBTTagCompound tag = new NBTTagCompound();
         tag.setTag(TileHoloSign.TAG_CONTENT, list);
-        final TileHoloSignCommon sign = edit(tag);
+        final TileHoloSignPlain sign = edit(tag);
         assertEquals(HoloSigns.maxLines, sign.content.size(), "extra lines are dropped");
         assertEquals(
             HoloSigns.maxLineLength,
