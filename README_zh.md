@@ -2,192 +2,267 @@
 
 [English](README.md) | 简体中文
 
-TeaCon [PowerTool](https://github.com/teaconmc/PowerTool) 的非官方 Minecraft 1.7.10 / GT New Horizons 移植版，提供世界内全息告示牌、NEI 配方展示板、机器状态展示板、物品展示板、图片展示板以及全息透视眼镜。
+**PowerTool Classic** 是 TeaCon 团队 [PowerTool](https://github.com/teaconmc/PowerTool) 模组的非官方 Minecraft 1.7.10 / GT New Horizons（GTNH）移植版。它提供多种世界内全息展示工具，方便在基地中展示文字说明、NEI 配方、机器实时状态、物品详情与自定义图片，并附带用于查找隐藏方块的透视眼镜。
 
-## 功能与使用方法
+## 内容一览
+
+| 方块 / 物品 | 用途 |
+| --- | --- |
+| **全息告示牌**（普通 / 超链接 / JSON） | 在世界中投影悬浮文字、可点击网页链接或可交互 JSON 文本 |
+| **配方展示板** | 将 NEI 配方投影到世界中，支持直接查看物品提示与反查配方 |
+| **机器状态展示板** | 实时显示机器的 Waila 信息或格雷科技扫描仪读数 |
+| **物品展示板** | 展示物品的 2D 图标或 3D 模型，并可常驻显示完整提示框 |
+| **图片展示板** | 展示本地或网络上的 PNG、JPG 与 GIF 动图，全服玩家可见 |
+| **全息透视眼镜** | 隔墙高亮显示全息方块、隐形方块、命令方块和刷怪笼的轮廓 |
+
+---
+
+## 功能与使用
 
 ### 全息告示牌
 
-将文字投影到世界中，放置者（及其 GregTech 队友）或管理员右键即可打开编辑界面。
+将文字直接投影到世界中。默认情况下，放置者、其 GregTech 队友及服务器管理员右键告示牌即可打开编辑界面。
 
-- **全息告示牌**：多行悬浮文字，支持 `&` 颜色代码（如 `&e黄色 &l加粗`）以及自动刷新的动态变量：
-  - `{online}` — 当前在线人数
-  - `{player}` — 正在查看的玩家名
-  - `{score:玩家:计分项}` — 计分板分数（玩家填 `*` 取最高分）
-  - 支持调整对齐方式、阴影、底板、发光、双面显示和方向锁定。
-- **超链接全息告示牌**：显示一段文字，其他玩家右键时会先弹出确认框，再在浏览器中打开 `http://` 或 `https://` 链接。
-- **JSON 全息告示牌**：每行一段原版 JSON 文本（与 `/tellraw` 语法相同），支持 `hoverEvent`（准星对准时在下方显示）和 `clickEvent`。`run_command` 以点击者自身权限执行，默认仅允许管理员最后编辑过的告示牌执行命令（可在配置中调整或关闭）。
-- **文字特效**（可选 GTNLLib）：普通和 JSON 告示牌支持 GTNLLib 的动画特效标记，写法是在文字前加 `&{特效}`：`&{er}彩虹`（exotic rainbow）、`&{ba}金色`（burnished auric）、`&{ba;#fc0;2}快速金色`（自定颜色、两倍速度）；`&r` 结束特效。特效在 `holographic_sign.textEffectDistance`（默认 32 格）内播放动画，超出距离后隐藏标记按普通文字显示。没有叫 `rainbow` 的特效；全部特效名见 GTNLLib 的 `TEXT_EFFECTS.md`。
-- **触发自己的告示牌**：悬浮状态下**潜行右键**即可触发；贴面状态下潜行右键会打开编辑界面。
+- **普通全息告示牌**
+  - 支持多行悬浮文字与 `&` 颜色代码（例如 `&e黄色 &l加粗`）。
+  - 支持自动刷新的动态变量：
+    - `{online}`：当前在线人数
+    - `{player}`：正在查看告示牌的玩家名
+    - `{score:玩家:计分项}`：计分板数值（玩家位置填 `*` 时显示该项最高分）
+  - 可自定义对齐方式、文字阴影、背景底板、发光效果、双面显示与方向锁定。
+- **超链接全息告示牌**
+  - 展示一段自定义文字。其他玩家右键时，会先弹出安全确认框，确认后在浏览器中打开对应的 `http://` 或 `https://` 链接。
+- **JSON 全息告示牌**
+  - 每行支持一条原版 JSON 文本组件（语法与 `/tellraw` 一致）。
+  - 支持 `hoverEvent`（准星对准告示牌时在下方显示悬停提示）和 `clickEvent`。
+  - `run_command` 始终以点击玩家自身的权限执行；出于安全考虑，默认仅允许最后由管理员编辑过的告示牌执行命令（可在配置中调整）。
+- **动画文字特效**（需安装可选模组 GTNLLib）
+  - 普通告示牌和 JSON 告示牌均支持 GTNLLib 的文字特效，写法是在文字前加上 `&{特效名}`，使用 `&r` 结束特效。
+  - 示例：`&{er}彩虹`（exotic rainbow）、`&{ba}金色`（burnished auric）、`&{ba;#fc0;2}快速金色`（自定义颜色、两倍速度）。
+  - 特效在 `holographic_sign.textEffectDistance`（默认 32 格）内播放动画；超出距离或未安装 GTNLLib 时，特效标记会自动隐藏并按普通文字渲染。
+  - 注意：特效列表中并没有名为 `rainbow` 的特效，完整名称与参数请参阅 GTNLLib 的 `TEXT_EFFECTS.md`。
+- **测试自己的告示牌**
+  - 悬浮状态下，放置者**潜行 + 右键**即可触发自己的超链接或点击事件；贴面状态下，潜行 + 右键用于打开编辑界面。
+
+---
 
 ### 配方展示板
 
-将一条 NEI 配方按书签悬停预览样式投影到世界中（需要安装 NEI）。
+以 NEI 书签预览的样式，将一条配方直接投影到世界中（需要安装 NEI）。
 
-1. 放置展示板并右键打开设置界面。
-2. 在该界面（或从中打开的 NEI 配方页）中，给目标配方加书签。
-3. 展示板会自动显示最新加入书签的那条配方。
+**绑定步骤：**
 
-- 准星对准展示板上的物品可查看提示信息。
-- 对准物品**右键**可在 NEI 中查配方，**潜行右键**查用途（物品提示与右键查配方均可在界面中开关）。
-- 若原配方后续被删除或改动而无法加载，展示板会回退显示其产物，并提示找不到该配方。
+1. 放置配方展示板，右键打开设置界面。
+2. 在该界面（或从界面中打开的 NEI 配方页）中，将目标配方加入 NEI 书签。
+3. 展示板会自动捕获并显示最新加入书签的配方。
+
+**交互与容错：**
+
+- 将准星对准展示板上的任意物品即可查看提示框。
+- 对准物品**右键**可在 NEI 中查询合成配方，**潜行 + 右键**可查询用途（物品提示与右键查配方均可在界面中单独关闭）。
+- 若日后整合包更新导致原配方被移除或改动，展示板会回退显示已保存的产物图标，并附带“配方丢失”提示。
+
+---
 
 ### 机器状态展示板
 
-实时投影指定机器的 **Waila** 状态信息或 **格雷科技扫描仪** 读数（未安装 Waila 时仅显示机器名称与坐标）。
+在世界中实时显示机器的 **Waila** 信息或 **格雷科技扫描仪** 读数（未安装 Waila 时，仅显示机器名称与坐标）。目标机器须位于同一维度且距离不超过 32 格（可在配置中修改）。
 
-- **放置并绑定**：**普通右键**方块以悬浮状态放置并自动绑定；手持展示板**潜行右键机器**，则直接贴在机器表面并完成绑定。使用 Matter Manipulator 将机器连同展示板一起搬迁时，绑定关系会自动保留。
-- **重新绑定**：打开界面点击「重新绑定」，并在 30 秒内潜行右键目标机器。
-- **按坐标绑定**：在界面中直接输入 X、Y、Z 坐标（由于会绕过领地保护，默认仅管理员可用）。
-- 可在 **Waila** 与 **扫描仪** 内容模式间切换（扫描仪模式支持**隐藏通用行**），也可分别开关图标、名称、详情、模组名与高级信息。目标机器需位于同一维度且距离不超过 32 格（可配置）。
+**绑定方式：**
+
+- **放置时自动绑定**：手持展示板**普通右键**方块，会以悬浮状态放置并绑定到该方块；**潜行 + 右键**方块表面，则直接贴面安装并完成绑定。
+- **整体搬迁保留绑定**：使用 Matter Manipulator 将机器连同贴在上面的展示板一起搬迁时，绑定关系会自动保留。
+- **重新绑定**：打开展示板界面点击**重新绑定**，随后在 30 秒内**潜行 + 右键**目标机器即可切换目标。
+- **按坐标绑定**：在界面中直接输入 X、Y、Z 坐标（因该方式会绕过领地保护，默认仅管理员可用）。
+
+**显示选项：**
+
+- 可在 **Waila** 与 **扫描仪** 两种数据源之间切换；扫描仪模式提供**隐藏通用行**开关，用于过滤同类机器都会输出的常规信息。
+- 可分别控制图标、名称、详细信息、所属模组名以及高级信息的显示。
+
+---
 
 ### 物品展示板
 
-在世界中展示一个物品，还可以让它的完整提示框一直显示。
+在世界中展示任意物品，并可选择让该物品的完整提示框常驻显示。
 
-- **设置物品**：手持物品右键展示板（物品不会被消耗），或空手打开设置界面，从 NEI 拖入物品。
-- **显示方式**：2D 图标、3D 模型（可以像掉落物一样上下浮动并旋转）或只显示提示框。提示框可以一直显示或只在看着展示板时显示，可以单独移动位置，也可以显示高级信息（类似 F3+H）。看着展示板时按住 Shift 可看到提示框的 Shift 页。装了 ChromaticTooltips 时，提示框使用它的样式。
-- 物品展示板的提示框有自己的可视距离（`item_display.tooltipDistance`）。
+- **设置物品**：手持物品右键展示板即可展示（不会消耗物品，仅保存一份副本）；也可空手打开设置界面，直接从 NEI 拖入物品。
+- **展示样式**：支持 **2D 图标**、**3D 模型**（可开启类似掉落物的上下浮动与旋转效果），或**仅显示提示框**。
+- **提示框设置**：
+  - 可设为**始终显示**或**仅在注视展示板时显示**，并支持单独微调位置与开启高级信息（类似 `F3+H`）。
+  - 注视展示板时按住 `Shift`，可查看提示框的 Shift 详情页。
+  - 若安装了 **ChromaticTooltips**，提示框会自动采用其外观样式。
+  - 提示框拥有独立的可视距离设置（`item_display.tooltipDistance`，默认 24 格）。
+
+---
 
 ### 图片展示板
 
-把本地或网上的 PNG、JPG、GIF 动图展示给服务器上的所有人。
+将本地或网络上的 PNG、JPG 与 GIF 动图投影到世界中，服务器上的所有玩家均可看到。
 
-- **选择图片**：右键展示板。将 PNG、JPG 或 GIF 放入 `powertoolclassic/images`（可点击**打开文件夹**），或直接输入路径与 `http`/`https` 网址。网址既可设为链接（每位观看者各自下载，网站会看到其 IP），也可先在本地下载后上传副本。点击**上传**前，界面会预览处理后的像素尺寸、帧数和大约显存占用。
-- **自动缩小**：图片在本地按服务器限制自动缩小（默认文件上限 2 MB、静态图最长边 1024 像素；动图最长边 512 像素、最多 150 帧、总像素约 400 万，超限时会均匀丢帧且保持原播放速度）。整数倍放大的像素画会自动还原为原尺寸。**像素化**预设（16、32、64、128、256 像素）作用于下次上传或使用链接，**硬边像素**开关用于像素画硬边采样。
-- **性能**：仅处于视野内时加载；32 格以外（大尺寸展示板更远）只显示缩略图并暂停动图。下载过的图片缓存在磁盘（`powertoolclassic/image_cache`，默认 256 MB），显存默认上限 128 MB。
-- **服务器管理**：`uploadMode` 和 `linkMode` 均支持 `off`、`ops`、`all`（默认 `all`），还可通过 `linkAllowedHosts` 限制域名以及在客户端开关 `loadOthersImages` / `loadLinkImages`。默认空间配额为每玩家 32 MB、全服 1 GB。管理员可用 `/ptc image list|where|delete|purge|ban|unban|banplayer|unbanplayer` 管理图片，所有操作记录于 `world/powertoolclassic/images/audit.log`。
+- **导入图片**
+  - 右键展示板打开界面，点击**打开文件夹**可将图片放入游戏目录下的 `powertoolclassic/images`，也可以直接输入本地文件路径或 `http://` / `https://` 网址。
+  - 对于网络图片，可选择**使用链接**（服务器只保存网址，每位观看者各自下载；注意目标网站会看到观看者的 IP 地址），或选择**上传副本**（先下载到本地处理后再上传至服务器）。
+  - 点击**上传**前，界面会预览处理后的分辨率、帧数及预估显存占用。
+- **自动压缩与像素画优化**
+  - 图片在上传前会自动于本地压缩至符合服务器限制（默认单文件上限 2 MB；静态图最长边 1024 像素；动图最长边 512 像素、最多 150 帧、总像素约 400 万，超限时均匀抽帧并保持原播放速度）。
+  - 整数倍放大的像素画会自动识别并还原为原始分辨率。
+  - 提供**像素化**预设（16 / 32 / 64 / 128 / 256 像素，应用于下次上传或链接）以及**硬边像素**开关（关闭平滑模糊，保持清晰像素边缘）。
+- **加载与性能控制**
+  - 仅在展示板进入视野时加载；超出 32 格（大尺寸展示板距离更远）时自动降级为缩略图并暂停动图播放。
+  - 已下载的图片会缓存在本地磁盘 `powertoolclassic/image_cache`（默认上限 256 MB），避免重复拉取；客户端显存默认上限为 128 MB。
+- **服务器管控与隐私**
+  - 服主可通过 `uploadMode` 和 `linkMode` 分别将上传与链接权限设为 `off`（关闭）、`ops`（仅管理员）或 `all`（所有人，默认）。
+  - 支持通过 `linkAllowedHosts` 限制允许的域名白名单；玩家也可在客户端自行关闭 `loadOthersImages`（不看他人上传的图片）或 `loadLinkImages`（不下载外链图片）。
+  - 默认存储配额为每名玩家 32 MB、全服 1 GB。管理员可通过 `/ptc image` 系列命令进行管理，所有变更操作均记录在 `world/powertoolclassic/images/audit.log`。
+
+---
 
 ### 贴面安装
 
-所有展示板和告示牌都可以像覆盖板一样贴在方块表面：
+本模组的所有展示板与全息告示牌均可像覆盖板一样平贴在任意方块表面。
 
-- **贴面方式**：手持展示板**潜行右键**目标方块表面，或在已有展示板的设置界面中将「模式」切为「贴面」并选择贴附方向。
-- **表现效果**：贴面后变为无碰撞薄板，**方向跟随**和**双面显示**不再生效。全息告示牌与配方展示板贴面时旋转按 90° 步进且禁用缩放与偏移；**物品、机器状态和图片展示板**贴面时仍可自由旋转、缩放（最长边不超过 16 格）与偏移，并可将**尺寸**设为**自动**或**固定**（4–256 像素，每格 16 像素，最大 16×16 格墙面大屏）。这三种还共用**背景不透明度**与悬浮**底座**开关。拆掉后方方块后，展示板仍留在原地不会掉落。
-- **交互规则**：**普通右键**会穿透给后方方块（例如照常打开机器界面；若后方方块没有界面，则打开展示板设置）。随时可**空手潜行右键**打开展示板设置。超链接或 JSON 告示牌贴在带界面的方块上时，其他玩家需**潜行右键**触发链接或点击事件。
+- **安装方法**：手持展示板**潜行 + 右键**目标方块表面，或在已有展示板的设置界面中将**模式**切换为**贴面**并选择贴附方向。
+- **外观与能力差异**
+  - 贴面后变为无碰撞体积的薄板，**跟随玩家朝向**和**双面显示**自动禁用；拆掉后方方块后，展示板仍会留在原地不会掉落。
+  - **全息告示牌与配方展示板**：旋转固定按 90° 步进，不支持缩放与偏移。
+  - **物品、机器状态与图片展示板**：仍保留自由旋转、缩放（最长边不超过 16 格）与偏移调节，并可在**自动尺寸**与**固定尺寸**（4–256 像素，每格 16 像素，最大支持 16×16 格墙面大屏）之间切换；这三种展示板还共用**背景不透明度**与悬浮**底座**开关。
+- **交互规则**
+  - **普通右键**会穿透到后方方块（例如照常打开机器 GUI；若后方方块没有界面，则打开展示板设置）。
+  - **空手潜行 + 右键**始终打开展示板设置界面。
+  - 超链接或 JSON 告示牌贴在带界面的方块上时，其他玩家需**潜行 + 右键**才能触发链接或点击事件。
+
+---
 
 ### 全息透视眼镜
 
-手持或佩戴在头盔栏时，可隔墙透视所选类型方块的轮廓，方便找到隐藏的全息方块。
+手持或佩戴在头盔栏时，可隔墙高亮显示选定类型方块的轮廓，便于快速定位隐藏的全息方块。
 
-- **右键**：打开界面，勾选要透视的方块类型（PowerTool Classic 方块、隐形方块、命令方块、刷怪笼）。
-- **潜行右键**：直接佩戴到头盔栏。
+- **右键**：打开筛选界面，自由勾选需要透视的方块类型（PowerTool Classic 方块、隐形方块、命令方块、刷怪笼）。
+- **潜行 + 右键**：直接装备到头盔栏。
 
-## 权限与配置
+---
 
-- 默认只有放置者、其 GregTech 队友和管理员可以编辑展示内容（`config/powertoolclassic.cfg` 中的 `placerCanEdit`）。服务端配置上限（缩放/偏移限制、告示牌行数与字数上限、图片限制）会在玩家登录时自动同步到客户端。
-- 配置文件还支持开关合成配方、设置 JSON 告示牌命令权限、调整机器绑定距离与格雷科技主人校验，以及各类展示板的缩放/偏移上限。`image_display` 一节可设置上传权限、图片尺寸上限、空间配额、发送速度和客户端显存/缓存大小。
-- 也可以在游戏内修改：模组列表中选中本模组，点击 Config。大多数设置点击“完成”后立即生效。
-- 显示距离（`general.viewDistance`，默认 64 格）对所有告示牌和展示板统一生效：正常大小或更小的在 64 格处消失，放大的和贴面大屏最远到两倍；面板偏离方块的距离另外加上。物品展示板的提示框单独用 `item_display.tooltipDistance`（默认 24 格），规则相同。
-- 清晰距离（`general.sharpDistance`，默认 16 格）：展示画面在这个距离内保持完全清晰，更远处平滑以免闪烁。
+## 权限、视距与配置
 
-### 命令
+- **编辑权限**：默认仅放置者、其 GregTech 队友和管理员可以编辑展示板（由 `config/powertoolclassic.cfg` 中的 `placerCanEdit` 控制）。服务端的各项上限（缩放/偏移限制、告示牌行数与长度、图片限制）会在玩家登录时自动同步至客户端。
+- **游戏内修改配置**：在主菜单或暂停界面的模组列表中选中 **PowerTool Classic** 并点击 **Config** 即可调整。绝大多数选项在点击“完成”后立即生效。
+- **显示距离**：`general.viewDistance`（默认 64 格）对所有告示牌和展示板统一生效——标准及更小尺寸的面板在 64 格处隐藏，放大或大尺寸贴面屏最远可达两倍距离，面板自身的偏移距离会额外叠加计算。物品展示板提示框的 `item_display.tooltipDistance`（默认 24 格）遵循相同规则。
+- **清晰距离**：`general.sharpDistance`（默认 16 格）决定了展示画面在多近的范围内保持完全锐利，超出该距离后会自动平滑过渡，以减少远处观看时的画面闪烁。
 
-`/ptc` 需要管理员权限（等级 2），也可以在服务器控制台执行。目前只有 `image` 一个子命令：
+### 管理员命令
 
-| 命令 | 作用 |
+`/ptc` 命令需要管理员权限（权限等级 2），也可在服务器控制台直接执行。当前提供 `image` 子命令用于管理图片展示板资源：
+
+| 命令 | 说明 |
 | --- | --- |
-| `/ptc image list [玩家]` | 先显示总量，再列出占用最大的 10 张图片和最多 10 条链接（或指定玩家的） |
-| `/ptc image where <哈希\|#编号\|链接>` | 列出最多 10 个正在显示该图片或链接的展示板 |
-| `/ptc image delete <哈希>` | 删除图片，对应展示板显示「图片已移除」 |
-| `/ptc image purge` | 删除所有没有展示板使用的图片 |
-| `/ptc image ban <哈希\|#编号\|链接>` / `unban` | 删除图片或屏蔽链接，并且之后一直拒收 / 解除 |
-| `/ptc image banplayer <玩家名>` / `unbanplayer` | 禁止玩家上传和设置图片 / 解除 |
+| `/ptc image list [玩家]` | 显示存储总量，并列出占用最大的 10 张图片和最多 10 条链接（指定玩家时仅查看该玩家） |
+| `/ptc image where <哈希\|#编号\|链接>` | 查找正在使用该图片或链接的展示板位置（最多列出 10 个） |
+| `/ptc image delete <哈希>` | 删除指定图片，所有引用该图片的展示板将显示“图片已移除” |
+| `/ptc image purge` | 立即清理所有未被任何展示板使用的冗余图片 |
+| `/ptc image ban <哈希\|#编号\|链接>` / `unban` | 删除图片或屏蔽指定链接，并永久拒绝再次使用 / 解除封禁 |
+| `/ptc image banplayer <玩家名>` / `unbanplayer` | 禁止指定玩家上传与设置图片 / 恢复权限 |
 
-哈希可以只输入开头 6 位以上。`#编号` 是 `list` 里显示的链接编号。玩家名只能是进过本服的玩家。
+> 提示：哈希值只需输入前 6 位及以上即可匹配；`#编号` 对应 `list` 命令输出的链接序号；玩家名须为曾经登录过本服务器的玩家。
 
-### 配置项一览
+---
 
-所有设置都在 `config/powertoolclassic.cfg`。标「客户端」的只在玩家自己的电脑上起作用，其余以服务器为准。
+### 配置项参考
 
-`general`
+所有配置均位于 `config/powertoolclassic.cfg`。标注**（客户端）**的选项仅在玩家本地生效，其余均由服务器决定。
 
-| 键 | 默认 | 范围 | 含义 |
+#### `general`（通用设置）
+
+| 配置项 | 默认值 | 取值范围 | 说明 |
 | --- | --- | --- | --- |
-| `placerCanEdit` | `true` | | 放置者及其 GregTech 队友可以编辑；管理员始终可以 |
-| `viewDistance` | 64 | 16–256 | 正常大小的告示牌和展示板在多少格外不再显示；也是玩家离机器状态展示板多远还能收到数据 |
-| `sharpDistance` | 16 | 0–64 | 客户端：展示画面在多少格内保持完全清晰 |
-| `canvasMemoryMegabytes` | 128 | 16–2048 | 客户端：配方、状态、物品展示板画面的显存 |
-| `enableCraftingRecipes` | `true` | | 是否添加合成配方（需重启游戏） |
+| `placerCanEdit` | `true` | `true` / `false` | 是否允许放置者及其 GregTech 队友编辑展示板（管理员始终可编辑） |
+| `viewDistance` | `64` | 16–256 | 标准尺寸告示牌与展示板的最大渲染距离（格），同时限制机器状态展示板的数据同步范围 |
+| `sharpDistance` | `16` | 0–64 | **（客户端）**画面保持完全锐利的距离（格），超出后进行平滑过滤 |
+| `canvasMemoryMegabytes` | `128` | 16–2048 | **（客户端）**配方、机器状态与物品展示板共用的显存上限（MB） |
+| `enableCraftingRecipes` | `true` | `true` / `false` | 是否注册内置合成配方（修改后需重启游戏） |
 
-每种展示板（`holographic_sign`、`recipe_display`、`machine_status`、`item_display`、`image_display`）都有：
+#### 各展示板通用限制
 
-| 键 | 默认 | 范围 | 含义 |
+以下两项适用于 `holographic_sign`、`recipe_display`、`machine_status`、`item_display`、`image_display` 五个分类：
+
+| 配置项 | 默认值 | 取值范围 | 说明 |
 | --- | --- | --- | --- |
-| `maxScale` | 4 | 0.25–300（告示牌 0–300） | 玩家能设置的最大缩放（1 = 原大小） |
-| `maxOffset` | 4 | 0–300 | 每个方向的最大偏移（格） |
+| `maxScale` | `4` | 0.25–300（告示牌 0–300） | 允许设置的最大缩放倍率（1 为原始大小） |
+| `maxOffset` | `4` | 0–300 | 每个坐标轴上允许设置的最大偏移距离（格） |
 
-`holographic_sign`
+#### `holographic_sign`（全息告示牌）
 
-| 键 | 默认 | 范围 | 含义 |
+| 配置项 | 默认值 | 取值范围 | 说明 |
 | --- | --- | --- | --- |
-| `maxLines` | 10 | 1–64 | 一块告示牌的行数 |
-| `maxLineLength` | 256 | 16–1024 | 每行字数（也用于超链接告示牌的文字） |
-| `placeholderRefreshTicks` | 20 | 5–1200 | `{online}` 和 `{score:...}` 的刷新间隔（tick） |
-| `allowClickCommands` | `true` | | JSON 告示牌的 `run_command` 是否执行 |
-| `clickCommandsNeedOperatorEditor` | `true` | | 只有管理员最后编辑过的告示牌才执行命令 |
-| `textEffectDistance` | 32 | 0–256 | 客户端：多少格内显示 GTNLLib 文字特效；0 为关闭 |
-| `linkPrefix` | 空 | | 超链接告示牌文字前面加的文字（需重进世界） |
+| `maxLines` | `10` | 1–64 | 单块告示牌的最大行数 |
+| `maxLineLength` | `256` | 16–1024 | 每行最大字符数（同样适用于超链接告示牌文字） |
+| `placeholderRefreshTicks` | `20` | 5–1200 | `{online}` 与 `{score:...}` 动态变量的刷新间隔（tick） |
+| `allowClickCommands` | `true` | `true` / `false` | 是否允许执行 JSON 告示牌中的 `run_command` 事件 |
+| `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | 是否仅允许最后由管理员编辑过的 JSON 告示牌执行命令 |
+| `textEffectDistance` | `32` | 0–256 | **（客户端）**GTNLLib 文字特效的动画渲染距离（格）；设为 0 表示关闭特效 |
+| `linkPrefix` | 空 | 字符串 | 显示在超链接告示牌文字前的前缀（修改后需重进世界） |
 
-`machine_status`
+#### `machine_status`（机器状态展示板）
 
-| 键 | 默认 | 范围 | 含义 |
+| 配置项 | 默认值 | 取值范围 | 说明 |
 | --- | --- | --- | --- |
-| `maxLinkDistance` | 32 | 1–256 | 展示板和机器之间的最大距离（格） |
-| `refreshTicks` | 20 | 5–200 | 有人看着的展示板的数据刷新间隔（tick） |
-| `maxCollectsPerTick` | 20 | 1–1000 | 服务器每 tick 最多读取几台机器 |
-| `coordinateInput` | `ops` | `ops`、`all`、`off` | 谁可以按坐标绑定 |
-| `gtOwnerOnly` | `false` | | 只有格雷科技机器的主人（和管理员）可以绑定它 |
-| `providerBlacklist` | `squeek.wailaharvestability.` | | 状态面板上跳过的 Waila 提供者（按类名开头匹配） |
+| `maxLinkDistance` | `32` | 1–256 | 展示板与目标机器之间的最大绑定距离（格，仅限同维度） |
+| `refreshTicks` | `20` | 5–200 | 有玩家观看时的数据刷新间隔（tick） |
+| `maxCollectsPerTick` | `20` | 1–1000 | 服务器每 tick 最多读取的机器数量上限 |
+| `coordinateInput` | `ops` | `ops` / `all` / `off` | 允许通过输入坐标绑定机器的权限范围 |
+| `gtOwnerOnly` | `false` | `true` / `false` | 是否仅允许格雷科技机器的主人（及管理员）绑定该机器 |
+| `providerBlacklist` | `squeek.wailaharvestability.` | 字符串列表 | 状态面板需要跳过的 Waila 数据提供者（按类名前缀匹配） |
 
-`item_display`
+#### `item_display`（物品展示板）
 
-| 键 | 默认 | 范围 | 含义 |
+| 配置项 | 默认值 | 取值范围 | 说明 |
 | --- | --- | --- | --- |
-| `tooltipDistance` | 24 | 4–256 | 客户端：正常大小的物品展示板的提示框在多少格外不再显示 |
+| `tooltipDistance` | `24` | 4–256 | **（客户端）**标准尺寸物品展示板提示框的最大显示距离（格） |
 
-`image_display`
+#### `image_display`（图片展示板）
 
-| 键 | 默认 | 范围 | 含义 |
+| 配置项 | 默认值 | 取值范围 | 说明 |
 | --- | --- | --- | --- |
-| `uploadMode` | `all` | `off`、`ops`、`all` | 谁可以上传新图片 |
-| `linkMode` | `all` | `off`、`ops`、`all` | 谁可以用网址链接设置图片 |
-| `linkAllowedHosts` | 空 | | 允许的链接域名（含子域名）；留空表示任何公网网站。指向本机或局域网的链接一律拒绝，除非域名在此列出 |
-| `maxFileMegabytes` | 2 | 1–8 | 保存的图片文件上限（MB） |
-| `maxStaticSide` | 1024 | 64–2048 | 静态图最长边（像素） |
-| `maxAnimatedSide` | 512 | 32–2048 | 动图最长边（像素） |
-| `maxFrames` | 150 | 2–1000 | 动图最多保留的帧数 |
-| `maxAnimatedPixels` | 4000000 | 65536–16777216 | 一张动图的 帧数 × 宽 × 高 |
-| `playerQuotaMegabytes` | 32 | 1–65536 | 每位玩家的图片空间（MB） |
-| `serverQuotaMegabytes` | 1024 | 1–1048576 | 整个世界的图片空间（MB） |
-| `playerSendKilobytes` | 16 | 1–4096 | 每 tick 发给一位玩家的图片数据（KB） |
-| `serverSendKilobytes` | 128 | 1–65536 | 每 tick 发给所有玩家的图片数据合计（KB） |
-| `unusedDeleteHours` | 72 | 1–87600 | 没有展示板显示的图片多少小时后删除 |
-| `videoMemoryMegabytes` | 128 | 16–2048 | 客户端：图片展示板的显存 |
-| `diskCacheMegabytes` | 256 | 16–65536 | 客户端：下载过的图片在硬盘上的缓存（MB） |
-| `fullImageDistance` | 32 | 4–256 | 客户端：多少格内加载完整图片并播放动图（大的展示板最远到两倍） |
-| `loadOthersImages` | `true` | | 客户端：关闭后不显示其他玩家上传的图片 |
-| `loadLinkImages` | `true` | | 客户端：关闭后不下载链接图片 |
+| `uploadMode` | `all` | `off` / `ops` / `all` | 允许上传新图片的权限范围 |
+| `linkMode` | `all` | `off` / `ops` / `all` | 允许通过网址链接设置图片的权限范围 |
+| `linkAllowedHosts` | 空 | 域名列表 | 允许的外链域名白名单（含子域名）；留空允许任意公网站点。指向本机或局域网的地址默认拒绝，除非明确列入白名单 |
+| `maxFileMegabytes` | `2` | 1–8 | 服务器保存的单张图片文件大小上限（MB） |
+| `maxStaticSide` | `1024` | 64–2048 | 静态图片的最长边像素上限 |
+| `maxAnimatedSide` | `512` | 32–2048 | 动图的最长边像素上限 |
+| `maxFrames` | `150` | 2–1000 | 动图最多保留的帧数 |
+| `maxAnimatedPixels` | `4000000` | 65536–16777216 | 单张动图允许的总像素数上限（帧数 × 宽 × 高） |
+| `playerQuotaMegabytes` | `32` | 1–65536 | 每位玩家可用的图片存储空间配额（MB） |
+| `serverQuotaMegabytes` | `1024` | 1–1048576 | 整个存档的图片总存储空间配额（MB） |
+| `playerSendKilobytes` | `16` | 1–4096 | 每 tick 发送给单个玩家的图片传输上限（KB） |
+| `serverSendKilobytes` | `128` | 1–65536 | 每 tick 发送给全服玩家的图片总传输上限（KB） |
+| `unusedDeleteHours` | `72` | 1–87600 | 未被任何展示板引用的图片在多少小时后自动清理 |
+| `videoMemoryMegabytes` | `128` | 16–2048 | **（客户端）**图片展示板可用的显存上限（MB） |
+| `diskCacheMegabytes` | `256` | 16–65536 | **（客户端）**已下载图片的本地磁盘缓存上限（MB） |
+| `fullImageDistance` | `32` | 4–256 | **（客户端）**加载完整分辨率并播放动图的距离（格；大尺寸展示板最远可达两倍） |
+| `loadOthersImages` | `true` | `true` / `false` | **（客户端）**关闭后不下载也不显示其他玩家上传的图片 |
+| `loadLinkImages` | `true` | `true` / `false` | **（客户端）**关闭后不下载通过网址链接设置的图片 |
 
-客户端和服务器的图片上限不一致时，上传按更严格的一边处理。
+> 当客户端与服务器的图片尺寸/文件上限设置不一致时，上传时会自动按更严格的一方执行。
 
-### 从 0.1.2 升级
+### 从 0.1.2 升级须知
 
-- 告示牌的配置分类由 `signs` 改名为 `holographic_sign`，`placeholderInterval` 改名为 `placeholderRefreshTicks`。旧配置文件会在启动时自动迁移，原有数值保留。
-- 原来配方展示板、机器状态展示板各自的 `viewDistance` 合并为通用的 `general.viewDistance`，旧值不会迁移。调整过这几项的服主请在升级后重新设置。
+- 告示牌配置分类已从 `signs` 重命名为 `holographic_sign`，`placeholderInterval` 重命名为 `placeholderRefreshTicks`。启动游戏时会自动迁移旧配置文件并保留原有数值。
+- 配方展示板与机器状态展示板原有的独立 `viewDistance` 已统一合并为 `general.viewDistance`，旧数值不会自动继承。曾修改过这两项的服主请在更新后重新调整。
 
-## 前置与联动
+---
+
+## 前置与联动模组
 
 - **必需前置**：Minecraft 1.7.10 (Forge)、[ModularUI2](https://github.com/GTNewHorizons/ModularUI2)、[GTNHLib](https://github.com/GTNewHorizons/GTNHLib)
 - **可选联动**：
-  - [NotEnoughItems (GTNH)](https://github.com/GTNewHorizons/NotEnoughItems) — 配方展示板所需
-  - [Waila (GTNH)](https://github.com/GTNewHorizons/waila) — 为机器状态展示板提供详细信息
-  - [GuideNH](https://github.com/GTNewHorizons/GuideNH) — 内置中英文游戏内说明书
-  - [GregTech 5 Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial) — 队友编辑权限、扫描仪信息与可选的机器主人绑定校验
-  - [GTNLLib](https://github.com/GTNotLeisure/GTNLLib) — 全息告示牌上的文字特效，例如 `&{er}`（在 `holographic_sign.textEffectDistance` 内，默认 32 格）
-  - [ChromaticTooltips](https://github.com/slprime/ChromaticTooltips) — 物品展示板的提示框使用它的样式
+  - [NotEnoughItems (GTNH)](https://github.com/GTNewHorizons/NotEnoughItems)：使用配方展示板必需
+  - [Waila (GTNH)](https://github.com/GTNewHorizons/waila)：为机器状态展示板提供详细的机器信息
+  - [GuideNH](https://github.com/GTNewHorizons/GuideNH)：提供内置中英文游戏内指南
+  - [GregTech 5 Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial)：支持队友共享编辑权限、扫描仪读数及可选的机器主人绑定校验
+  - [GTNLLib](https://github.com/GTNotLeisure/GTNLLib)：为全息告示牌提供 `&{er}` 等动画文字特效
+  - [ChromaticTooltips](https://github.com/slprime/ChromaticTooltips)：使物品展示板的提示框采用其渲染样式
 
-## 构建
+## 构建项目
 
 ```bash
 ./gradlew build
@@ -196,10 +271,10 @@ TeaCon [PowerTool](https://github.com/teaconmc/PowerTool) 的非官方 Minecraft
 
 ## 致谢与许可
 
-PowerTool Classic 是基于 TeaCon 团队（IzzelAliz、3TUSK、xkball）的 [PowerTool](https://github.com/teaconmc/PowerTool)（GPL-3.0 协议）移植的非官方 1.7.10 版本。全息告示牌与配方展示功能自 2026-12-08 起从 PowerTool 的 Minecraft 26.1 NeoForge 源码移植并适配至 Minecraft 1.7.10。
+PowerTool Classic 是基于 TeaCon 团队（IzzelAliz、3TUSK、xkball）开发的 [PowerTool](https://github.com/teaconmc/PowerTool)（GPL-3.0 协议）移植的非官方 1.7.10 版本。全息告示牌与配方展示功能自 2026-12-08 起从 PowerTool 的 Minecraft 26.1 NeoForge 源码移植并适配至 Minecraft 1.7.10。
 
-- 配方展示板贴图（`textures/blocks/recipe_display.png`）来自 PowerTool 中 xkball 绘制的 `jei_recipe_display_block.png`，按 GPL-3.0 协议原样使用。
-- 全息告示牌贴图（`textures/blocks/holographic_sign.png`、`holographic_hyperlink.png`、`holographic_json.png`）来自 PowerTool 中 Zoshsgahdnkc 与 MalayP 贡献的同名贴图，按 GPL-3.0 协议原样使用。PowerTool 中部分全息告示牌代码源自 ModFest 团队的 [GlowCase](https://github.com/ModFest/glowcase)（CC0-1.0），移植文件保留了相关声明。
-- 全息透视眼镜贴图（`textures/items/examine_holo_glass.png`）来自 PowerTool 中 MalayP 贡献的同名贴图，按 GPL-3.0 协议原样使用；其物品、界面与轮廓渲染代码移植自 PowerTool 中 xkball 的实现。
+- 配方展示板贴图（`textures/blocks/recipe_display.png`）源自 PowerTool 中 xkball 绘制的 `jei_recipe_display_block.png`，按 GPL-3.0 协议原样使用。
+- 全息告示牌贴图（`textures/blocks/holographic_sign.png`、`holographic_hyperlink.png`、`holographic_json.png`）源自 PowerTool 中 Zoshsgahdnkc 与 MalayP 贡献的同名贴图，按 GPL-3.0 协议原样使用。PowerTool 中部分全息告示牌代码源自 ModFest 团队的 [GlowCase](https://github.com/ModFest/glowcase)（CC0-1.0），移植文件均保留了原始声明。
+- 全息透视眼镜贴图（`textures/items/examine_holo_glass.png`）源自 PowerTool 中 MalayP 贡献的同名贴图，按 GPL-3.0 协议原样使用；其物品、界面与轮廓渲染代码移植自 PowerTool 中 xkball 的实现。
 
-PowerTool Classic 以 GNU General Public License v3.0 协议发布，详见 [LICENSE](LICENSE)。
+PowerTool Classic 采用 GNU General Public License v3.0 协议发布，详见 [LICENSE](LICENSE)。
