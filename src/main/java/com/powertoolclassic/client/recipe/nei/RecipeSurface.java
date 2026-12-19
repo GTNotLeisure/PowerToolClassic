@@ -2,6 +2,7 @@ package com.powertoolclassic.client.recipe.nei;
 
 import java.awt.Dimension;
 import java.awt.Point;
+import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,7 @@ public class RecipeSurface {
         this.frame = frame;
         this.widget = new DisplayRecipeWidget(ref);
         this.widget.showAsWidget(true);
+        this.widget.update();
         this.widget.setLocation(0, 0);
         this.rotating = hasPermutations(ref.handler.getIngredientStacks(ref.recipeIndex))
             || hasPermutations(ref.handler.getAuxiliaryStacks(ref.recipeIndex))
@@ -262,6 +264,10 @@ public class RecipeSurface {
     // The overlay button marks ingredients the viewer lacks, which means nothing on a display.
     private static class DisplayRecipeWidget extends RecipeWidget {
 
+        private static final String CYCLE_TICKS = "cycleticks", VIEW_STATE = "state";
+        private static Field cycleTicks, cycleState;
+        private static boolean cycleTicksLookedUp;
+
         private DisplayRecipeWidget(RecipeHandlerRef ref) {
             super(ref);
         }
@@ -273,11 +279,57 @@ public class RecipeSurface {
 
         // NEI counts rotation steps while drawing; a skipped redraw counts its step here to keep the pace.
         private boolean isRotationDue() {
-            return lastcycle == -1 || cycleticks / TICKS_PER_CYCLE != lastcycle;
+            if (lastcycle == -1 || !findCycleTicks()) return true;
+            try {
+                return cycleTicks.getInt(cycleHolder()) / TICKS_PER_CYCLE != lastcycle;
+            } catch (IllegalAccessException | RuntimeException e) {
+                loseCycleTicks(e);
+                return true;
+            }
         }
 
         private void skipStep() {
-            cycleticks++;
+            if (!findCycleTicks()) return;
+            try {
+                final Object holder = cycleHolder();
+                cycleTicks.setInt(holder, cycleTicks.getInt(holder) + 1);
+            } catch (IllegalAccessException | RuntimeException e) {
+                loseCycleTicks(e);
+            }
+        }
+
+        private Object cycleHolder() throws IllegalAccessException {
+            return cycleState == null ? this : cycleState.get(this);
+        }
+
+        // NEI 2.8.177 moved the rotation counter from the widget into its ViewState.
+        private static boolean findCycleTicks() {
+            if (cycleTicksLookedUp) return cycleTicks != null;
+            cycleTicksLookedUp = true;
+            try {
+                Field state = null, ticks;
+                try {
+                    ticks = RecipeWidget.class.getDeclaredField(CYCLE_TICKS);
+                } catch (NoSuchFieldException e) {
+                    state = RecipeWidget.class.getDeclaredField(VIEW_STATE);
+                    state.setAccessible(true);
+                    ticks = state.getType()
+                        .getDeclaredField(CYCLE_TICKS);
+                }
+                ticks.setAccessible(true);
+                cycleState = state;
+                cycleTicks = ticks;
+                return true;
+            } catch (NoSuchFieldException | RuntimeException e) {
+                loseCycleTicks(e);
+                return false;
+            }
+        }
+
+        private static void loseCycleTicks(Exception e) {
+            PowerToolClassic.LOG.warn("NEI changed its recipe rotation counter, recipe displays redraw every step", e);
+            cycleTicks = null;
+            cycleState = null;
         }
 
         // NEI adds badge and per-stack lines in its recipe screen code, which needs an open GuiRecipe, so the

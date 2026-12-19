@@ -1,6 +1,6 @@
 # PowerTool Classic developer notes
 
-Minecraft 1.7.10 Forge mod for the GTNH 2.9.2 pack. Mod id `powertoolclassic`, root package `com.powertoolclassic`. Required: ModularUI2, GTNHLib. Optional: NEI, Waila, GregTech 5, GuideNH, ChromaticTooltips, GTNLLib, Angelica.
+Minecraft 1.7.10 Forge mod for the GTNH 2.9.2 and 2.9.3 packs. Mod id `powertoolclassic`, root package `com.powertoolclassic`. Required: ModularUI2, GTNHLib. Optional: NEI, Waila, GregTech 5, GuideNH, ChromaticTooltips, GTNLLib, Angelica.
 
 Player-facing documentation is in `README.md`, `README_zh.md` and the GuideNH pages under `src/main/resources/assets/powertoolclassic/guidenh/`. This file is about the code.
 
@@ -139,15 +139,13 @@ GTNLLib effect lines are never captured or batched; they animate every frame thr
 
 ## 6. Persisted names: never change
 
-Released in 0.1.3 and stored in worlds, configs or resource packs. Renaming any of these needs a migration (config: `Config.migrate` plus a `ConfigMigrationTest` assertion and a README upgrade note).
+Released (0.1.3, image displays in 0.2.0) and stored in worlds, configs or resource packs. Renaming any of these needs a migration (config: `Config.migrate` plus a `ConfigMigrationTest` assertion and a README upgrade note).
 
-- **Block and item registry names:** `holographic_sign`, `link_holographic_sign`, `raw_json_holographic_sign`, `recipe_display`, `machine_status`, `item_display`, `examine_holo_glass`. Tile entity ids are `powertoolclassic:<same name>`.
-- **Config categories and keys.** Category name = registry name (`holographic_sign`, `recipe_display`, `machine_status`, `item_display`), plus `general`.
-- **NBT keys:** the `TAG_*` constants in `TileDisplay`, `PanelPlacement`, `ScreenPlacement`, `TileHoloSign` (lower-case keys such as `lock`, `bidirectional`; the Java fields were renamed, the keys were not), `TileHoloSignLink`, `TileRecipeDisplay` (including `Theme`, still read and written although themes were removed), `TileMachineStatus`, `TileItemDisplay`, `ItemExamineGlass`.
+- **Block and item registry names:** `holographic_sign`, `link_holographic_sign`, `raw_json_holographic_sign`, `recipe_display`, `machine_status`, `item_display`, `image_display`, `examine_holo_glass`. Tile entity ids are `powertoolclassic:<same name>`.
+- **Config categories and keys.** Category name = registry name (`holographic_sign`, `recipe_display`, `machine_status`, `item_display`), plus `image_display` and `general`. `holographic_sign.textEffectDistance` is released too.
+- **NBT keys:** the `TAG_*` constants in `TileDisplay`, `PanelPlacement`, `ScreenPlacement`, `TileHoloSign` (lower-case keys such as `lock`, `bidirectional`; the Java fields were renamed, the keys were not), `TileHoloSignLink`, `TileRecipeDisplay` (including `Theme`, still read and written although themes were removed), `TileMachineStatus`, `TileItemDisplay`, `TileImageDisplay`, `ImageIndex`, `ItemExamineGlass`; the stored image file format.
 - **Packet ids:** recipe 0; sign 10, 11; status 20-22; glass 30; edit rights 40; limits 50; open editor 51; item 60; image 70-78. Add new ids, never reuse or renumber. Packet 50's field order is fixed (section 3).
 - **Lang keys** of released features (resource packs and txloader translations refer to them).
-
-Not released yet, so still free to rename before the next release: everything about image displays (`image_display` block, config category and keys, `TileImageDisplay` and `ImageIndex` NBT keys, the stored file format, packets 70-78) and `holographic_sign.textEffectDistance`. Once released they join the list above.
 
 ## 7. Adding a display kind
 
@@ -173,7 +171,9 @@ Not released yet, so still free to rename before the next release: everything ab
 ./gradlew runClient25     # dev client on Java 25
 ```
 
-Dependency versions follow the GTNH 2.9.2 manifest (see the comment at the top of `dependencies.gradle`).
+Code compiles against the GTNH 2.9.2 versions and the dev client runs the 2.9.3 ones (comment at the top of `dependencies.gradle`). Everything the mod uses from other mods, and how to re-check it after a pack update, is in `UPSTREAM.md`.
+
+Before a release, run the link check of `UPSTREAM.md` (step 3) against both supported packs. 0.2.0 compiled fine yet crashed on 2.9.3 because NEI moved a field the code read directly.
 
 **Never run gradle in this checkout while a dev client started from it is open.** A build rewrites the dev jar under the running client and crashes it. Close the client first, or build in a copy.
 
