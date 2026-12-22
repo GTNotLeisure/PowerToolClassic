@@ -20,11 +20,12 @@ Files: `client/recipe/nei/RecipeSurface`, `RecipeFrame`, `RecipePanels`, `Bookma
 | `theme.UIRecipeTexture.WIDGET`, `drawable.Drawable.draw(IIII)` (2.8.177 and later) | Reflect | sprite `recipe/widget.png`, 6 px margin drawn outside the rectangle; absent means the old frame |
 | `ColorUtils.recipeTitle` / `recipeTitleBG` then `.getColor()` (2.8.177 and later) | Reflect | title colours; the type is GTNHLib `ColorResource` (2.8.178) or `ColorUtils$ThemeColor` (daily) |
 | `drawable.DrawableBuilder(String,IIII).setSlices.build`, `DrawableResource.draw(IIII)`; texture `nei:textures/gui/recipebg.png` | Link | old frame, 4 px shadow |
-| `recipe.RecipeHandlerRef.of` / `handler` / `recipeIndex`; `Recipe$RecipeId.of`, `toJsonObject`, `getResult` | Link | recipe id JSON round-trips; one cached handler per recipe |
+| `recipe.RecipeHandlerRef.of(IRecipeHandler, int)` / `handler` / `recipeIndex`; `Recipe$RecipeId.of`, `toJsonObject`, `getResult`, `getIngredients`, `equalsIngredients`; `GuiCraftingRecipe.getCraftingHandlers("recipeId", result, id)` | Link | recipe id JSON round-trips; `RecipeHandlerRef.of(RecipeId)` is avoided because its cache is not thread-safe |
 | `recipe.IRecipeHandler`: `getRecipeName`, `getIngredientStacks`, `getAuxiliaryStacks`, `getResultStacks`, `onUpdate`, `handleItemTooltip` | Link | |
 | `PositionedStack`: `item`, `items`, `contains`, `getTooltip`, `getBadges`, `getChance`, `getAcceptsLabel`, `CHANCE_FULL` (10000, inlined) | Link | |
 | `recipe.Badge.notConsumed` / `notConsumedParallel` / `consumeChance` / `outputChance` / `getTooltip`; `HandlerInfo.getShowBadge` / `getYShift`; `StackInfo.getAmount` | Link | |
 | `recipe.AcceptsFollowingTooltipLineHandler.of` / `setLabel` / `tooltipGUID`; `widget.RecipeGroup.getSlotKey` / `getPermutations`; `NEIClientConfig.showCycledIngredientsTooltip` | Link | |
+| `NEIClientConfig.isLoaded` | Link | true once the plugin thread has registered all recipe handlers; recipes are looked up only after that |
 | `guihook.GuiContainerManager`: `itemDisplayNameMultiline`, `applyItemCountDetails`, `tooltipHandlers`, `drawItem`, `enable2DRender`, `getFontRenderer`; `IContainerTooltipHandler.handleItemTooltip` | Link | handlers tolerate a null gui (we catch `RuntimeException`) |
 | `recipe.GuiCraftingRecipe.openRecipeGui`, `GuiUsageRecipe.openRecipeGui`, `GuiRecipe.firstGui` | Link | `firstGui` is the screen NEI was opened from |
 | `ItemPanels.bookmarkPanel.getGrid`; `bookmark.BookmarkGrid.size` / `getBookmarkItem`; `BookmarkItem.recipeId` | Link | a new bookmark appears in the grid with its `recipeId` |

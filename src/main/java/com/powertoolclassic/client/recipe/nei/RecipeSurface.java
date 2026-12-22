@@ -36,7 +36,7 @@ public class RecipeSurface {
     public static final int NO_MOUSE = -10000;
 
     private static final long ANIMATION_STEP_MS = 50;
-    // NEI caches one handler per recipe, so displays showing the same recipe share it and must step it once.
+    // Displays showing the same recipe share one handler, which must be stepped once.
     private static final Map<Object, Long> HANDLER_STEPS = new WeakHashMap<>();
     private static final int TOOLTIP_OFFSET = 12, TOOLTIP_PADDING = NeiTooltips.PADDING;
     private static final int TOOLTIP_LINE_HEIGHT = NeiTooltips.LINE_HEIGHT;
@@ -44,7 +44,7 @@ public class RecipeSurface {
     private static final int ICON_SIZE = 16, ICON_GAP = 4;
     private static final int FALLBACK_NOTICE_COLOR = 0xAA0000;
 
-    private final RecipeHandlerRef ref;
+    public final RecipeHandlerRef ref;
     private final RecipeFrame frame;
     private final DisplayRecipeWidget widget;
     private final boolean rotating;

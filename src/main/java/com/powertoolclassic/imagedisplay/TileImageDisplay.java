@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.Packet;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 
@@ -54,14 +55,14 @@ public class TileImageDisplay extends TileDisplay<TileImageDisplay.ImageSettings
         return true;
     }
 
-    public boolean setLink(int id, int width, int height, UUID addedBy) {
+    public boolean setLink(int id, int width, int height, UUID linkAdder) {
         if (id <= 0 || !isValidSize(width, height)) return false;
         imageHash = null;
         linkId = id;
         imageWidth = width;
         imageHeight = height;
         imageFrames = 1;
-        addedBy = addedBy;
+        addedBy = linkAdder;
         return true;
     }
 
@@ -117,6 +118,14 @@ public class TileImageDisplay extends TileDisplay<TileImageDisplay.ImageSettings
 
     public void removedByBreak() {
         unbind(null);
+    }
+
+    // Versions up to 0.2.1 saved links without their adder or with the one of an earlier image; the link table has it.
+    @Override
+    public Packet getDescriptionPacket() {
+        final ImageIndex.LinkEntry entry = isLink() ? ImageStorage.INDEX.link(linkId) : null;
+        if (entry != null) addedBy = entry.addedBy;
+        return super.getDescriptionPacket();
     }
 
     @Override

@@ -6,6 +6,7 @@ import java.util.function.LongSupplier;
 import net.minecraft.client.Minecraft;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.Reference2LongMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongOpenHashMap;
 
 public class VideoBudget {
@@ -46,6 +47,19 @@ public class VideoBudget {
 
     public int count() {
         return sizes.size();
+    }
+
+    // Whether makeRoom would succeed, without freeing anything.
+    public boolean canMakeRoom(long needed, long now) {
+        long left = usedBytes + needed - limitBytes.getAsLong();
+        if (left <= 0) return true;
+        for (Reference2LongMap.Entry<Entry> held : sizes.reference2LongEntrySet()) {
+            if (now - held.getKey()
+                .lastUsed() < IN_USE_MS) continue;
+            left -= held.getLongValue();
+            if (left <= 0) return true;
+        }
+        return false;
     }
 
     public boolean makeRoom(long needed) {

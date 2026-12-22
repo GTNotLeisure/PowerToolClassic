@@ -27,8 +27,10 @@ import com.powertoolclassic.panel.PanelGeometry.Pose;
 import com.powertoolclassic.recipe.TileRecipeDisplay;
 import com.powertoolclassic.recipe.TileRecipeDisplay.RecipeSettings;
 
+import codechicken.nei.NEIClientConfig;
 import codechicken.nei.recipe.GuiCraftingRecipe;
 import codechicken.nei.recipe.GuiUsageRecipe;
+import codechicken.nei.recipe.ICraftingHandler;
 import codechicken.nei.recipe.Recipe.RecipeId;
 import codechicken.nei.recipe.RecipeHandlerRef;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -269,7 +271,8 @@ public class RecipePanels {
             return;
         }
         if (panel.surface == null) {
-            if (resolves++ < MAX_RESOLVES_PER_FRAME) panel.resolve();
+            // NEI fills its handler list on its own thread after the first world join; until then nothing is found.
+            if (NEIClientConfig.isLoaded() && resolves++ < MAX_RESOLVES_PER_FRAME) panel.resolve();
             return;
         }
         if (frame - panel.lastSeenFrame > 1) return;
@@ -306,8 +309,23 @@ public class RecipePanels {
         panel.hoverY = (int) layoutY;
     }
 
+    // Not RecipeHandlerRef.of(RecipeId): its cache is a plain map that NEI also fills from its loading threads, and a
+    // clash there breaks our lookup or makes NEI drop a saved favorite.
     private static RecipeHandlerRef resolveRecipe(String json) {
-        return RecipeHandlerRef.of(parseRecipeId(json));
+        for (Panel panel : PANELS.values()) {
+            if (panel.surface != null && panel.recipe.equals(json)) return panel.surface.ref;
+        }
+        final RecipeId id = parseRecipeId(json);
+        if (id == null || id.getResult() == null
+            || id.getIngredients()
+                .isEmpty())
+            return null;
+        for (ICraftingHandler handler : GuiCraftingRecipe.getCraftingHandlers("recipeId", id.getResult(), id)) {
+            for (int i = 0; i < handler.numRecipes(); i++) {
+                if (id.equalsIngredients(handler.getIngredientStacks(i))) return RecipeHandlerRef.of(handler, i);
+            }
+        }
+        return null;
     }
 
     private static RecipeId parseRecipeId(String json) {

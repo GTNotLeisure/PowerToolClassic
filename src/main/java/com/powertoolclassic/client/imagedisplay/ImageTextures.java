@@ -15,7 +15,6 @@ public class ImageTextures {
 
     // About 1 MB of pixels per frame keeps a screen full of new pictures from stalling a single frame.
     private static final int UPLOAD_PIXELS_PER_FRAME = 256 * 1024;
-    private static final long NO_ROOM_RETRY_MS = 5_000;
 
     private static final ArrayDeque<ImageStore.Level> UPLOADING = new ArrayDeque<>();
     private static IntBuffer uploadBuffer;
@@ -45,10 +44,11 @@ public class ImageTextures {
                     UPLOADING.poll();
                     continue;
                 }
-                if (level.uploadedFrames == 0 && level.uploadedRows == 0 && !allocate(level, level.pending.length)) {
+                final int frames = level.pending.length;
+                if (level.uploadedFrames == 0 && level.uploadedRows == 0 && !allocate(level, frames)) {
                     UPLOADING.poll();
                     ImageStore.dropPending(level);
-                    level.fail(NO_ROOM_RETRY_MS);
+                    level.waitForRoom(VideoBudget.textureBytes(level.width, level.height, frames));
                     continue;
                 }
                 budget -= uploadSlice(level, budget);

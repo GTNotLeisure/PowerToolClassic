@@ -41,6 +41,7 @@ import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 
 // Pictures come from memory, then the disk cache, then the server or their link. Cache files are read, written and
@@ -51,17 +52,19 @@ public class ImageStore {
     public static final int IDLE = 0, LOADING = 1, READY = 2, FAILED = 3;
 
     private static final long FULL_RELEASE_MS = 30_000, THUMBNAIL_RELEASE_MS = 300_000;
-    private static final long RETRY_MS = 30_000, REMOVED_FORGET_MS = 60_000;
+    private static final long RETRY_MS = 30_000, NO_ROOM_RETRY_MS = 5_000, REMOVED_FORGET_MS = 60_000;
     // A transfer only times out once the server has started it; a request still waiting in the server's queue gets
     // much longer.
     private static final long STALLED_MS = 60_000, QUEUED_MS = 600_000;
     private static final long LINK_RETRY_MS = 30_000, MAX_LINK_RETRY_MS = 600_000;
     private static final long THUMBNAIL_MEMORY_BYTES = 16L * 1024 * 1024;
     private static final int SWEEP_TICKS = 20;
+    // The server silently drops requests past 128 per player, so the rest wait here until earlier ones are done.
+    private static final int MAX_REQUESTED = 32;
 
     private static final Map<String, Picture> PICTURES = new Object2ObjectOpenHashMap<>();
     private static final Long2ObjectOpenHashMap<Picture> LINKED = new Long2ObjectOpenHashMap<>();
-    private static final Map<String, Download> DOWNLOADS = new Object2ObjectOpenHashMap<>();
+    private static final Map<String, Download> DOWNLOADS = new Object2ObjectLinkedOpenHashMap<>();
     private static final ConcurrentLinkedQueue<Level> DECODED = new ConcurrentLinkedQueue<>();
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(
         new ThreadFactoryBuilder().setNameFormat("PowerToolClassic image loader")
@@ -117,6 +120,8 @@ public class ImageStore {
         public float lodBias;
         public long lastDrawn;
         public volatile long failedAt, retryMs = RETRY_MS;
+        // Video memory a decoded picture found no room for; it is decoded again only once that much can be had.
+        private volatile long missingBytes;
         // Decoded frames waiting for upload, and how far the upload got; only the render thread uploads.
         public volatile int[][] pending;
         public int uploadedFrames, uploadedRows;
@@ -153,7 +158,13 @@ public class ImageStore {
         public void fail(long retry) {
             failedAt = Minecraft.getSystemTime();
             retryMs = retry;
+            missingBytes = 0;
             state = FAILED;
+        }
+
+        public void waitForRoom(long bytes) {
+            fail(NO_ROOM_RETRY_MS);
+            missingBytes = bytes;
         }
 
         @Override
@@ -170,13 +181,13 @@ public class ImageStore {
     private static class Download {
 
         private final Level level;
-        private final long requestedAt;
+        private boolean requested;
+        private long requestedAt;
         private ImageAssembly assembly;
         private long lastData;
 
-        private Download(Level level, long requestedAt) {
+        private Download(Level level) {
             this.level = level;
-            this.requestedAt = requestedAt;
         }
     }
 
@@ -276,10 +287,28 @@ public class ImageStore {
     }
 
     private static void requestDownload(Level level) {
-        final String key = level.picture.key + level.part;
-        if (DOWNLOADS.containsKey(key)) return;
-        DOWNLOADS.put(key, new Download(level, Minecraft.getSystemTime()));
-        PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketImageRequest(level.picture.key, level.part));
+        DOWNLOADS.putIfAbsent(level.picture.key + level.part, new Download(level));
+    }
+
+    private static void sendRequests() {
+        int free = MAX_REQUESTED;
+        for (Download download : DOWNLOADS.values()) {
+            if (download.requested) free--;
+        }
+        sendRequests(ImageParts.FULL, sendRequests(ImageParts.THUMBNAIL, free));
+    }
+
+    private static int sendRequests(int part, int free) {
+        for (Download download : DOWNLOADS.values()) {
+            if (free <= 0) return 0;
+            final Level level = download.level;
+            if (download.requested || level.part != part) continue;
+            download.requested = true;
+            download.requestedAt = Minecraft.getSystemTime();
+            PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketImageRequest(level.picture.key, part));
+            free--;
+        }
+        return free;
     }
 
     // A link is downloaded and shrunk once per session on the import thread; the result is cached like a server
@@ -450,11 +479,14 @@ public class ImageStore {
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || ++ticks < SWEEP_TICKS) return;
+        if (event.phase != TickEvent.Phase.END) return;
+        if (!DOWNLOADS.isEmpty()) sendRequests();
+        if (++ticks < SWEEP_TICKS) return;
         ticks = 0;
         final long now = Minecraft.getSystemTime();
         DOWNLOADS.values()
             .removeIf(download -> {
+                if (!download.requested) return false;
                 final boolean stale = download.lastData > 0 ? now - download.lastData > STALLED_MS
                     : now - download.requestedAt > QUEUED_MS;
                 if (stale) download.level.fail(RETRY_MS);
@@ -474,8 +506,12 @@ public class ImageStore {
     }
 
     private static void sweep(Level level, long now, long releaseMs) {
-        if (level.state == FAILED && now - level.failedAt > level.retryMs) level.state = IDLE;
-        else if (level.state == READY && now - level.lastDrawn > releaseMs) freeLevel(level);
+        if (level.state == FAILED) {
+            final boolean wait = level.missingBytes > 0 && now - level.lastDrawn <= releaseMs
+                && !level.budget()
+                    .canMakeRoom(level.missingBytes, now);
+            if (!wait && now - level.failedAt > level.retryMs) level.state = IDLE;
+        } else if (level.state == READY && now - level.lastDrawn > releaseMs) freeLevel(level);
     }
 
     private static void freeLevel(Level level) {

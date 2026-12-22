@@ -96,6 +96,7 @@ public class ImageDataTest {
         loaded.readFromNBT(tag);
         assertTrue(loaded.isLink(), "it loads as a link");
         assertEquals(7, loaded.linkId, "the link id is saved");
+        assertEquals(PLAYER, loaded.addedBy, "who added the link is saved");
         assertEquals(300, loaded.imageWidth, "the shape is saved");
         assertEquals(64, loaded.settings.pixelateSide, "the pixelateSide size is saved");
         assertTrue(display.setImage(HASH, 10, 10, 1, PLAYER), "switching back to a stored image works");
