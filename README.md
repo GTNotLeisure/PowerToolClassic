@@ -35,7 +35,7 @@ Project floating text anywhere in the world. By default, the player who placed a
 - **JSON Holographic Sign**
   - Accepts one vanilla JSON text component per line (same syntax as `/tellraw`).
   - Supports `hoverEvent` (displayed below the sign while looking at it) and `clickEvent`.
-  - `run_command` always executes with the clicking player's own permissions. For safety, click commands only run on signs last edited by an operator by default (configurable).
+  - `run_command` always executes with the clicking player's own permissions. For safety, click commands only run on signs whose content was last changed by an operator by default (configurable). An operator opening a sign or changing its style does not approve its commands, and any later change by another player takes the approval back.
 - **Animated Text Effects** *(optional: GTNLLib)*
   - Plain and JSON signs support GTNLLib's animated text markup using `&{effect}` before the text and `&r` to end the effect.
   - Examples: `&{er}Rainbow` (exotic rainbow), `&{ba}Gold` (burnished auric), `&{ba;#fc0;2}Fast gold` (custom color, double speed).
@@ -198,7 +198,7 @@ The following keys exist under each display category (`holographic_sign`, `recip
 | `maxLineLength` | `256` | 16–1024 | Maximum characters per line (also applies to hyperlink sign text) |
 | `placeholderRefreshTicks` | `20` | 5–1200 | Interval (in ticks) between refreshes of `{online}` and `{score:...}` |
 | `allowClickCommands` | `true` | `true` / `false` | Whether `run_command` click events on JSON signs are allowed to run |
-| `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | Restrict `run_command` execution to JSON signs last edited by an operator |
+| `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | Restrict `run_command` execution to JSON signs whose content was last changed by an operator |
 | `textEffectDistance` | `32` | 0–256 | **(Client)** Distance (in blocks) within which GTNLLib text effects animate; `0` disables them |
 | `linkPrefix` | empty | string | Prefix rendered before hyperlink sign text (requires a world restart) |
 

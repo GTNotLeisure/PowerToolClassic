@@ -6,6 +6,8 @@ package com.powertoolclassic.client.sign;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
@@ -14,7 +16,9 @@ import java.util.regex.Pattern;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.util.StatCollector;
+import net.minecraft.world.World;
 
 import com.cleanroommc.modularui.api.drawable.IDrawable;
 import com.cleanroommc.modularui.api.drawable.IKey;
@@ -40,6 +44,9 @@ import com.powertoolclassic.sign.TileHoloSign;
 import com.powertoolclassic.sign.TileHoloSignLink;
 import com.powertoolclassic.sign.TileHoloSignRawJson;
 
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+
 public class HoloSignGui implements EditorScreen.Listener {
 
     private static final int LEFT_WIDTH = 200, RIGHT_WIDTH = 216, COLUMN_GAP = 10, PADDING = 7;
@@ -53,22 +60,44 @@ public class HoloSignGui implements EditorScreen.Listener {
     private static final Pattern HEX_COLOR = Pattern.compile("[0-9a-fA-F]{6}|[0-9a-fA-F]{8}");
     private static final Pattern HEX_INPUT = Pattern.compile("[0-9a-fA-F]*");
 
+    // What the player typed when an editor had to close without saving, by sign; the next editor there starts with it.
+    // Not kept on the sign, which is gone once its chunk unloads.
+    private static final Map<World, Map<List<Object>, NBTTagCompound>> DRAFTS = new WeakHashMap<>();
+
     private final TileHoloSign sign;
-    private final NBTTagCompound state;
+    private final NBTTagCompound original, state;
+    private final List<String> originalShown;
     private final PanelControls controls = new PanelControls();
     private String colorText;
     private boolean closed;
 
     private HoloSignGui(TileHoloSign sign) {
         this.sign = sign;
-        this.state = sign.writeEditTag();
+        this.original = sign.writeEditTag();
+        this.originalShown = sign.shownLines;
+        final NBTTagCompound draft = drafts(sign).remove(keyOf(sign));
+        this.state = draft != null ? TileHoloSign.continueEdit(draft, original) : (NBTTagCompound) original.copy();
         this.colorText = String.format(Locale.ROOT, "%08X", state.getInteger(TileHoloSign.TAG_COLOR));
     }
 
+    private static Map<List<Object>, NBTTagCompound> drafts(TileHoloSign sign) {
+        return DRAFTS.computeIfAbsent(sign.getWorldObj(), world -> new Object2ObjectOpenHashMap<>());
+    }
+
+    private static List<Object> keyOf(TileHoloSign sign) {
+        return ObjectList.of(sign.getClass(), sign.xCoord, sign.yCoord, sign.zCoord);
+    }
+
     public static void open(TileHoloSign sign) {
+        // With a slow connection, holding the button asks for the editor again before it shows.
+        if (EditorScreen.listenerOf(Minecraft.getMinecraft().currentScreen) instanceof HoloSignGui open
+            && open.sign == sign) return;
         final HoloSignGui gui = new HoloSignGui(sign);
-        sign.clientEditing = true;
+        sign.startClientEdit();
         EditorScreen.open(gui.buildPanel(), gui);
+        if (gui.state.equals(gui.original)) return;
+        gui.preview();
+        sign.showRawLinesForPreview();
     }
 
     private ModularPanel buildPanel() {
@@ -301,17 +330,16 @@ public class HoloSignGui implements EditorScreen.Listener {
         sign.readEditTag(state, false);
     }
 
+    private boolean isPresent(Minecraft mc) {
+        return !sign.isInvalid() && mc.theWorld != null
+            && mc.thePlayer != null
+            && mc.theWorld.getTileEntity(sign.xCoord, sign.yCoord, sign.zCoord) == sign;
+    }
+
     @Override
     public void update() {
         final Minecraft mc = Minecraft.getMinecraft();
-        if (sign.isInvalid() || mc.theWorld == null
-            || mc.thePlayer == null
-            || !EditPermission.isInRange(mc.thePlayer, sign)
-            || mc.theWorld.getTileEntity(sign.xCoord, sign.yCoord, sign.zCoord) != sign) {
-            closed = true;
-            sign.clientEditing = false;
-            ClientGUI.close();
-        }
+        if (!isPresent(mc) || !EditPermission.isInRange(mc.thePlayer, sign)) ClientGUI.close();
     }
 
     @Override
@@ -319,10 +347,25 @@ public class HoloSignGui implements EditorScreen.Listener {
 
     @Override
     public void closed() {
-        sign.clientEditing = false;
         if (closed) return;
         closed = true;
-        preview();
-        PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketUpdateSign(sign, state));
+        final Minecraft mc = Minecraft.getMinecraft();
+        final boolean changed = !state.equals(original);
+        final NBTTagCompound changes = TileHoloSign.changes(state, original);
+        final boolean reachable = isPresent(mc) && EditPermission.isInRange(mc.thePlayer, sign);
+        if (changed && reachable && TileHoloSign.canSave(state)) {
+            sign.clientEditing = false;
+            preview();
+            PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketUpdateSign(sign, changes));
+            return;
+        }
+        sign.cancelClientEdit(original, originalShown);
+        // A sign that is only out of sight, or got too much text, can be opened again; a broken one or one of another
+        // world cannot.
+        if (!changed || sign.isInvalid() || mc.thePlayer == null || sign.getWorldObj() != mc.theWorld) return;
+        drafts(sign).put(keyOf(sign), changes);
+        mc.thePlayer.addChatMessage(
+            new ChatComponentTranslation(
+                reachable ? "powertoolclassic.sign.too_large_kept" : "powertoolclassic.sign.draft_kept"));
     }
 }

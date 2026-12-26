@@ -53,8 +53,7 @@ public class PacketUpdateSign implements IMessage {
         final World world = player.worldObj;
         final boolean wasLit = sign.lit, wasByOp = sign.editedByOp;
         final NBTTagCompound before = sign.writeEditTag();
-        sign.readEditTag(tag, true);
-        sign.editedByOp = EditPermission.isOperator(player);
+        sign.readPlayerEdit(tag, EditPermission.isOperator(player));
         sign.refreshShownLines();
         if (!SyncSize.fits(sign)) {
             sign.readEditTag(before, false);

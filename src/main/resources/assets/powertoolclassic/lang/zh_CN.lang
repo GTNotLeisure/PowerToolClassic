@@ -43,6 +43,8 @@ powertoolclassic.sign.tooltip.link_holographic_sign=右键打开链接（会先�
 powertoolclassic.sign.tooltip.raw_json_holographic_sign=每行一段 JSON 文本，支持悬停和点击事件
 powertoolclassic.sign.bad_url=链接必须以 http 或 https 开头
 powertoolclassic.sign.command_disabled=此告示牌已禁用命令
+powertoolclassic.sign.draft_kept=你离告示牌太远，内容未保存。重新打开它可继续编辑
+powertoolclassic.sign.too_large_kept=文字太多，告示牌存不下，内容未保存。重新打开它可继续修改
 
 powertoolclassic.sign.gui.title.holographic_sign=编辑全息告示牌
 powertoolclassic.sign.gui.title.link_holographic_sign=编辑超链接全息告示牌
@@ -179,7 +181,7 @@ powertoolclassic.config.holographic_sign.placeholderRefreshTicks.tooltip={online
 powertoolclassic.config.holographic_sign.allowClickCommands=允许点击命令
 powertoolclassic.config.holographic_sign.allowClickCommands.tooltip=玩家右键 JSON 告示牌时，是否允许执行 run_command 点击事件。命令始终以点击者自身权限执行。
 powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor=命令需管理员编辑
-powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor.tooltip=仅允许执行最后由管理员编辑过的告示牌上的点击命令。
+powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor.tooltip=仅允许执行内容最后由管理员修改的告示牌上的点击命令；之后其他玩家改动任何一处，批准即失效。管理员只打开查看或只改样式不算批准。
 powertoolclassic.config.holographic_sign.linkPrefix=链接前缀
 powertoolclassic.config.holographic_sign.linkPrefix.tooltip=显示在超链接告示牌文字前的固定前缀，支持 § 格式代码。\n重新进入世界后生效。
 powertoolclassic.config.holographic_sign.textEffectDistance=文字特效距离

@@ -43,6 +43,8 @@ powertoolclassic.sign.tooltip.link_holographic_sign=Right-click to open link (as
 powertoolclassic.sign.tooltip.raw_json_holographic_sign=One JSON text component per line, supports hover and click events
 powertoolclassic.sign.bad_url=Link must start with http:// or https://
 powertoolclassic.sign.command_disabled=Commands are disabled on this sign
+powertoolclassic.sign.draft_kept=You moved too far away, so the sign was not saved. Open it again to go on with your edit
+powertoolclassic.sign.too_large_kept=Too much text for one sign, so it was not saved. Open it again to shorten it
 
 powertoolclassic.sign.gui.title.holographic_sign=Edit Holographic Sign
 powertoolclassic.sign.gui.title.link_holographic_sign=Edit Hyperlink Holographic Sign
@@ -179,7 +181,7 @@ powertoolclassic.config.holographic_sign.placeholderRefreshTicks.tooltip=Interva
 powertoolclassic.config.holographic_sign.allowClickCommands=Allow click commands
 powertoolclassic.config.holographic_sign.allowClickCommands.tooltip=Allow run_command click events on JSON signs when right-clicked. Commands always run with the clicking player's own permissions.
 powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor=Click commands need operator editor
-powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor.tooltip=Only run click commands on signs last edited by an operator.
+powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor.tooltip=Only run click commands on signs whose content was last changed by an operator, until another player changes anything on them. An operator opening a sign or changing its style is no approval.
 powertoolclassic.config.holographic_sign.linkPrefix=Link prefix
 powertoolclassic.config.holographic_sign.linkPrefix.tooltip=Prefix shown before hyperlink sign text (supports § formatting codes).\nTakes effect after rejoining the world.
 powertoolclassic.config.holographic_sign.textEffectDistance=Text effect distance
