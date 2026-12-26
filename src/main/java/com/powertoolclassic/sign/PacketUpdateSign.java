@@ -61,7 +61,7 @@ public class PacketUpdateSign implements IMessage {
             sign.editedByOp = wasByOp;
             sign.refreshShownLines();
             EditGate.tell(player, "powertoolclassic.gui.too_large");
-            world.markBlockForUpdate(x, y, z);
+            EditGate.resync(player, sign);
             return;
         }
         if (wasLit != sign.lit) {
