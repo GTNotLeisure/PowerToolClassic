@@ -35,6 +35,7 @@ public class ItemModel extends RenderItem {
     private static final ItemModel INSTANCE = new ItemModel();
     private static final RenderItem ICON_RENDERER = new RenderItem();
     private static final float ICON_SIZE = 16;
+    private static final float GUI_ITEM_LIFT = 50;
     private static final float ICON_DEPTH = 0.01F;
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
     private static final Matrix4f PLACE = new Matrix4f(), BACK = new Matrix4f(), EYE_SQUASH = new Matrix4f();
@@ -114,6 +115,9 @@ public class ItemModel extends RenderItem {
             GL11.glEnable(GL12.GL_RESCALE_NORMAL);
             GL11.glColor4f(1, 1, 1, 1);
             RenderHelper.enableGUIStandardItemLighting();
+            // Why: renderItemAndEffectIntoGUI adds 50 pixels of height, which would lift the icon blocks off its
+            // display.
+            ICON_RENDERER.zLevel = -GUI_ITEM_LIFT;
             ICON_RENDERER.renderItemAndEffectIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, 0, 0);
         } finally {
             ICON_RENDERER.zLevel = 0;
