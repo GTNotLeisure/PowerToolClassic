@@ -22,6 +22,7 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
 
     private static final String TAG_FACING = "Facing", TAG_OWNER_MOST = "OwnerMost", TAG_OWNER_LEAST = "OwnerLeast";
     private static final double HINT_BOTTOM = 1.05;
+    public static final int BEAM_PASS = 1;
 
     public int facing;
     public UUID owner;
@@ -59,8 +60,18 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
         return !hidesBase() && !hasContent();
     }
 
+    public boolean showsBeam() {
+        return settings instanceof ScreenPlacement screen && screen.showBeam && !hidesBase();
+    }
+
     protected boolean hasContent() {
         return true;
+    }
+
+    // Why: light drawn before water and glass would hide them, so the beam waits for the pass after them.
+    @Override
+    public boolean shouldRenderInPass(int pass) {
+        return super.shouldRenderInPass(pass) || pass == BEAM_PASS && showsBeam();
     }
 
     public double hintLift(double bottom) {

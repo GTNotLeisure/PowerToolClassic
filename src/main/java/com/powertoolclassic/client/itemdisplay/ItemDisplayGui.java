@@ -88,18 +88,13 @@ public class ItemDisplayGui extends PanelEditor<ItemSettings> {
                             changed();
                         })))
             .child(
-                PanelControls.pair(
+                switchButton(
                     COLUMN,
-                    switchButton(
-                        "powertoolclassic.item_display.gui.advanced",
-                        () -> settings.showAdvanced,
-                        v -> settings.showAdvanced = v,
-                        () -> settings.showTooltip),
-                    switchButton(
-                        "powertoolclassic.gui.base",
-                        () -> settings.showBase,
-                        v -> settings.showBase = v,
-                        () -> !settings.isMounted())))
+                    "powertoolclassic.item_display.gui.advanced",
+                    () -> settings.showAdvanced,
+                    v -> settings.showAdvanced = v,
+                    () -> settings.showTooltip))
+            .child(baseRow(settings))
             .child(
                 switchButton(
                     COLUMN,

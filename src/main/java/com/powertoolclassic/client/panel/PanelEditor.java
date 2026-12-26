@@ -17,6 +17,7 @@ import com.powertoolclassic.client.mui.EditorScreen;
 import com.powertoolclassic.client.mui.Widgets;
 import com.powertoolclassic.panel.PacketOpenEditor;
 import com.powertoolclassic.panel.PanelPlacement;
+import com.powertoolclassic.panel.ScreenPlacement;
 import com.powertoolclassic.panel.SettingsCopy;
 import com.powertoolclassic.panel.TileDisplay;
 import com.powertoolclassic.permission.EditPermission;
@@ -125,6 +126,21 @@ public abstract class PanelEditor<S extends PanelPlacement & SettingsCopy<S>> im
                 setter.accept(!getter.getAsBoolean());
                 changed();
             });
+    }
+
+    protected IWidget baseRow(ScreenPlacement screen) {
+        return PanelControls.pair(
+            COLUMN,
+            switchButton(
+                "powertoolclassic.gui.base",
+                () -> screen.showBase,
+                v -> screen.showBase = v,
+                () -> !screen.isMounted()),
+            switchButton(
+                "powertoolclassic.gui.beam",
+                () -> screen.showBeam,
+                v -> screen.showBeam = v,
+                () -> !tile.hidesBase()));
     }
 
     @Override

@@ -164,12 +164,14 @@ public class PanelGeometry {
         final double centerX = tile.xCoord + settings.centerX();
         final double centerY = tile.yCoord + settings.centerY();
         final double centerZ = tile.zCoord + settings.centerZ();
-        return AxisAlignedBB.getBoundingBox(
-            centerX - reach,
-            centerY - 1 - extra,
-            centerZ - reach,
-            centerX + reach,
-            centerY + reach * 2,
-            centerZ + reach);
+        return AxisAlignedBB
+            .getBoundingBox(
+                centerX - reach,
+                centerY - 1 - extra,
+                centerZ - reach,
+                centerX + reach,
+                centerY + reach * 2,
+                centerZ + reach)
+            .func_111270_a(block);
     }
 }

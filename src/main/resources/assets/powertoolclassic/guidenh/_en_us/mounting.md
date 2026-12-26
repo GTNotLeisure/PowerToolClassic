@@ -37,4 +37,5 @@ Item, machine status, and image displays share these settings:
 - **Size** (mounted only): **Auto** fits the panel to its content; **Fixed** sets the width and height in pixels (4–256 px, 16 px per block, up to 16 blocks) for wall screens spanning multiple blocks.
 - **Background opacity**: fades the panel or tooltip background while keeping text and pictures solid.
 - **Base**: a floating display shows its base model while it has nothing to display and hides it once it has content. Turn this on to keep the base with content too (mounted displays have no base).
+- **Beam**: off by default. Turn this on to project a cone of light from the base; it reaches up to the content and follows its Y offset and scale. It only shows together with the base.
 - **Position, scale, and rotation**: offsets move the panel away from its block, scale resizes it, and rotation turns it; a locked direction keeps it facing one way instead of following the player.

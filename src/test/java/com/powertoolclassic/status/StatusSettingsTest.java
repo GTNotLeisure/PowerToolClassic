@@ -32,6 +32,28 @@ public class StatusSettingsTest {
     }
 
     @Test
+    public void beamToggle() {
+        assertFalse(new StatusSettings().showBeam, "new displays have no beam");
+        final StatusSettings lit = new StatusSettings();
+        lit.showBeam = true;
+        final NBTTagCompound tag = new NBTTagCompound();
+        lit.write(tag);
+        final StatusSettings loaded = new StatusSettings();
+        loaded.read(tag);
+        assertTrue(loaded.showBeam, "a beam turned on is saved");
+        final StatusSettings old = new StatusSettings();
+        old.read(new NBTTagCompound());
+        assertFalse(old.showBeam, "displays saved before the setting have no beam");
+        final ByteBuf buf = Unpooled.buffer();
+        lit.write(buf);
+        final StatusSettings received = StatusSettings.read(buf);
+        assertTrue(received.showBeam, "a beam turned on crosses the network");
+        assertFalse(received.showBase, "without turning the base on");
+        assertTrue(lit.copy().showBeam, "a copy keeps the beam");
+        assertFalse(lit.sameAs(new StatusSettings()), "toggling the beam counts as a change to send");
+    }
+
+    @Test
     public void mountSize() {
         final StatusSettings wide = new StatusSettings();
         wide.mountWidth = 200;

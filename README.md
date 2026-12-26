@@ -126,7 +126,7 @@ Every display and holographic sign can be mounted flush onto any block face like
 - **Behavior & layout**
   - Mounted displays render as flat, collision-free plates with **follow-player** and **double-sided** disabled. Breaking the block behind leaves the plate in place.
   - **Holographic signs & recipe displays**: Rotation snaps to 90° steps, and scale/offset are disabled.
-  - **Item, machine status & image displays**: Keep free rotation, scale (up to 16 blocks on the longest side), and offset. They can also switch **Size** between **Auto** and **Fixed** (`4–256` px, 16 px per block, up to 16×16 blocks for wall screens), and share **Background opacity** and floating **Base** stand toggles.
+  - **Item, machine status & image displays**: Keep free rotation, scale (up to 16 blocks on the longest side), and offset. They can also switch **Size** between **Auto** and **Fixed** (`4–256` px, 16 px per block, up to 16×16 blocks for wall screens), and share **Background opacity** and floating **Base** stand and light **Beam** toggles.
 - **Interaction**
   - A **plain right-click** passes through to the block behind (so machine GUIs open normally; if the block behind has no GUI, the display's settings open instead).
   - **Sneak + right-click with an empty hand** always opens the display's settings.

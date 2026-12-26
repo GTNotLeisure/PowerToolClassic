@@ -102,18 +102,13 @@ public class MachineStatusGui extends PanelEditor<StatusSettings> {
                         v -> settings.showTail = v,
                         () -> !showsScannerContent())))
             .child(
-                PanelControls.pair(
+                switchButton(
                     COLUMN,
-                    switchButton(
-                        "powertoolclassic.machine_status.gui.advanced",
-                        () -> settings.showAdvanced,
-                        v -> settings.showAdvanced = v,
-                        () -> settings.showBody && !showsScannerContent()),
-                    switchButton(
-                        "powertoolclassic.gui.base",
-                        () -> settings.showBase,
-                        v -> settings.showBase = v,
-                        () -> !settings.isMounted())))
+                    "powertoolclassic.machine_status.gui.advanced",
+                    () -> settings.showAdvanced,
+                    v -> settings.showAdvanced = v,
+                    () -> settings.showBody && !showsScannerContent()))
+            .child(baseRow(settings))
             .child(
                 PanelControls.pair(
                     COLUMN,

@@ -6,6 +6,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.StatCollector;
 
 import com.powertoolclassic.client.compat.ClientMods;
+import com.powertoolclassic.client.panel.DisplayBeam;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
 import com.powertoolclassic.client.panel.PanelDraw;
 import com.powertoolclassic.panel.PanelGeometry;
@@ -20,6 +21,10 @@ public class StatusRenderer extends TileEntitySpecialRenderer {
     @Override
     public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float partialTicks) {
         if (!(tile instanceof TileMachineStatus display) || ClientMods.isShadowPass()) return;
+        if (DisplayBeam.isBeamPass()) {
+            DisplayBeam.WIDE.draw(display, x, y, z);
+            return;
+        }
         if (OffscreenCanvas.isAvailable()) {
             StatusPanels.render(display, x, y, z);
             return;

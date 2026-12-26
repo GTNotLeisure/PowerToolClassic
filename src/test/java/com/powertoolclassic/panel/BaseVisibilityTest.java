@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.AxisAlignedBB;
 
 import org.junit.jupiter.api.Test;
 
 import com.powertoolclassic.imagedisplay.ImageHash;
 import com.powertoolclassic.imagedisplay.TileImageDisplay;
 import com.powertoolclassic.itemdisplay.TileItemDisplay;
+import com.powertoolclassic.recipe.TileRecipeDisplay;
 import com.powertoolclassic.status.TileMachineStatus;
 
 public class BaseVisibilityTest {
@@ -23,6 +25,9 @@ public class BaseVisibilityTest {
         final TileItemDisplay display = new TileItemDisplay();
         assertFalse(display.hidesBase(), "an item display without an item shows its base");
         assertTrue(display.showsSymbol(), "and the symbol above it");
+        assertFalse(display.showsBeam(), "without a beam, which starts turned off");
+        display.settings.showBeam = true;
+        assertTrue(display.showsBeam(), "a beam turned on shows on an empty display too");
         display.item = new ItemStack(new Item());
         assertTrue(display.hidesBase(), "an item display with an item hides its base");
         checkSetting(display, display.settings);
@@ -51,11 +56,38 @@ public class BaseVisibilityTest {
     }
 
     private static void checkSetting(TileDisplay<?> filled, ScreenPlacement settings) {
+        settings.showBeam = true;
+        assertFalse(filled.showsBeam(), "a hidden base has no beam");
         settings.showBase = true;
         assertFalse(filled.hidesBase(), "a base turned on by the player stays with content");
         assertFalse(filled.showsSymbol(), "the symbol above the base never covers content");
+        assertTrue(filled.showsBeam(), "the beam stays with the base");
+        assertTrue(filled.shouldRenderInPass(TileDisplay.BEAM_PASS), "so the display is drawn in the beam's pass too");
+        settings.showBeam = false;
+        assertFalse(filled.showsBeam(), "a beam turned off is gone");
+        assertFalse(filled.hidesBase(), "while its base stays");
+        assertFalse(filled.shouldRenderInPass(TileDisplay.BEAM_PASS), "and the display is only drawn once");
+        settings.showBeam = true;
         settings.mountSide = FLOOR_SIDE;
         assertTrue(filled.hidesBase(), "a mounted display never shows its base");
+        assertFalse(filled.showsBeam(), "nor a beam");
+        assertFalse(filled.shouldRenderInPass(TileDisplay.BEAM_PASS), "so it is only drawn once");
+        assertTrue(filled.shouldRenderInPass(0), "its content is still drawn");
+    }
+
+    @Test
+    public void recipeDisplay() {
+        assertFalse(new TileRecipeDisplay().showsBeam(), "a recipe display has no base and no beam");
+    }
+
+    @Test
+    public void baseInRenderBox() {
+        final TileItemDisplay display = new TileItemDisplay();
+        display.xCoord = 10;
+        display.yCoord = 64;
+        display.settings.offsetY = 1000;
+        final AxisAlignedBB box = PanelGeometry.renderBounds(display, display.settings, 0, 0);
+        assertTrue(box.minY <= 64 && box.maxY >= 74, "the render box holds both the base and content moved far away");
     }
 
     @Test

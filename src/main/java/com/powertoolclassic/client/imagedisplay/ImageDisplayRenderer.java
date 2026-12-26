@@ -12,6 +12,7 @@ import net.minecraft.util.StatCollector;
 import org.lwjgl.opengl.GL11;
 
 import com.powertoolclassic.client.compat.ClientMods;
+import com.powertoolclassic.client.panel.DisplayBeam;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
 import com.powertoolclassic.client.panel.PanelDraw;
 import com.powertoolclassic.client.panel.ScreenPanel;
@@ -34,7 +35,9 @@ public class ImageDisplayRenderer extends TileEntitySpecialRenderer {
 
     @Override
     public void renderTileEntityAt(TileEntity tile, double x, double y, double z, float partialTicks) {
-        if (tile instanceof TileImageDisplay display && !ClientMods.isShadowPass()) render(display, x, y, z);
+        if (!(tile instanceof TileImageDisplay display) || ClientMods.isShadowPass()) return;
+        if (DisplayBeam.isBeamPass()) DisplayBeam.WIDE.draw(display, x, y, z);
+        else render(display, x, y, z);
     }
 
     private static void render(TileImageDisplay display, double x, double y, double z) {

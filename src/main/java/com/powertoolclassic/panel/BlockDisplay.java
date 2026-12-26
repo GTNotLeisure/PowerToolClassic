@@ -60,12 +60,6 @@ public abstract class BlockDisplay<T extends TileDisplay<?>> extends BlockContai
         return super.getCollisionBoundingBoxFromPool(world, x, y, z);
     }
 
-    // Why: GTNHLib draws the light beam of the base models in the translucent pass and the rest in the solid one.
-    @Override
-    public boolean canRenderInPass(int pass) {
-        return hasBase || super.canRenderInPass(pass);
-    }
-
     public static boolean hidesBase(IBlockAccess world, int x, int y, int z) {
         return world.getTileEntity(x, y, z) instanceof TileDisplay<?>display && display.hidesBase();
     }

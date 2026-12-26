@@ -13,10 +13,10 @@ public class ScreenPlacement extends PanelPlacement {
     public static final int SIZE_AUTO = 0, SIZE_FIXED = 1;
     public static final int MAX_OPACITY = 100;
 
-    protected static final String TAG_BASE = "ShowBase", TAG_MOUNT_WIDTH = "MountPixelsWide",
+    protected static final String TAG_BASE = "ShowBase", TAG_BEAM = "ShowBeam", TAG_MOUNT_WIDTH = "MountPixelsWide",
         TAG_MOUNT_HEIGHT = "MountPixelsHigh", TAG_OPACITY = "BackgroundOpacity", TAG_SIZE_MODE = "SizeMode";
 
-    public boolean showBase;
+    public boolean showBase, showBeam;
     public int sizeMode = SIZE_AUTO;
     public int mountWidth = MOUNT_PIXELS_PER_BLOCK, mountHeight = MOUNT_PIXELS_PER_BLOCK;
     public int backgroundOpacity = MAX_OPACITY;
@@ -74,6 +74,7 @@ public class ScreenPlacement extends PanelPlacement {
     protected void copyScreen(ScreenPlacement other) {
         copyPlacement(other);
         showBase = other.showBase;
+        showBeam = other.showBeam;
         sizeMode = other.sizeMode;
         mountWidth = other.mountWidth;
         mountHeight = other.mountHeight;
@@ -91,6 +92,7 @@ public class ScreenPlacement extends PanelPlacement {
 
     protected boolean sameScreen(ScreenPlacement other) {
         return samePlacement(other) && showBase == other.showBase
+            && showBeam == other.showBeam
             && sizeMode == other.sizeMode
             && mountWidth == other.mountWidth
             && mountHeight == other.mountHeight
@@ -104,6 +106,7 @@ public class ScreenPlacement extends PanelPlacement {
         buf.writeShort(mountHeight);
         buf.writeByte(backgroundOpacity);
         buf.writeByte(sizeMode);
+        buf.writeBoolean(showBeam);
     }
 
     protected void readScreen(ByteBuf buf) {
@@ -113,11 +116,13 @@ public class ScreenPlacement extends PanelPlacement {
         mountHeight = buf.readShort();
         backgroundOpacity = buf.readByte();
         sizeMode = buf.readByte();
+        showBeam = buf.readBoolean();
     }
 
     protected void writeScreen(NBTTagCompound tag) {
         writePlacement(tag);
         tag.setBoolean(TAG_BASE, showBase);
+        tag.setBoolean(TAG_BEAM, showBeam);
         tag.setShort(TAG_MOUNT_WIDTH, (short) mountWidth);
         tag.setShort(TAG_MOUNT_HEIGHT, (short) mountHeight);
         tag.setByte(TAG_OPACITY, (byte) backgroundOpacity);
@@ -127,6 +132,7 @@ public class ScreenPlacement extends PanelPlacement {
     protected void readScreen(NBTTagCompound tag) {
         readPlacement(tag);
         showBase = readFlag(tag, TAG_BASE, showBase);
+        showBeam = readFlag(tag, TAG_BEAM, showBeam);
         mountWidth = tag.hasKey(TAG_MOUNT_WIDTH) ? tag.getShort(TAG_MOUNT_WIDTH) : MOUNT_PIXELS_PER_BLOCK;
         mountHeight = tag.hasKey(TAG_MOUNT_HEIGHT) ? tag.getShort(TAG_MOUNT_HEIGHT) : MOUNT_PIXELS_PER_BLOCK;
         backgroundOpacity = tag.hasKey(TAG_OPACITY) ? tag.getByte(TAG_OPACITY) : MAX_OPACITY;
