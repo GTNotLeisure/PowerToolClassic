@@ -1,6 +1,5 @@
 package com.powertoolclassic.client.mui;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -97,7 +96,7 @@ public class TextLines {
     public void insert(String raw) {
         final String normalized = raw.replace("\r\n", "\n")
             .replace('\r', '\n');
-        final List<String> pieces = new ObjectArrayList<>(Arrays.asList(normalized.split("\n", -1)));
+        final List<String> pieces = new ObjectArrayList<>(normalized.split("\n", -1));
         for (int i = 0; i < pieces.size(); i++) {
             pieces.set(i, ChatAllowedCharacters.filerAllowedCharacters(pieces.get(i)));
         }

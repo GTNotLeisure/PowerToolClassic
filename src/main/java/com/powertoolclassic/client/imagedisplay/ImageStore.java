@@ -3,7 +3,6 @@ package com.powertoolclassic.client.imagedisplay;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,6 +42,7 @@ import cpw.mods.fml.common.gameevent.TickEvent;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 // Pictures come from memory, then the disk cache, then the server or their link. Cache files are read, written and
 // decoded on one background thread; textures are filled on the render thread a slice per frame. The maps are only
@@ -590,7 +590,7 @@ public class ImageStore {
     }
 
     public static void releaseLink(int linkId) {
-        final List<Picture> pictures = new ArrayList<>();
+        final List<Picture> pictures = new ObjectArrayList<>();
         LINKED.long2ObjectEntrySet()
             .removeIf(entry -> {
                 if (entry.getLongKey() >>> Integer.SIZE != linkId) return false;

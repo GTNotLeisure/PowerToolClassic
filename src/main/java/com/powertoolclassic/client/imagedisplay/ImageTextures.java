@@ -1,7 +1,6 @@
 package com.powertoolclassic.client.imagedisplay;
 
 import java.nio.IntBuffer;
-import java.util.ArrayDeque;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -10,13 +9,15 @@ import org.lwjgl.opengl.GL12;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
 import com.powertoolclassic.client.panel.VideoBudget;
 
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
+
 // Moves decoded pictures into textures a slice at a time. Everything here runs on the render thread only.
 public class ImageTextures {
 
     // About 1 MB of pixels per frame keeps a screen full of new pictures from stalling a single frame.
     private static final int UPLOAD_PIXELS_PER_FRAME = 256 * 1024;
 
-    private static final ArrayDeque<ImageStore.Level> UPLOADING = new ArrayDeque<>();
+    private static final ReferenceLinkedOpenHashSet<ImageStore.Level> UPLOADING = new ReferenceLinkedOpenHashSet<>();
     private static IntBuffer uploadBuffer;
 
     private ImageTextures() {}
@@ -39,21 +40,21 @@ public class ImageTextures {
         try {
             int budget = UPLOAD_PIXELS_PER_FRAME;
             while (budget > 0 && !UPLOADING.isEmpty()) {
-                final ImageStore.Level level = UPLOADING.peek();
+                final ImageStore.Level level = UPLOADING.first();
                 if (level.pending == null || level.state != ImageStore.LOADING) {
-                    UPLOADING.poll();
+                    UPLOADING.remove(level);
                     continue;
                 }
                 final int frames = level.pending.length;
                 if (level.uploadedFrames == 0 && level.uploadedRows == 0 && !allocate(level, frames)) {
-                    UPLOADING.poll();
+                    UPLOADING.remove(level);
                     ImageStore.dropPending(level);
                     level.waitForRoom(VideoBudget.textureBytes(level.width, level.height, frames));
                     continue;
                 }
                 budget -= uploadSlice(level, budget);
                 if (level.uploadedFrames >= level.pending.length) {
-                    UPLOADING.poll();
+                    UPLOADING.remove(level);
                     ImageStore.dropPending(level);
                     level.state = ImageStore.READY;
                 }

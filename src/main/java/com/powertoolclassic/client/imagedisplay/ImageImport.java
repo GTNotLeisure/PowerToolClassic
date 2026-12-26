@@ -9,7 +9,6 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Iterator;
@@ -42,11 +41,14 @@ import com.powertoolclassic.imagedisplay.ImageLinks;
 import com.powertoolclassic.imagedisplay.ImageResample;
 import com.powertoolclassic.network.WebLinks;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+
 // Runs on the image worker thread.
 public class ImageImport {
 
     public static final String IMAGES_FOLDER = PowerToolClassic.MODID + "/images";
-    public static final List<String> EXTENSIONS = Arrays.asList(".png", ".jpg", ".jpeg", ".gif");
+    public static final List<String> EXTENSIONS = ObjectList.of(".png", ".jpg", ".jpeg", ".gif");
     public static final int[] PIXELATE_SIDES = { 0, 16, 32, 64, 128, 256 };
     public static final int SMALL_SIDE = 128;
     public static final long MAX_SOURCE_BYTES = 32L * 1024 * 1024;
@@ -167,7 +169,7 @@ public class ImageImport {
     public static List<File> listImages(File folder) {
         final File[] files = folder.listFiles(file -> file.isFile() && isImageName(file.getName()));
         if (files == null) return Collections.emptyList();
-        final List<File> sorted = new ArrayList<>(Arrays.asList(files));
+        final List<File> sorted = new ObjectArrayList<>(files);
         sorted.sort(
             (a, b) -> a.getName()
                 .compareToIgnoreCase(b.getName()));

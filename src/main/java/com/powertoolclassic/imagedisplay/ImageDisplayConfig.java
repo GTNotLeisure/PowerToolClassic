@@ -1,6 +1,5 @@
 package com.powertoolclassic.imagedisplay;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -9,6 +8,8 @@ import net.minecraftforge.common.config.Configuration;
 
 import com.powertoolclassic.panel.PlacementLimits;
 import com.powertoolclassic.permission.EditPermission;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ImageDisplayConfig {
 
@@ -161,7 +162,7 @@ public class ImageDisplayConfig {
             DEFAULT_LINK_MODE,
             "Who may set an image from a web link: off, ops or all. The server stores only the link; each player downloads it.",
             MODES);
-        linkAllowedHosts = Arrays.asList(
+        linkAllowedHosts = new ObjectArrayList<>(
             configuration.getStringList(
                 "linkAllowedHosts",
                 CONFIG_CATEGORY,

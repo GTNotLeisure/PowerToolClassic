@@ -1,6 +1,5 @@
 package com.powertoolclassic.imagedisplay;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +18,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
@@ -173,7 +173,7 @@ public class ImageIndex {
 
     // The check must answer true when it cannot tell, or images on unloaded displays would be deleted.
     public List<Entry> expired(long now, long unusedMs, boolean all, BiPredicate<String, Place> stillShows) {
-        final List<Entry> expired = new ArrayList<>();
+        final List<Entry> expired = new ObjectArrayList<>();
         for (Entry entry : entries.values()) {
             changed(entry.prune(place -> stillShows.test(entry.hash, place), now));
             if (entry.places.isEmpty() && (all || now - entry.unusedSince >= unusedMs)) expired.add(entry);
@@ -187,7 +187,7 @@ public class ImageIndex {
     }
 
     public List<Entry> uploadedBy(UUID uploader) {
-        final List<Entry> found = new ArrayList<>();
+        final List<Entry> found = new ObjectArrayList<>();
         for (Entry entry : entries.values()) {
             if (uploader.equals(entry.uploader)) found.add(entry);
         }
@@ -240,7 +240,7 @@ public class ImageIndex {
     // Banned links are kept, so they stay refused.
     public int expireLinks(long now, long unusedMs, BiPredicate<Integer, Place> stillShows) {
         int removed = 0;
-        for (LinkEntry entry : new ArrayList<>(links.values())) {
+        for (LinkEntry entry : new ObjectArrayList<>(links.values())) {
             linksChanged(entry.prune(place -> stillShows.test(entry.id, place), now));
             if (entry.banned || !entry.places.isEmpty() || now - entry.unusedSince < unusedMs) continue;
             links.remove(entry.id);

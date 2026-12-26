@@ -1,13 +1,14 @@
 package com.powertoolclassic;
 
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
+
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
 public class PtcCommand extends CommandBase {
 
@@ -20,7 +21,7 @@ public class PtcCommand extends CommandBase {
         List<String> complete(ICommandSender sender, String[] args);
     }
 
-    public static final Map<String, Subcommand> SUBCOMMANDS = new LinkedHashMap<>();
+    public static final Map<String, Subcommand> SUBCOMMANDS = new Object2ObjectLinkedOpenHashMap<>();
     private static final int OPERATOR_LEVEL = 2;
     private static final String USAGE = "powertoolclassic.command.usage";
 

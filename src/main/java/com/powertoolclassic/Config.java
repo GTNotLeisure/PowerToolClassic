@@ -1,8 +1,6 @@
 package com.powertoolclassic;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import net.minecraftforge.common.config.ConfigCategory;
@@ -16,10 +14,13 @@ import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.sign.HoloSigns;
 import com.powertoolclassic.status.MachineStatusConfig;
 
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
+
 public class Config {
 
     public static final String LANG_PREFIX = PowerToolClassic.MODID + ".config.";
-    public static final List<String> CATEGORIES = Arrays.asList(
+    public static final List<String> CATEGORIES = ObjectList.of(
         Configuration.CATEGORY_GENERAL,
         HoloSigns.CONFIG_CATEGORY,
         RecipeDisplays.CONFIG_CATEGORY,
@@ -39,8 +40,8 @@ public class Config {
 
     public static final String VIEW_DISTANCE = "viewDistance";
     public static final String OLD_SIGN_CATEGORY = "signs", OLD_PLACEHOLDER_INTERVAL = "placeholderInterval";
-    public static final List<String> RETIRED_VIEW_DISTANCE_CATEGORIES = Arrays
-        .asList(RecipeDisplays.CONFIG_CATEGORY, MachineStatusConfig.CONFIG_CATEGORY);
+    public static final List<String> RETIRED_VIEW_DISTANCE_CATEGORIES = ObjectList
+        .of(RecipeDisplays.CONFIG_CATEGORY, MachineStatusConfig.CONFIG_CATEGORY);
 
     private Config() {}
 
@@ -55,7 +56,7 @@ public class Config {
         if (configuration.hasCategory(OLD_SIGN_CATEGORY)) {
             final ConfigCategory old = configuration.getCategory(OLD_SIGN_CATEGORY);
             final ConfigCategory signs = configuration.getCategory(HoloSigns.CONFIG_CATEGORY);
-            for (String name : new ArrayList<>(old.keySet())) {
+            for (String name : new ObjectArrayList<>(old.keySet())) {
                 if (!signs.containsKey(name)) configuration.moveProperty(OLD_SIGN_CATEGORY, name, signs.getName());
             }
             configuration.removeCategory(old);
