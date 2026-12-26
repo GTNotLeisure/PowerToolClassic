@@ -74,7 +74,7 @@ public class ImageDataTest {
         assertEquals(12, loaded.imageFrames, "the frame count is saved");
         assertEquals(PLAYER, loaded.addedBy, "who added the image is saved");
         assertTrue(settings.sameAs(loaded.settings), "the settings are saved");
-        assertTrue(SyncSize.fits(loaded), "the display syncs in one small packet");
+        assertTrue(SyncSize.fits(loaded.writeSyncTag()), "the display syncs in one small packet");
         tag.setString("ImageHash", "not a hash");
         final TileImageDisplay broken = new TileImageDisplay();
         broken.readFromNBT(tag);
