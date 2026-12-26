@@ -358,6 +358,25 @@ public class ImageDataTest {
     }
 
     @Test
+    public void linkLimits() {
+        final ImageIndex index = new ImageIndex();
+        index.linkFor("https://example.com/a.png", PLAYER, 5);
+        index.linkFor("https://example.com/b.png", OTHER, 5);
+        final ImageIndex.LinkEntry second = index.linkFor("https://example.com/c.png", PLAYER, 5);
+        assertNull(ImageLinks.limitProblem(index, PLAYER, 3, 4), "below both limits");
+        final ImageRefusal quota = ImageLinks.limitProblem(index, PLAYER, 2, 4);
+        assertEquals(ImageRefusal.LINK_QUOTA, quota.key, "a player's own links run out");
+        assertEquals(2, quota.args[0], "the player is told the limit");
+        assertNull(ImageLinks.limitProblem(index, OTHER, 2, 4), "which does not stop another player");
+        assertEquals(
+            ImageRefusal.LINKS_FULL,
+            ImageLinks.limitProblem(index, OTHER, 2, 3).key,
+            "the world's links run out for everybody");
+        second.banned = true;
+        assertNull(ImageLinks.limitProblem(index, PLAYER, 2, 3), "a banned link takes up no space");
+    }
+
+    @Test
     public void cacheKeys() {
         final String key = ImageLinks.cacheKey("https://example.com/a.png", 0);
         assertTrue(ImageHash.isValid(key), "a link's cache name is a safe file name");

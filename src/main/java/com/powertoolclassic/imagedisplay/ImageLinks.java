@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import com.powertoolclassic.network.WebLinks;
 
@@ -40,6 +41,18 @@ public class ImageLinks {
             .isEmpty()) return KEY + "bad";
         if (!allowedHosts.isEmpty() && !hostAllowed(parsed.getHost(), allowedHosts)) return KEY + "not_allowed";
         return null;
+    }
+
+    // Banned links are kept only to stay refused, so they take up nobody's share.
+    public static ImageRefusal limitProblem(ImageIndex index, UUID player, int playerLimit, int serverLimit) {
+        int own = 0, all = 0;
+        for (ImageIndex.LinkEntry entry : index.links.values()) {
+            if (entry.banned) continue;
+            all++;
+            if (player.equals(entry.addedBy)) own++;
+        }
+        if (own >= playerLimit) return new ImageRefusal(ImageRefusal.LINK_QUOTA, playerLimit);
+        return all >= serverLimit ? new ImageRefusal(ImageRefusal.LINKS_FULL) : null;
     }
 
     public static boolean hostAllowed(String host, List<String> allowedHosts) {

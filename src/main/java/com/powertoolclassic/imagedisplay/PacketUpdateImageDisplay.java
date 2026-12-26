@@ -134,10 +134,23 @@ public class PacketUpdateImageDisplay implements IMessage {
             return;
         }
         final boolean known = ImageStorage.INDEX.findLink(url) != null;
+        final ImageRefusal full = known ? null
+            : ImageLinks.limitProblem(
+                ImageStorage.INDEX,
+                player.getUniqueID(),
+                ImageDisplayConfig.playerLinkLimit,
+                ImageDisplayConfig.serverLinkLimit);
+        if (full != null) {
+            EditGate.tell(player, full.key, full.args);
+            return;
+        }
         final ImageIndex.LinkEntry entry = ImageStorage.INDEX
             .linkFor(url, player.getUniqueID(), System.currentTimeMillis());
-        if (!known) ImageStorage.audit(ImageAudit.SET_LINK, player, ImageStorage.linkText(entry.id), display.place());
         display.showLink(entry, width, height, player);
+        if (known) return;
+        ImageStorage.audit(ImageAudit.SET_LINK, player, ImageStorage.linkText(entry.id), display.place());
+        // Were the server killed before the next save, the id would go to another address and this display show that.
+        ImageStorage.save();
     }
 
     private String linkProblem(EntityPlayerMP player) {

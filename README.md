@@ -159,7 +159,7 @@ Highlights selected block types through walls while held or worn in the helmet s
 | `/ptc image list [player]` | Show total storage usage, followed by the 10 largest images and up to 10 links (filtered to one player if specified) |
 | `/ptc image where <hash\|#id\|link>` | List up to 10 displays currently showing the given image or link |
 | `/ptc image delete <hash>` | Delete an image; affected displays show "Image removed" |
-| `/ptc image purge` | Immediately delete all stored images not used by any display |
+| `/ptc image purge` | Immediately delete all stored images and image links not used by any display |
 | `/ptc image ban <hash\|#id\|link>` / `unban` | Delete an image or block a link and reject it permanently / lift the ban |
 | `/ptc image banplayer <name>` / `unbanplayer` | Prevent a player from uploading or setting images / restore permission |
 
@@ -226,6 +226,8 @@ The following keys exist under each display category (`holographic_sign`, `recip
 | `uploadMode` | `all` | `off` / `ops` / `all` | Who may upload new images |
 | `linkMode` | `all` | `off` / `ops` / `all` | Who may set an image using a web URL |
 | `linkAllowedHosts` | empty | host list | Allowed domains for external image links (subdomains included). Leave empty to allow any public site; localhost and LAN addresses are always blocked unless explicitly listed |
+| `playerLinkLimit` | `256` | 1–65536 | Different image links each player may add; links unused for `unusedDeleteHours` stop counting |
+| `serverLinkLimit` | `4096` | 1–65536 | Different image links the world may hold |
 | `maxFileMegabytes` | `2` | 1–8 | Maximum stored image file size (MB) |
 | `maxStaticSide` | `1024` | 64–2048 | Maximum longest side (in pixels) for still images |
 | `maxAnimatedSide` | `512` | 32–2048 | Maximum longest side (in pixels) for animated images |

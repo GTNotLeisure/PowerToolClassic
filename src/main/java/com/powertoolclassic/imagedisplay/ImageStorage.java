@@ -37,7 +37,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 public class ImageStorage {
 
     public static final String FOLDER = PowerToolClassic.MODID + "/images", INDEX_FILE = "index.dat",
-        BACKUP_SUFFIX = ".bak";
+        BACKUP_SUFFIX = ".bak", BANS_AND_LINKS_FILE = "bans_and_links.dat";
     private static final int SAVE_TICKS = 200, EXPIRE_TICKS = 1200;
     private static final long MS_PER_HOUR = 3_600_000L, STOP_WAIT_SECONDS = 10;
     public static final String LINK_PREFIX = "#";
@@ -74,6 +74,8 @@ public class ImageStorage {
 
     private static File folder;
     private static int generation, ticks;
+    // Set on the storage thread; the next save then writes everything again.
+    private static volatile boolean saveFailed;
 
     private ImageStorage() {}
 
@@ -83,14 +85,12 @@ public class ImageStorage {
 
     public static void start(MinecraftServer server) {
         generation++;
-        folder = new File(
-            server.worldServerForDimension(0)
-                .getSaveHandler()
-                .getWorldDirectory(),
-            FOLDER);
-        if (!readIndex(new File(folder, INDEX_FILE)) && !readIndex(new File(folder, INDEX_FILE + BACKUP_SUFFIX))) {
-            rebuildIndex();
-        }
+        load(
+            new File(
+                server.worldServerForDimension(0)
+                    .getSaveHandler()
+                    .getWorldDirectory(),
+                FOLDER));
         for (PendingPlace pending : PENDING) {
             if (pending.hash == null) INDEX.attachLink(pending.linkId, pending.place);
             else INDEX.attach(pending.hash, pending.place);
@@ -98,15 +98,29 @@ public class ImageStorage {
         PENDING.clear();
     }
 
-    private static boolean readIndex(File file) {
-        INDEX.read(new NBTTagCompound());
+    // The backup misses the last changes and the image files know nothing about bans and links, so both take those from
+    // their own file. A lost link id would later be given to another address, and old displays would show that.
+    public static void load(File from) {
+        folder = from;
+        saveFailed = false;
+        final boolean hasIndex = read(INDEX_FILE, INDEX::read);
+        final boolean hasBackup = !hasIndex && read(INDEX_FILE + BACKUP_SUFFIX, INDEX::read);
+        if (!hasIndex && !hasBackup) INDEX.read(new NBTTagCompound());
+        read(BANS_AND_LINKS_FILE, root -> INDEX.readNewerBansAndLinks(root, hasIndex));
+        for (String hash : INDEX.bannedImages) INDEX.remove(hash);
+        if (!hasIndex && !hasBackup) rebuildIndex();
+        INDEX.bansOrLinksChanged();
+    }
+
+    private static boolean read(String name, Consumer<NBTTagCompound> reader) {
+        final File file = new File(folder, name);
         if (!file.isFile()) return false;
         try {
-            INDEX.read(
+            reader.accept(
                 CompressedStreamTools.readCompressed(new ByteArrayInputStream(Files.readAllBytes(file.toPath()))));
             return true;
         } catch (IOException | RuntimeException e) {
-            PowerToolClassic.LOG.error("Could not read the image index {}", file, e);
+            PowerToolClassic.LOG.error("Could not read {}", file, e);
             return false;
         }
     }
@@ -122,7 +136,7 @@ public class ImageStorage {
                     0,
                     file.getName()
                         .length() - ImageFiles.IMAGE_SUFFIX.length());
-            if (!ImageHash.isValid(hash)) continue;
+            if (!ImageHash.isValid(hash) || INDEX.bannedImages.contains(hash)) continue;
             try {
                 final ImageFormat.Info info = ImageFormat.inspect(Files.readAllBytes(file.toPath()));
                 if (info == null) continue;
@@ -201,7 +215,7 @@ public class ImageStorage {
 
     public static void banLink(ImageIndex.LinkEntry entry, EntityPlayer actor) {
         entry.banned = true;
-        INDEX.dirty = true;
+        INDEX.bansOrLinksChanged();
         PowerToolClassicNetwork.CHANNEL.sendToAll(PacketImageLinks.table(entry));
         audit(ImageAudit.BAN, actor, linkText(entry.id), null);
     }
@@ -209,7 +223,7 @@ public class ImageStorage {
     public static boolean unbanLink(ImageIndex.LinkEntry entry, EntityPlayer actor) {
         if (!entry.banned) return false;
         entry.banned = false;
-        INDEX.dirty = true;
+        INDEX.bansOrLinksChanged();
         PowerToolClassicNetwork.CHANNEL.sendToAll(PacketImageLinks.table(entry));
         audit(ImageAudit.UNBAN, actor, linkText(entry.id), null);
         return true;
@@ -325,7 +339,7 @@ public class ImageStorage {
 
     public static void ban(String hash, EntityPlayer actor) {
         INDEX.bannedImages.add(hash);
-        INDEX.dirty = true;
+        INDEX.bansOrLinksChanged();
         if (!delete(hash, actor, ImageAudit.BAN)) {
             PowerToolClassicNetwork.CHANNEL.sendToAll(new PacketImageStatus(hash, PacketImageStatus.REMOVED));
             audit(ImageAudit.BAN, actor, hash, null);
@@ -334,14 +348,14 @@ public class ImageStorage {
 
     public static boolean unban(String hash, EntityPlayer actor) {
         if (!INDEX.bannedImages.remove(hash)) return false;
-        INDEX.dirty = true;
+        INDEX.bansOrLinksChanged();
         audit(ImageAudit.UNBAN, actor, hash, null);
         return true;
     }
 
     public static boolean banPlayer(UUID id, String name, EntityPlayer actor, boolean banned) {
         if (banned ? !INDEX.bannedPlayers.add(id) : !INDEX.bannedPlayers.remove(id)) return false;
-        INDEX.dirty = true;
+        INDEX.bansOrLinksChanged();
         audit(
             banned ? ImageAudit.BAN_PLAYER : ImageAudit.UNBAN_PLAYER,
             ImageAudit.nameOf(actor),
@@ -355,8 +369,8 @@ public class ImageStorage {
         final List<ImageIndex.Entry> expired = INDEX
             .expired(System.currentTimeMillis(), unusedMs(), all, ImageStorage::stillShows);
         for (ImageIndex.Entry entry : expired) delete(entry.hash, actor, ImageAudit.PURGE);
-        INDEX.expireLinks(System.currentTimeMillis(), unusedMs(), ImageStorage::stillShowsLink);
-        return expired.size();
+        return expired.size()
+            + INDEX.expireLinks(System.currentTimeMillis(), all ? 0 : unusedMs(), ImageStorage::stillShowsLink);
     }
 
     // A place in an unloaded chunk cannot be checked without loading it, so it counts as still showing the image.
@@ -384,31 +398,52 @@ public class ImageStorage {
     public static void tick() {
         if (!isStarted()) return;
         ticks++;
-        if (ticks % SAVE_TICKS == 0 && INDEX.dirty) save();
+        if (ticks % SAVE_TICKS == 0 && (INDEX.dirty || saveFailed)) save();
         if (ticks % EXPIRE_TICKS == 0) purge(false, null);
     }
 
-    // The tag is built here and written on the storage thread; the previous index is kept as a backup.
+    // The tags are built here and written on the storage thread; the previous index is kept as a backup.
     public static Future<?> save() {
+        if (INDEX.bansOrLinksDirty) INDEX.revision++;
+        final NBTTagCompound bansAndLinks = INDEX.bansOrLinksDirty || saveFailed ? INDEX.writeBansAndLinks() : null;
         INDEX.dirty = false;
+        INDEX.bansOrLinksDirty = false;
         final NBTTagCompound root = INDEX.write();
         final File target = folder;
         return work(() -> {
             final File index = new File(target, INDEX_FILE);
-            try {
-                final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-                CompressedStreamTools.writeCompressed(root, bytes);
-                if (index.isFile()) {
-                    Files.copy(
-                        index.toPath(),
-                        new File(target, INDEX_FILE + BACKUP_SUFFIX).toPath(),
-                        StandardCopyOption.REPLACE_EXISTING);
-                }
-                ImageFiles.writeAtomically(index, bytes.toByteArray());
-            } catch (IOException | RuntimeException e) {
-                PowerToolClassic.LOG.error("Could not save the image index {}", index, e);
-            }
+            boolean saved = bansAndLinks == null || write(new File(target, BANS_AND_LINKS_FILE), bansAndLinks);
+            if (index.isFile()) saved &= backUp(index);
+            saved &= write(index, root);
+            saveFailed = !saved || saveFailed && bansAndLinks == null;
         });
+    }
+
+    private static boolean write(File file, NBTTagCompound tag) {
+        try {
+            final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            CompressedStreamTools.writeCompressed(tag, bytes);
+            ImageFiles.writeAtomically(file, bytes.toByteArray());
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return couldNotSave(file, e);
+        }
+    }
+
+    private static boolean backUp(File index) {
+        final File backup = new File(index.getParentFile(), INDEX_FILE + BACKUP_SUFFIX);
+        try {
+            Files.copy(index.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (IOException | RuntimeException e) {
+            return couldNotSave(backup, e);
+        }
+    }
+
+    // Logged once, since a full disk fails every save until there is room again.
+    private static boolean couldNotSave(File file, Exception error) {
+        if (!saveFailed) PowerToolClassic.LOG.error("Could not save {}", file, error);
+        return false;
     }
 
 }
