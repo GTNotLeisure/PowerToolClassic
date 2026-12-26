@@ -102,7 +102,7 @@ The stored format is a PNG for stills, or `PTCA` + version + width + height + fr
 
 - The server stores only the address in a link table (`ImageIndex.LinkEntry`, ids shown as `#n`); the tile stores the link id. Clients ask for the addresses of displays they are drawing, in batches by position (`ImageLinkTable`, packets 77/78).
 - Every viewer downloads the address itself, shrinks it to its own limits and caches the result under `SHA-256(url + "#" + pixelateSide)`. Pictures are also kept by link id so that hash is never computed per frame.
-- Redirects are followed by hand (at most 3). **Each hop** is checked again for http/https and for local addresses (`ImageLinks.isLocalHost`: loopback, site-local, link-local, multicast, IPv6 unique-local). A local address is refused unless its host is listed in `linkAllowedHosts`. The allow-list itself is checked by the server on the address the player typed (`ImageLinks.problem`), not on redirect targets.
+- Redirects are followed by hand (at most 3). **Each hop** is checked again for http/https and for local addresses (`ImageLinks.isLocalHost`: loopback, site-local, link-local, multicast, the shared range 100.64.0.0/10, IPv6 unique-local). A local address is refused unless its host is listed in `linkAllowedHosts`. The allow-list itself is checked by the server on the address the player typed (`ImageLinks.problem`), not on redirect targets.
 - Banning a link keeps its entry so it stays refused.
 
 ### Threads
@@ -112,7 +112,9 @@ The stored format is a PNG for stills, or `PTCA` + version + width + height + fr
 | Server thread | Index, transfers, quotas, all packet effects |
 | Storage worker (server) | File reads and writes, hashing, thumbnails, audit log |
 | Image loader (client) | Disk cache, decoding |
-| Importer (client) | Downloads and resampling for uploads and links |
+| Importer (client) | Resampling of what this player imports |
+| Link importer (client) | Resampling of links other players placed, so they never hold up the player's own import |
+| Downloads (client, at most 8 for this player's imports and 8 for links other players placed) | Fetching links. One that misses its 30 s deadline is left behind on its thread |
 | Render thread (client) | Texture creation and upload |
 
 FML 1.7.10 runs packet handlers on the network thread. Server handlers hand over with `PowerToolClassicNetwork.runOnServerThread`; client handlers hand over to the client thread before touching any map.

@@ -38,16 +38,18 @@ public class ImageDiskCache {
         if (file.delete() && bytes >= 0) bytes -= length;
     }
 
-    public static void write(File file, byte[] data) {
-        if (file == null) return;
+    public static boolean write(File file, byte[] data) {
+        if (file == null) return false;
         try {
             if (bytes < 0) bytes = measure();
             final long replaced = file.isFile() ? file.length() : 0;
             ImageFiles.writeAtomically(file, data);
             bytes += data.length - replaced;
             if (bytes > ImageDisplayConfig.megabytes(ImageDisplayConfig.diskCacheMegabytes)) trim();
+            return true;
         } catch (IOException e) {
             PowerToolClassic.LOG.warn("Could not cache the image {}", file, e);
+            return false;
         }
     }
 

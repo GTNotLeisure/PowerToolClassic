@@ -130,6 +130,7 @@ public class ImageTextures {
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         }
         level.magFilter = GL11.GL_LINEAR;
+        level.lodBias = 0;
         level.mipmapped = false;
         level.budget()
             .add(level, bytes);

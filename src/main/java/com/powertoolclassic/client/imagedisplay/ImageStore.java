@@ -86,7 +86,9 @@ public class ImageStore {
         public final Level full, thumbnail;
         public long removedAt;
         public boolean confirmed, checking, fetching, fetched;
-        public long linkFailedAt, linkRetryMs = LINK_RETRY_MS;
+        // Set once the picture is dropped, so a link still waiting for its turn is not downloaded for nothing.
+        private volatile boolean released;
+        public long linkFailedAt, linkRetryAt, linkRetryMs = LINK_RETRY_MS;
 
         private Picture(String key, String url, int pixelateSide) {
             this.key = key;
@@ -119,6 +121,8 @@ public class ImageStore {
         public int magFilter = -1;
         public float lodBias;
         public long lastDrawn;
+        // Not in the disk cache, so it is loaded once the link has been downloaded.
+        private boolean awaitsLink;
         public volatile long failedAt, retryMs = RETRY_MS;
         // Video memory a decoded picture found no room for; it is decoded again only once that much can be had.
         private volatile long missingBytes;
@@ -260,8 +264,13 @@ public class ImageStore {
                     final byte[] data = Files.readAllBytes(file.toPath());
                     file.setLastModified(System.currentTimeMillis());
                     if (accepts(level, data)) {
-                        decode(level, data);
-                        return;
+                        if (decode(level, data)) return;
+                        // A cached server image matches its hash, so the server would only send the same bytes again.
+                        // Nothing vouches for a thumbnail, so that one is asked for again.
+                        if (level.picture.url == null && level.part == ImageParts.FULL) {
+                            level.fail(RETRY_MS);
+                            return;
+                        }
                     }
                     ImageDiskCache.delete(file);
                 } catch (IOException e) {
@@ -282,7 +291,7 @@ public class ImageStore {
     private static void fetch(Level level) {
         final Picture picture = level.picture;
         if (PICTURES.get(picture.key) != picture || level.state != LOADING) return;
-        if (picture.url != null) fetchLink(picture);
+        if (picture.url != null) fetchLink(level);
         else requestDownload(level);
     }
 
@@ -313,25 +322,36 @@ public class ImageStore {
 
     // A link is downloaded and shrunk once per session on the import thread; the result is cached like a server
     // image, and both levels then load from the cache.
-    private static void fetchLink(Picture picture) {
+    private static void fetchLink(Level level) {
+        final Picture picture = level.picture;
+        level.awaitsLink = true;
         if (picture.fetching) return;
+        final long now = Minecraft.getSystemTime();
+        if (picture.linkFailedAt != 0 && now < picture.linkRetryAt) {
+            stopWaiting(level, picture.linkRetryAt - now);
+            return;
+        }
         if (picture.fetched) {
             linkFailed(picture);
             return;
         }
         picture.fetching = true;
-        ImageImport.submit(() -> {
+        ImageImport.submitLink(() -> {
+            if (picture.released) return;
             boolean ok = false;
             try {
-                final ImageImport.Prepared prepared = ImageImport.prepareLink(picture.url, picture.pixelateSide);
+                final ImageImport.Prepared prepared = ImageImport.prepareLink(picture.url, picture.pixelateSide, false);
                 submit(() -> {
-                    ImageDiskCache.write(ImageDiskCache.file(picture.key, ImageParts.FULL), prepared.image);
-                    ImageDiskCache.write(ImageDiskCache.file(picture.key, ImageParts.THUMBNAIL), prepared.thumbnail);
+                    final boolean stored = store(picture.key, prepared);
                     Minecraft.getMinecraft()
-                        .func_152344_a(() -> linkFetched(picture));
+                        .func_152344_a(() -> {
+                            picture.fetching = false;
+                            picture.fetched = true;
+                            cached(picture, stored);
+                        });
                 });
                 ok = true;
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 PowerToolClassic.LOG.info("Could not load the image link {}: {}", picture.url, e.getMessage());
             }
             if (!ok) Minecraft.getMinecraft()
@@ -342,21 +362,37 @@ public class ImageStore {
         });
     }
 
-    private static void linkFetched(Picture picture) {
-        picture.fetching = false;
-        picture.fetched = true;
-        picture.linkFailedAt = 0;
-        picture.linkRetryMs = LINK_RETRY_MS;
-        if (picture.full.state == LOADING) picture.full.state = IDLE;
-        if (picture.thumbnail.state == LOADING) picture.thumbnail.state = IDLE;
+    private static boolean store(String key, ImageImport.Prepared prepared) {
+        final boolean image = ImageDiskCache.write(ImageDiskCache.file(key, ImageParts.FULL), prepared.image);
+        return ImageDiskCache.write(ImageDiskCache.file(key, ImageParts.THUMBNAIL), prepared.thumbnail) && image;
     }
 
+    // A picture the cache cannot keep has to be downloaded again, so its retries go on getting further apart.
+    private static void cached(Picture picture, boolean stored) {
+        picture.linkFailedAt = 0;
+        if (stored) picture.linkRetryMs = LINK_RETRY_MS;
+        reload(picture.full);
+        reload(picture.thumbnail);
+    }
+
+    private static void reload(Level level) {
+        if (level.state == FAILED || level.awaitsLink && level.state == LOADING) level.state = IDLE;
+        level.awaitsLink = false;
+    }
+
+    // A level that is shown or still being read from the cache does not need the link, so it stays.
     private static void linkFailed(Picture picture) {
         picture.linkFailedAt = Minecraft.getSystemTime();
-        picture.full.fail(picture.linkRetryMs);
-        picture.thumbnail.fail(picture.linkRetryMs);
+        picture.linkRetryAt = picture.linkFailedAt + picture.linkRetryMs;
+        stopWaiting(picture.full, picture.linkRetryMs);
+        stopWaiting(picture.thumbnail, picture.linkRetryMs);
         picture.fetched = false;
         picture.linkRetryMs = Math.min(MAX_LINK_RETRY_MS, picture.linkRetryMs * 2);
+    }
+
+    private static void stopWaiting(Level level, long retryMs) {
+        if (level.awaitsLink && level.state == LOADING) level.fail(retryMs);
+        level.awaitsLink = false;
     }
 
     public static void receive(PacketImageData message) {
@@ -384,7 +420,7 @@ public class ImageStore {
                 return;
             }
             ImageDiskCache.write(ImageDiskCache.file(level.picture.key, level.part), data);
-            decode(level, data);
+            if (!decode(level, data)) level.fail(RETRY_MS);
         });
     }
 
@@ -412,21 +448,24 @@ public class ImageStore {
         });
     }
 
-    // Saves a picture this player prepared under its cache key, so it is not downloaded back.
+    // Saves a picture this player prepared under its cache key, so it is not downloaded back. Displays that failed to
+    // show it try again at once.
     public static void cacheOwn(String key, ImageImport.Prepared prepared) {
         submit(() -> {
-            ImageDiskCache.write(ImageDiskCache.file(key, ImageParts.FULL), prepared.image);
-            ImageDiskCache.write(ImageDiskCache.file(key, ImageParts.THUMBNAIL), prepared.thumbnail);
+            if (!store(key, prepared)) return;
+            Minecraft.getMinecraft()
+                .func_152344_a(() -> {
+                    final Picture picture = PICTURES.get(key);
+                    if (picture != null) cached(picture, true);
+                });
         });
     }
 
-    private static void decode(Level level, byte[] data) {
+    // False means the bytes are no picture; running out of memory says nothing about them.
+    private static boolean decode(Level level, byte[] data) {
         try {
             final ImageEncoding.Decoded decoded = ImageEncoding.decodeStored(data);
-            if (decoded == null || Math.max(decoded.width, decoded.height) > OffscreenCanvas.maxTextureSize()) {
-                level.fail(RETRY_MS);
-                return;
-            }
+            if (decoded == null) return false;
             boolean translucent = false;
             for (int[] frame : decoded.frames) {
                 boolean clear = false;
@@ -447,12 +486,14 @@ public class ImageStore {
             level.pending = decoded.frames;
             WAITING_BYTES.addAndGet((long) decoded.width * decoded.height * decoded.frames.length * Integer.BYTES);
             DECODED.add(level);
+            return true;
         } catch (IOException | RuntimeException e) {
             PowerToolClassic.LOG.warn("Could not decode the image {}", level.picture.key, e);
-            level.fail(RETRY_MS);
+            return false;
         } catch (OutOfMemoryError e) {
             PowerToolClassic.LOG.warn("Not enough memory to decode the image {}", level.picture.key);
             level.fail(RETRY_MS);
+            return true;
         }
     }
 
@@ -461,10 +502,13 @@ public class ImageStore {
         if (event.phase != TickEvent.Phase.START) return;
         Level decoded;
         while ((decoded = DECODED.poll()) != null) {
-            if (PICTURES.get(decoded.picture.key) == decoded.picture && decoded.state == LOADING) {
-                ImageTextures.queue(decoded);
-            } else {
+            if (PICTURES.get(decoded.picture.key) != decoded.picture || decoded.state != LOADING) {
                 dropPending(decoded);
+            } else if (Math.max(decoded.width, decoded.height) > OffscreenCanvas.maxTextureSize()) {
+                dropPending(decoded);
+                decoded.fail(RETRY_MS);
+            } else {
+                ImageTextures.queue(decoded);
             }
         }
         ImageTextures.upload();
@@ -520,6 +564,7 @@ public class ImageStore {
         level.uploadedFrames = level.uploadedRows = 0;
         level.budget()
             .remove(level);
+        level.awaitsLink = false;
         if (level.state != FAILED) level.state = IDLE;
     }
 
@@ -539,7 +584,9 @@ public class ImageStore {
 
     @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
-        if (event.world.isRemote) releaseAll();
+        if (!event.world.isRemote) return;
+        releaseAll();
+        ImageLinkTable.clear();
     }
 
     public static void releaseLink(int linkId) {
@@ -551,6 +598,7 @@ public class ImageStore {
                 return true;
             });
         for (Picture picture : pictures) {
+            picture.released = true;
             freeLevel(picture.full);
             freeLevel(picture.thumbnail);
             PICTURES.remove(picture.key);
@@ -563,6 +611,7 @@ public class ImageStore {
 
     public static void releaseAll() {
         for (Picture picture : PICTURES.values()) {
+            picture.released = true;
             freeLevel(picture.full);
             freeLevel(picture.thumbnail);
         }

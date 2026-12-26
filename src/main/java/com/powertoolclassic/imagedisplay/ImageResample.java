@@ -181,12 +181,15 @@ public class ImageResample {
         double scale = Math
             .min(1, Math.min((double) maxSide / longest, Math.sqrt(maxPixels / ((double) width * height * keep))));
         final double floor = Math.min(1, Math.min((double) maxSide / longest, (double) MIN_ANIMATED_SIDE / longest));
-        if (scale < floor) {
-            scale = floor;
-            final long framePixels = Math.max(1, Math.round(width * scale) * Math.round(height * scale));
-            keep = (int) Math.max(1, Math.min(keep, maxPixels / framePixels));
+        final boolean dropsFrames = scale < floor;
+        if (dropsFrames) scale = floor;
+        int newWidth = Math.max(1, (int) Math.round(width * scale));
+        int newHeight = Math.max(1, (int) Math.round(height * scale));
+        if (!dropsFrames && (long) newWidth * newHeight * keep > maxPixels) {
+            newWidth = Math.max(1, (int) (width * scale));
+            newHeight = Math.max(1, (int) (height * scale));
         }
-        return new int[] { Math.max(1, (int) Math.round(width * scale)), Math.max(1, (int) Math.round(height * scale)),
-            keep };
+        keep = (int) Math.max(1, Math.min(keep, maxPixels / ((long) newWidth * newHeight)));
+        return new int[] { newWidth, newHeight, keep };
     }
 }

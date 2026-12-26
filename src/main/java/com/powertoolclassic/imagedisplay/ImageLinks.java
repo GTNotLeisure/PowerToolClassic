@@ -16,6 +16,7 @@ public class ImageLinks {
 
     public static final int MAX_LENGTH = 512;
     private static final int IPV6_BYTES = 16, IPV6_UNIQUE_LOCAL_MASK = 0xFE, IPV6_UNIQUE_LOCAL = 0xFC;
+    private static final int SHARED_FIRST = 100, SHARED_SECOND_MASK = 0xC0, SHARED_SECOND = 0x40;
     public static final String KEY = "powertoolclassic.image_display.link.";
 
     private ImageLinks() {}
@@ -82,7 +83,9 @@ public class ImageLinks {
             || address.isAnyLocalAddress()
             || address.isMulticastAddress()) return true;
         final byte[] bytes = address.getAddress();
-        return bytes.length == IPV6_BYTES && (bytes[0] & IPV6_UNIQUE_LOCAL_MASK) == IPV6_UNIQUE_LOCAL;
+        if (bytes.length == IPV6_BYTES) return (bytes[0] & IPV6_UNIQUE_LOCAL_MASK) == IPV6_UNIQUE_LOCAL;
+        // 100.64.0.0/10 is shared by providers and used by private networks such as Tailscale.
+        return bytes[0] == SHARED_FIRST && (bytes[1] & SHARED_SECOND_MASK) == SHARED_SECOND;
     }
 
     public static String cacheKey(String url, int pixelateSide) {

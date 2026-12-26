@@ -10,7 +10,6 @@ import com.powertoolclassic.network.PowerToolClassicNetwork;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
-import cpw.mods.fml.common.network.FMLNetworkEvent;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
@@ -76,8 +75,8 @@ public class ImageLinkTable {
         WANTED.clear();
     }
 
-    @SubscribeEvent
-    public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+    // Link ids belong to one server. Called on world unload, since a connection that breaks posts no disconnect event.
+    public static void clear() {
         LINKS.clear();
         ASKED.clear();
         WANTED.clear();

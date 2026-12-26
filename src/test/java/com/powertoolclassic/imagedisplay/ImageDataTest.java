@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
@@ -336,6 +337,30 @@ public class ImageDataTest {
         assertNull(
             ImageLinks.problem("https://any.site/a.png", Collections.emptyList()),
             "an empty list allows any site");
+    }
+
+    private static boolean isLocal(String address) throws IOException {
+        return ImageLinks.isLocalAddress(InetAddress.getByName(address));
+    }
+
+    @Test
+    public void localAddresses() throws IOException {
+        for (String local : Arrays.asList(
+            "127.0.0.1",
+            "10.1.2.3",
+            "192.168.1.1",
+            "169.254.169.254",
+            "0.0.0.0",
+            "100.64.0.0",
+            "100.127.255.255",
+            "::1",
+            "fd00::1",
+            "::ffff:100.64.0.1")) {
+            assertTrue(isLocal(local), local + " is refused");
+        }
+        for (String open : Arrays.asList("1.1.1.1", "100.63.255.255", "100.128.0.0", "101.64.0.1", "2606:4700::1111")) {
+            assertFalse(isLocal(open), open + " is allowed");
+        }
     }
 
     @Test

@@ -22,6 +22,8 @@ public class ImageFormat {
     // PNG, JPEG and GIF can declare huge sizes in a small file; past these the file is refused unread.
     public static final int MAX_SOURCE_SIDE = 16384;
     public static final long MAX_SOURCE_PIXELS = 64L * 1024 * 1024;
+    // A GIF is played onto a full-size canvas, so its canvas is held to this many pixels.
+    public static final long MAX_GIF_CANVAS_PIXELS = 16L * 1024 * 1024;
     public static final int MAX_SCANNED_FRAMES = 10000;
     public static final int MIN_FRAME_DELAY_CS = 1, DEFAULT_FRAME_DELAY_CS = 10;
     public static final int MAX_STORED_FRAMES = 1000;
@@ -133,6 +135,8 @@ public class ImageFormat {
         if (data.length < GIF_BODY) return null;
         final int width = unsignedShort(data, GIF_SCREEN), height = unsignedShort(data, GIF_SCREEN + 2);
         int at = GIF_BODY + colorTableBytes(data[GIF_PACKED]);
+        // A frame can claim to be far larger than the canvas it lands on, and the reader makes room for all of it.
+        final long maxFramePixels = Math.max(MAX_GIF_CANVAS_PIXELS, (long) width * height);
         int frames = 0;
         while (at >= 0 && at < data.length && frames < MAX_SCANNED_FRAMES) {
             final int block = data[at] & 0xFF;
@@ -142,7 +146,8 @@ public class ImageFormat {
             } else if (block == GIF_IMAGE) {
                 if (at + 1 + GIF_DESCRIPTOR > data.length) break;
                 final int frameWidth = unsignedShort(data, at + 5), frameHeight = unsignedShort(data, at + 7);
-                if (frameWidth > MAX_SOURCE_SIDE || frameHeight > MAX_SOURCE_SIDE) return null;
+                if (frameWidth > MAX_SOURCE_SIDE || frameHeight > MAX_SOURCE_SIDE
+                    || (long) frameWidth * frameHeight > maxFramePixels) return null;
                 at += 1 + GIF_DESCRIPTOR + colorTableBytes(data[at + GIF_DESCRIPTOR]);
                 at = skipSubBlocks(data, at + 1);
                 if (at < 0) break;

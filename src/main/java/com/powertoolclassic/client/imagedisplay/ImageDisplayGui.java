@@ -286,7 +286,7 @@ public class ImageDisplayGui extends PanelEditor<ImageSettings> {
         source = null;
         ImageImport.submit(() -> {
             try {
-                final ImageImport.Prepared result = ImageImport.prepareLink(url, side);
+                final ImageImport.Prepared result = ImageImport.prepareLink(url, side, true);
                 ImageStore.cacheOwn(ImageLinks.cacheKey(url, side), result);
                 Minecraft.getMinecraft()
                     .func_152344_a(() -> {
@@ -299,14 +299,14 @@ public class ImageDisplayGui extends PanelEditor<ImageSettings> {
                             PacketUpdateImageDisplay
                                 .link(display, settings.copy(), markSent(), url, result.width, result.height));
                     });
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 linkDone();
                 failed(run, e);
             }
         });
     }
 
-    private void failed(int run, Exception e) {
+    private void failed(int run, Throwable e) {
         if (e instanceof ImageImport.Problem problem) {
             failed(run, problem.key, problem.args);
             return;
@@ -327,7 +327,7 @@ public class ImageDisplayGui extends PanelEditor<ImageSettings> {
             load(
                 text,
                 () -> ImageImport
-                    .download(text, ImageImport.MAX_SOURCE_BYTES, ImageLimits.effective().linkAllowedHosts));
+                    .download(text, ImageImport.MAX_SOURCE_BYTES, ImageLimits.effective().linkAllowedHosts, true));
         } else {
             final File file = ImageImport.resolvePath(text, imagesFolder);
             load(file == null ? text : file.getName(), () -> ImageImport.readSource(file));
@@ -348,7 +348,7 @@ public class ImageDisplayGui extends PanelEditor<ImageSettings> {
                         source = read;
                         prepare();
                     });
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 failed(run, e);
             }
         });
@@ -367,7 +367,7 @@ public class ImageDisplayGui extends PanelEditor<ImageSettings> {
                 if (run != prepareRun) return;
                 prepared = result;
                 preparation = Preparation.PREPARED;
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 failed(run, e);
             }
         });
