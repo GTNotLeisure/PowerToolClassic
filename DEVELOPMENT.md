@@ -16,7 +16,7 @@ Code is split by feature. Server-safe code of a feature sits in `com.powertoolcl
 | `panel` | The shared display layer: `BlockDisplay`, `TileDisplay`, `ItemBlockDisplay`, placement data (`PanelPlacement`, `ScreenPlacement`, `SettingsCopy`), geometry (`PanelGeometry`, `PanelMount`, `RenderBounds`), `ViewDistance`, `PlacementLimits` + `PacketLimits` (id 50), `PacketOpenEditor` (id 51), `DisplayEdits`, `SyncSize` |
 | `permission` | `EditPermission` (who may edit, GregTech teams through `GtTeams`), `EditGate` (range, rate limits, refusal messages), `EditBudget` (edits per player and second), `PacketEditRights` (id 40) |
 | `network` | The one `SimpleNetworkWrapper`, `runOnServerThread`, bounded string read/write (`PacketStrings`), `WebLinks` (http/https check) |
-| `sign` | Three holographic signs. `TileHoloSign` and its subclasses are an older, separate implementation: they do not extend `TileDisplay` |
+| `sign` | Three holographic signs. `TileHoloSign` and its subclasses are an older, separate implementation: they do not extend `TileDisplay`. `ComponentLimits` refuses JSON lines that would expand without bound |
 | `recipe` | Recipe display block, tile, settings, update packet |
 | `status` | Machine status display: binding, `StatusServer` (collects and caches machine data), packets 20-22; `status.waila` and `status.gregtech` hold the optional-mod bridges |
 | `itemdisplay` | Item display block, tile, `ItemCodec`, update packet |

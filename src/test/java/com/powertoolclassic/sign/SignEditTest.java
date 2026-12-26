@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import com.powertoolclassic.panel.PanelPlacement;
 import com.powertoolclassic.panel.PlacementLimits;
 import com.powertoolclassic.panel.SyncSize;
+import com.powertoolclassic.sign.TileHoloSign.TextSize;
 
 public class SignEditTest {
 
@@ -86,6 +87,31 @@ public class SignEditTest {
         assertFalse(
             TileHoloSign.canSave(manyLetters(HoloSigns.DEFAULT_MAX_LINES, TileHoloSignRawJson.MAX_JSON_LINE_LENGTH)),
             "a full JSON sign of different letters is too large");
+    }
+
+    private static double reach(TileHoloSign sign) {
+        return 0 - sign.getRenderBoundingBox().minX;
+    }
+
+    @Test
+    public void longTextBounds() {
+        final TileHoloSignPlain sign = new TileHoloSignPlain();
+        assertEquals(8, reach(sign), "a short sign reaches 8 blocks");
+        sign.shownLines = Collections.singletonList(String.join("", Collections.nCopies(256, "W")));
+        sign.revision++;
+        assertTrue(reach(sign) >= 256 * 6 / 2 * 0.025, "a long line that was never drawn is not cut off");
+        sign.textSize = new TextSize(sign.revision, 1536, 9);
+        assertEquals(1536 / 2 * 0.025, reach(sign), 0.1, "once drawn, its measured width counts");
+        sign.scale = 2;
+        assertEquals(1536 * 0.025, reach(sign), 0.1, "larger text reaches further");
+        sign.xOffset = 3;
+        sign.yOffset = 4;
+        assertEquals(1536 * 0.025 + 5, reach(sign), 0.1, "the offset is added");
+        sign.shownLines = Collections.singletonList("short");
+        sign.revision++;
+        assertEquals(16 + 5, reach(sign), "new text does not keep the old size");
+        sign.mountSide = 2;
+        assertEquals(0, reach(sign), "text on a wall is shrunk into its block");
     }
 
     @Test

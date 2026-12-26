@@ -39,6 +39,7 @@ import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.sign.HoloSigns;
 import com.powertoolclassic.sign.TileHoloSign;
 import com.powertoolclassic.sign.TileHoloSign.Align;
+import com.powertoolclassic.sign.TileHoloSign.TextSize;
 import com.powertoolclassic.sign.TileHoloSignLink;
 import com.powertoolclassic.sign.TileHoloSignPlain;
 import com.powertoolclassic.sign.TileHoloSignRawJson;
@@ -49,7 +50,7 @@ import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class HoloSignRenderer extends TileEntitySpecialRenderer {
 
-    private static final float TEXT_SCALE = 0.025F, DEPTH_SCALE = 0.25F;
+    private static final float DEPTH_SCALE = 0.25F;
     private static final int BACKGROUND_COLOR = 0x40000000;
     private static final int LINE_SPACING = 2;
     // GTNLLib keeps at most 256 effect masks and 4 million mask pixels; past that it rebuilds masks every frame, so
@@ -106,7 +107,7 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         private final List<HoverEvent> hovers = new ObjectArrayList<>();
         private final List<ItemStack> hoverItems = new ObjectArrayList<>();
         private boolean hasEffects;
-        private int[] widths, plainWidths;
+        private int[] widths, plainWidths, sizedFor;
         private int effectWidth, effectLineCount;
         private boolean widthsUnicode;
         private List<String> hoverDrawn;
@@ -180,6 +181,13 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
                 if (cache.plainWidths == null) cache.plainWidths = measure(font, cache.plainLines);
                 drawn = cache.plainLines;
                 widths = cache.plainWidths;
+            }
+            if (cache.sizedFor != widths) {
+                cache.sizedFor = widths;
+                sign.textSize = new TextSize(
+                    cache.signRevision,
+                    maxWidth(widths),
+                    drawn.size() * (font.FONT_HEIGHT + LINE_SPACING));
             }
         }
         final boolean batch = !(cache.hasEffects && effectsNear && drawn != cache.plainLines);
@@ -277,7 +285,7 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
             GL11.glRotatef(RenderManager.instance.playerViewX, 1, 0, 0);
         }
         GL11.glTranslatef(backFace ? -sign.xOffset : sign.xOffset, sign.yOffset, 0);
-        final float scale = TEXT_SCALE * sign.scale;
+        final float scale = TileHoloSign.TEXT_SCALE * sign.scale;
         GL11.glScalef(-scale, -scale, -DEPTH_SCALE);
         GL11.glTranslatef(0, 0, (backFace ? sign.zOffset : -sign.zOffset) * 4);
         final int lineHeight = font.FONT_HEIGHT + LINE_SPACING;
@@ -311,7 +319,7 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         final int maxWidth = maxWidth(widths);
         final int textHeight = lines.size() * lineHeight - LINE_SPACING;
         final float scale = Math.min(
-            TEXT_SCALE * MOUNTED_MAX_SCALE_FACTOR,
+            TileHoloSign.TEXT_SCALE * MOUNTED_MAX_SCALE_FACTOR,
             Math.min(MOUNTED_FILL / (maxWidth + 2), MOUNTED_FILL / (textHeight + 2)));
         GL11.glPushMatrix();
         GL11.glDisable(GL11.GL_CULL_FACE);
@@ -526,6 +534,13 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         if (hover.getAction() != HoverEvent.Action.SHOW_ITEM || stack == null || mc.thePlayer == null) {
             return Collections.emptyList();
         }
-        return ItemTooltips.plain(stack, mc.gameSettings.advancedItemTooltips);
+        try {
+            return ItemTooltips.plain(stack, mc.gameSettings.advancedItemTooltips);
+        } catch (RuntimeException e) {
+            // The item data comes from the sign's author, and tooltips trust it: a wrong enchantment id throws.
+            PowerToolClassic.LOG.warn("A holo sign shows an item whose tooltip fails", e);
+            cache.hoverItems.set(line, null);
+            return Collections.emptyList();
+        }
     }
 }

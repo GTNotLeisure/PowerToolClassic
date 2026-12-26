@@ -69,6 +69,10 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     private static final String MISSING_SCORE = "-", MISSING_OBJECTIVE = "?", ANY_HOLDER = "*";
     private static final int DATA_VERSION = 1;
     private static final double RENDER_RADIUS = 8;
+    // Blocks per font pixel at scale 1.
+    public static final float TEXT_SCALE = 0.025F;
+    // The widest letter in bold, and the distance between lines.
+    private static final int MAX_LETTER_WIDTH = 10, MAX_LINE_HEIGHT = 11;
 
     public static final String TAG_VERSION = "v", TAG_COLOR = "color", TAG_SCALE = "scale", TAG_ALIGN = "align",
         TAG_LOCK = "lock", TAG_Y_ROTATE = "rotate", TAG_X_ROTATE = "xRotate", TAG_BIDIRECTIONAL = "bidirectional",
@@ -100,6 +104,7 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     public int revision;
     public Object renderCache;
     public volatile SignBounds renderBounds;
+    public volatile TextSize textSize;
     public boolean clientEditing;
     private NBTTagCompound heldSync;
 
@@ -429,38 +434,59 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         return isMounted() ? base : ViewDistance.reach(base, scale, furthestOffset());
     }
 
+    // How far the text of one content revision reaches from its middle, in font pixels, as the renderer measured it.
+    public static class TextSize {
+
+        public final int revision;
+        public final double reach;
+
+        public TextSize(int revision, int width, int height) {
+            this.revision = revision;
+            this.reach = reachOf(width, height);
+        }
+    }
+
+    private static double reachOf(int width, int height) {
+        return Math.hypot(width, height) / 2 + 1;
+    }
+
+    // Text that was not drawn yet has no measured size, so its size is guessed from the number of letters.
+    private double textReach() {
+        final TextSize measured = textSize;
+        if (measured != null && measured.revision == revision) return measured.reach;
+        final List<String> lines = shownLines;
+        int longest = 0;
+        for (String line : lines) longest = Math.max(longest, line.length());
+        return reachOf(longest * MAX_LETTER_WIDTH, lines.size() * MAX_LINE_HEIGHT);
+    }
+
     public static class SignBounds {
 
-        public final boolean mounted;
-        public final float scale;
-        public final double offset;
+        public final double radius;
         public final AxisAlignedBB box;
 
-        public SignBounds(boolean mounted, float scale, double offset, AxisAlignedBB box) {
-            this.mounted = mounted;
-            this.scale = scale;
-            this.offset = offset;
+        public SignBounds(double radius, AxisAlignedBB box) {
+            this.radius = radius;
             this.box = box;
         }
     }
 
-    // Kept with what it was computed from and swapped in one write, since Angelica may ask from another thread.
+    // Kept with what it was computed from and swapped in one write, since Angelica may ask from another thread. Without
+    // a direction lock the text turns with the camera, so it can reach the same distance every way.
     @Override
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {
-        final boolean mounted = isMounted();
-        final double furthestOffset = furthestOffset();
+        final double radius = isMounted() ? 0
+            : Math.max(RENDER_RADIUS * Math.max(1F, scale), textReach() * TEXT_SCALE * scale)
+                + Math.sqrt(xOffset * xOffset + yOffset * yOffset + zOffset * zOffset);
         final SignBounds cached = renderBounds;
-        if (cached != null && cached.mounted == mounted && cached.scale == scale && cached.offset == furthestOffset)
-            return cached.box;
-        final AxisAlignedBB box = computeRenderBounds(mounted, furthestOffset);
-        renderBounds = new SignBounds(mounted, scale, furthestOffset, box);
+        if (cached != null && cached.radius == radius) return cached.box;
+        final AxisAlignedBB box = computeRenderBounds(radius);
+        renderBounds = new SignBounds(radius, box);
         return box;
     }
 
-    private AxisAlignedBB computeRenderBounds(boolean mounted, double furthestOffset) {
-        if (mounted) return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
-        final double radius = RENDER_RADIUS * Math.max(1F, scale) + furthestOffset;
+    private AxisAlignedBB computeRenderBounds(double radius) {
         return AxisAlignedBB.getBoundingBox(
             xCoord - radius,
             yCoord - radius,
