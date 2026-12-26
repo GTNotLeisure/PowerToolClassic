@@ -1,6 +1,7 @@
 package com.powertoolclassic.client.status.waila;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +19,7 @@ import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import com.github.bsideup.jabel.Desugar;
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.client.panel.ContentSurface;
 import com.powertoolclassic.client.panel.PlainContent;
@@ -43,27 +45,30 @@ public class WailaPanelContent implements ContentSurface.Content {
     private static final int[] FRAME_COLORS = new int[3];
 
     private static final int HEAD = 0, BODY = 1, TAIL = 2;
-    private static final int ICON_LEFT = 5, ICON_HALF = 8;
     private static final FailureLog FAILURES = new FailureLog(
         "Waila provider {} failed on a status panel; later failures are not logged");
     private static final Field TOOLTIP_X = tooltipField("x"), TOOLTIP_Y = tooltipField("y"),
-        TOOLTIP_W = tooltipField("w"), TOOLTIP_H = tooltipField("h"), TOOLTIP_HAS_ICON = tooltipField("hasIcon");
+        TOOLTIP_OFFSET_X = tooltipField("offsetX"), TOOLTIP_OFFSET_Y = tooltipField("ty"),
+        TOOLTIP_TEXT_WIDTH = tooltipField("maxStringW"), TOOLTIP_HAS_ICON = tooltipField("hasIcon");
+    private static final Method TOOLTIP_TEXT_HEIGHT = tooltipMethod("getRenderableTotalHeight");
 
     private final Tooltip tooltip;
     private final List<String> lines;
     private final ItemStack stack;
-    private final int x, y, w, h;
     private final boolean hasIcon;
+    private final Layout layout;
+    private final int textShiftX, textShiftY;
 
-    private WailaPanelContent(Tooltip tooltip, List<String> lines, ItemStack stack) throws IllegalAccessException {
+    private WailaPanelContent(Tooltip tooltip, List<String> lines, ItemStack stack)
+        throws ReflectiveOperationException {
         this.tooltip = tooltip;
         this.lines = lines;
         this.stack = stack;
-        this.x = TOOLTIP_X.getInt(tooltip);
-        this.y = TOOLTIP_Y.getInt(tooltip);
-        this.w = TOOLTIP_W.getInt(tooltip);
-        this.h = TOOLTIP_H.getInt(tooltip);
         this.hasIcon = TOOLTIP_HAS_ICON.getBoolean(tooltip);
+        this.layout = Layout
+            .of(TOOLTIP_TEXT_WIDTH.getInt(tooltip), (Integer) TOOLTIP_TEXT_HEIGHT.invoke(tooltip), hasIcon);
+        this.textShiftX = layout.textLeft() - TOOLTIP_X.getInt(tooltip) - TOOLTIP_OFFSET_X.getInt(tooltip);
+        this.textShiftY = layout.textTop() - TOOLTIP_Y.getInt(tooltip) - TOOLTIP_OFFSET_Y.getInt(tooltip);
     }
 
     private static Field tooltipField(String name) {
@@ -73,6 +78,17 @@ public class WailaPanelContent implements ContentSurface.Content {
             return field;
         } catch (ReflectiveOperationException | SecurityException e) {
             PowerToolClassic.LOG.warn("Waila Tooltip has no field {}, status panels fall back to plain text", name, e);
+            return null;
+        }
+    }
+
+    private static Method tooltipMethod(String name) {
+        try {
+            final Method method = Tooltip.class.getDeclaredMethod(name);
+            method.setAccessible(true);
+            return method;
+        } catch (ReflectiveOperationException | SecurityException e) {
+            PowerToolClassic.LOG.warn("Waila Tooltip has no method {}, status panels fall back to plain text", name, e);
             return null;
         }
     }
@@ -112,15 +128,18 @@ public class WailaPanelContent implements ContentSurface.Content {
         if (lines.isEmpty()) return null;
         final ItemStack icon = settings.showIcon ? stack : null;
         if (TOOLTIP_X == null || TOOLTIP_Y == null
-            || TOOLTIP_W == null
-            || TOOLTIP_H == null
+            || TOOLTIP_OFFSET_X == null
+            || TOOLTIP_OFFSET_Y == null
+            || TOOLTIP_TEXT_WIDTH == null
+            || TOOLTIP_TEXT_HEIGHT == null
             || TOOLTIP_HAS_ICON == null) {
             return plain(lines, icon);
         }
         final Tooltip tooltip = icon != null ? new Tooltip(lines, icon) : new Tooltip(lines, false);
         try {
             return new WailaPanelContent(tooltip, lines, icon);
-        } catch (IllegalAccessException e) {
+        } catch (ReflectiveOperationException e) {
+            FAILURES.report(Tooltip.class, e);
             return plain(lines, icon);
         }
     }
@@ -247,12 +266,12 @@ public class WailaPanelContent implements ContentSurface.Content {
 
     @Override
     public int getWidth() {
-        return w + 1;
+        return layout.width();
     }
 
     @Override
     public int getHeight() {
-        return h + 1;
+        return layout.height();
     }
 
     @Override
@@ -260,7 +279,7 @@ public class WailaPanelContent implements ContentSurface.Content {
         final String icon = hasIcon && stack != null && stack.getItem() != null
             ? Item.getIdFromItem(stack.getItem()) + ":" + stack.getItemDamage()
             : "-";
-        return "waila|" + w + "x" + h + "|" + icon + "|" + String.join("\n", lines);
+        return "waila|" + layout.width() + "x" + layout.height() + "|" + icon + "|" + String.join("\n", lines);
     }
 
     @Override
@@ -276,7 +295,7 @@ public class WailaPanelContent implements ContentSurface.Content {
         GL11.glPushMatrix();
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_LIGHTING_BIT | GL11.GL_COLOR_BUFFER_BIT | GL11.GL_CURRENT_BIT);
         try {
-            GL11.glTranslatef(-x, -y, 0);
+            GL11.glTranslatef(textShiftX, textShiftY, 0);
             GL11.glDisable(GL12.GL_RESCALE_NORMAL);
             RenderHelper.disableStandardItemLighting();
             GL11.glDisable(GL11.GL_LIGHTING);
@@ -289,12 +308,34 @@ public class WailaPanelContent implements ContentSurface.Content {
             if (hasIcon && stack != null && stack.getItem() != null) {
                 RenderHelper.enableGUIStandardItemLighting();
                 GL11.glEnable(GL12.GL_RESCALE_NORMAL);
-                DisplayUtil.renderStack(x + ICON_LEFT, y + h / 2 - ICON_HALF, stack);
+                DisplayUtil.renderStack(Layout.ICON_LEFT - textShiftX, layout.iconTop() - textShiftY, stack);
             }
         } finally {
             RenderHelper.disableStandardItemLighting();
             GL11.glPopAttrib();
             GL11.glPopMatrix();
+        }
+    }
+
+    // Why: ChromaticTooltipsCompat strips the padding from Waila's own layout, because its tooltip frame adds it back.
+    @Desugar
+    public record Layout(int width, int height, int textLeft, int textTop, int iconTop) {
+
+        public static final int ICON_LEFT = 5, ICON_SIZE = 16;
+        private static final int ICON_GAP = 3, RIGHT_WITH_ICON = 6;
+        private static final int LEFT = 6, RIGHT = 8;
+        private static final int VERTICAL_PADDING = 8, MIN_HEIGHT_WITH_ICON = 24;
+
+        public static Layout of(int textWidth, int textHeight, boolean hasIcon) {
+            final int left = hasIcon ? ICON_LEFT + ICON_SIZE + ICON_GAP : LEFT;
+            final int right = hasIcon ? RIGHT_WITH_ICON : RIGHT;
+            final int inner = Math.max(hasIcon ? MIN_HEIGHT_WITH_ICON : 0, textHeight + VERTICAL_PADDING);
+            return new Layout(
+                left + textWidth + right,
+                inner + 1,
+                left,
+                (inner - textHeight) / 2 + 1,
+                (inner - ICON_SIZE) / 2);
         }
     }
 

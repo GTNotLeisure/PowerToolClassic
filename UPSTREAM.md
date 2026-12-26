@@ -84,7 +84,8 @@ Files: `status/waila/WailaServerBridge`, `client/status/waila/WailaPanelContent`
 | `api.impl.ModuleRegistrar.instance` + `get{Head,Body,Tail,Stack,NBT}Providers`, `has*Providers`, `getSyncedNBTKeys`, `hasSyncedNBTKeys` | Link |
 | `api.IWailaDataProvider` (all `getWaila*`, `getNBTData`), `IWailaBlock`, `impl.DataAccessorCommon` (subclassed: `getNBTData`, `isTimeElapsed`), `impl.ConfigHandler.instance`, `utils.AccessHelper.getNBTData`, `utils.NBTUtil.createTag` | Link |
 | `overlay.Tooltip(List,ItemStack)` / `(List,boolean)`, `draw`, `draw2nd`; `overlay.OverlayConfig.bgcolor` / `gradient1` / `gradient2`; `overlay.DisplayUtil.renderStack` / `stripWailaSymbols` | Link |
-| `overlay.Tooltip` fields `x`, `y`, `w`, `h`, `hasIcon` (package-private) | Reflect; missing means a plain text panel |
+| `overlay.Tooltip` fields `x`, `y`, `offsetX`, `ty`, `maxStringW`, `hasIcon` (package-private), method `getRenderableTotalHeight` (private) | Reflect; missing means a plain text panel |
+| Behaviour: `draw` and `draw2nd` start the text at `x + offsetX`, `y + ty` | The panel moves it to its own padding, which repeats Waila's `computePositionAndSize`: ChromaticTooltipsCompat (1.0.46) overwrites that method without padding |
 | `TileEntity.classToNameMap` / `field_145853_j` (vanilla) | Reflect |
 
 ## Angelica (optional, client): 2.2.46 / 2.2.53 / daily 2.2.56
