@@ -2,11 +2,9 @@
   "ambientocclusion": false,
   "textures": {
     "particle": "powertoolclassic:blocks/display_base_side",
-    "top": "powertoolclassic:blocks/display_base_top",
     "palette": "powertoolclassic:blocks/display_palette"
   },
   "elements": [
-    {"from": [4, 3, 4], "to": [12, 3, 12], "shade": false, "light_emission": 15, "faces": {"up": {"texture": "#top"}}},
     {"from": [3, 13, 7.5], "to": [5, 15, 8.5], "shade": false, "light_emission": 15, "faces": {"north": {"texture": "#palette", "uv": [1, 1, 3, 3]}, "south": {"texture": "#palette", "uv": [1, 1, 3, 3]}}},
     {"from": [1, 12, 7.5], "to": [3, 14, 8.5], "shade": false, "light_emission": 15, "faces": {"north": {"texture": "#palette", "uv": [1, 1, 3, 3]}, "south": {"texture": "#palette", "uv": [1, 1, 3, 3]}}},
     {"from": [5, 13, 7.5], "to": [7, 14, 8.5], "shade": false, "light_emission": 15, "faces": {"north": {"texture": "#palette", "uv": [5, 1, 7, 3]}, "south": {"texture": "#palette", "uv": [5, 1, 7, 3]}}},

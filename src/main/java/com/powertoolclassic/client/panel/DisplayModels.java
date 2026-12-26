@@ -1,5 +1,7 @@
 package com.powertoolclassic.client.panel;
 
+import java.util.function.Predicate;
+
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.IBlockAccess;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -28,7 +30,8 @@ public class DisplayModels {
     }
 
     private static void register(BlockDisplay<?> block) {
-        BlockPropertyRegistry.registerBlockItemProperty(block, new Shown());
+        BlockPropertyRegistry.registerBlockItemProperty(block, new Flag("shown", display -> !display.hidesBase()));
+        BlockPropertyRegistry.registerBlockItemProperty(block, new Flag("symbol", TileDisplay::showsSymbol));
         BlockPropertyRegistry.registerBlockItemProperty(block, new Facing());
     }
 
@@ -36,11 +39,19 @@ public class DisplayModels {
         return trait == BlockPropertyTrait.SupportsWorld || trait == BlockPropertyTrait.SupportsStacks;
     }
 
-    private static class Shown implements BooleanBlockProperty {
+    private static class Flag implements BooleanBlockProperty {
+
+        private final String name;
+        private final Predicate<TileDisplay<?>> isSet;
+
+        private Flag(String name, Predicate<TileDisplay<?>> isSet) {
+            this.name = name;
+            this.isSet = isSet;
+        }
 
         @Override
         public String getName() {
-            return "shown";
+            return name;
         }
 
         @Override
@@ -50,7 +61,7 @@ public class DisplayModels {
 
         @Override
         public Boolean getValue(IBlockAccess world, int x, int y, int z) {
-            return !BlockDisplay.hidesBase(world, x, y, z);
+            return !(world.getTileEntity(x, y, z) instanceof TileDisplay<?>display) || isSet.test(display);
         }
 
         @Override

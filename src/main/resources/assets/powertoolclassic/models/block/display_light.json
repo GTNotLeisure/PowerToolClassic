@@ -1,0 +1,10 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "powertoolclassic:blocks/display_base_side",
+    "top": "powertoolclassic:blocks/display_base_top"
+  },
+  "elements": [
+    {"from": [4, 3, 4], "to": [12, 3, 12], "shade": false, "light_emission": 15, "faces": {"up": {"texture": "#top"}}}
+  ]
+}

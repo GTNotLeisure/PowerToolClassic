@@ -22,6 +22,7 @@ public class BaseVisibilityTest {
     public void itemDisplay() {
         final TileItemDisplay display = new TileItemDisplay();
         assertFalse(display.hidesBase(), "an item display without an item shows its base");
+        assertTrue(display.showsSymbol(), "and the symbol above it");
         display.item = new ItemStack(new Item());
         assertTrue(display.hidesBase(), "an item display with an item hides its base");
         checkSetting(display, display.settings);
@@ -52,6 +53,7 @@ public class BaseVisibilityTest {
     private static void checkSetting(TileDisplay<?> filled, ScreenPlacement settings) {
         settings.showBase = true;
         assertFalse(filled.hidesBase(), "a base turned on by the player stays with content");
+        assertFalse(filled.showsSymbol(), "the symbol above the base never covers content");
         settings.mountSide = FLOOR_SIDE;
         assertTrue(filled.hidesBase(), "a mounted display never shows its base");
     }
@@ -79,5 +81,6 @@ public class BaseVisibilityTest {
         final TileItemDisplay display = new TileItemDisplay();
         display.settings.mountSide = FLOOR_SIDE;
         assertTrue(display.hidesBase(), "a mounted display without content has no base either");
+        assertFalse(display.showsSymbol(), "and no symbol");
     }
 }
