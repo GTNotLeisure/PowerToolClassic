@@ -17,7 +17,7 @@ public class BlockImageDisplay extends BlockDisplay<TileImageDisplay> {
         setResistance(10.0F);
         setStepSound(soundTypeMetal);
         setBlockName("powertoolclassic.image_display");
-        setBlockTextureName("powertoolclassic:image_display");
+        setBlockTextureName("powertoolclassic:display_base_side");
         setCreativeTab(CreativeTabs.tabDecorations);
     }
 

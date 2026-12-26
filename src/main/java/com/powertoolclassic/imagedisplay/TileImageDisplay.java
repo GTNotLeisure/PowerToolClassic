@@ -128,6 +128,11 @@ public class TileImageDisplay extends TileDisplay<TileImageDisplay.ImageSettings
     }
 
     @Override
+    protected boolean hasContent() {
+        return hasImage();
+    }
+
+    @Override
     protected void writeDisplay(NBTTagCompound tag) {
         if (hasImage()) {
             if (imageHash != null) tag.setString(TAG_HASH, imageHash);

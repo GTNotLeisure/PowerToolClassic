@@ -108,8 +108,9 @@ public class StatusPanels {
     }
 
     public static void render(TileMachineStatus display, double x, double y, double z) {
+        final double shiftUp = display.hintLift(display.settings.centerY());
         PANELS.get(display)
-            .render(display, display.settings, display.facing, x, y, z, 0, 0, frameColors(), PANELS.tick);
+            .render(display, display.settings, display.facing, x, y, z, 0, shiftUp, frameColors(), PANELS.tick);
     }
 
     private static int[] frameColors() {

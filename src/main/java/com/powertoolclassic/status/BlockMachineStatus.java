@@ -16,7 +16,7 @@ public class BlockMachineStatus extends BlockDisplay<TileMachineStatus> {
         setResistance(10.0F);
         setStepSound(soundTypeMetal);
         setBlockName("powertoolclassic.machine_status");
-        setBlockTextureName("powertoolclassic:machine_status");
+        setBlockTextureName("powertoolclassic:display_base_side");
         setCreativeTab(CreativeTabs.tabDecorations);
     }
 

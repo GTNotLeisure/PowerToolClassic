@@ -81,6 +81,7 @@ public class ItemDisplayPanels {
             double shiftUp = settings.tooltipOffsetYBlocks();
             if (size > 0) shiftUp += size / 2 + swing + TOOLTIP_GAP * cell;
             if (mounted) shiftUp += panel.spanHeight / 2;
+            shiftUp += display.hintLift(settings.centerY() + shiftUp);
             panel.render(
                 display,
                 settings,

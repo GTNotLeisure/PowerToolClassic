@@ -9,13 +9,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
-import net.minecraftforge.common.util.ForgeDirection;
 
 import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.permission.EditPermission;
-
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
 
 public abstract class BlockDisplay<T extends TileDisplay<?>> extends BlockContainer {
 
@@ -64,16 +60,13 @@ public abstract class BlockDisplay<T extends TileDisplay<?>> extends BlockContai
         return super.getCollisionBoundingBoxFromPool(world, x, y, z);
     }
 
-    // The base model would cover the machine face of a mounted display.
+    // Why: GTNHLib draws the light beam of the base models in the translucent pass and the rest in the solid one.
     @Override
-    @SideOnly(Side.CLIENT)
-    public boolean shouldSideBeRendered(IBlockAccess world, int x, int y, int z, int side) {
-        final ForgeDirection direction = ForgeDirection.getOrientation(side);
-        if (hidesBase(world, x - direction.offsetX, y - direction.offsetY, z - direction.offsetZ)) return false;
-        return super.shouldSideBeRendered(world, x, y, z, side);
+    public boolean canRenderInPass(int pass) {
+        return hasBase || super.canRenderInPass(pass);
     }
 
-    private static boolean hidesBase(IBlockAccess world, int x, int y, int z) {
+    public static boolean hidesBase(IBlockAccess world, int x, int y, int z) {
         return world.getTileEntity(x, y, z) instanceof TileDisplay<?>display && display.hidesBase();
     }
 

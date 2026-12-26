@@ -59,6 +59,8 @@ MUI2 2.3.99 requires GTNHLib newer than 0.11.59.
 |---|---|---|
 | `util.FilesUtil.openUri`, `ItemUtil.copyAmount`, `ServerPlayerUtils` (`forAllOnlinePlayers`, `getOnlinePlayers`, `getPlayerName`, `getPlayerUUID`), `ServerThreadUtil.addScheduledTask` | Link | `permission/EditPermission`, `network`, `sign`, `imagedisplay` |
 | `color.ColorResource.getColor` (through NEI `ColorUtils`) | Reflect | `RecipeFrame` |
+| `client.model.loading.ModelRegistry.registerModid`, `blockstate.registry.BlockPropertyRegistry.registerBlockItemProperty`, `blockstate.core.BlockPropertyTrait`, `blockstate.properties.BooleanBlockProperty` / `DirectionBlockProperty` | Link | `client/panel/DisplayModels` |
+| JSON model loading: `multipart` block states, `render_type: translucent` drawn in render pass 1, `light_emission`, item `display` transforms (their axes differ from vanilla), `pack_format` 4 or higher | Behaviour | `blockstates/`, `models/block/`, `pack.mcmeta`, `panel/BlockDisplay.canRenderInPass` |
 
 ## GT5-Unofficial (optional, both sides): 5.09.54.277 / .279 / daily 5.09.55.87
 

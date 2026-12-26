@@ -18,7 +18,7 @@ public class BlockItemDisplay extends BlockDisplay<TileItemDisplay> {
         setResistance(10.0F);
         setStepSound(soundTypeMetal);
         setBlockName("powertoolclassic.item_display");
-        setBlockTextureName("powertoolclassic:item_display");
+        setBlockTextureName("powertoolclassic:display_base_side");
         setCreativeTab(CreativeTabs.tabDecorations);
     }
 

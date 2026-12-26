@@ -1,0 +1,14 @@
+{
+  "multipart": [
+    {"when": {"shown": "true"}, "apply": {"model": "powertoolclassic:block/display_base"}},
+    {"when": {"shown": "false"}, "apply": {"model": "powertoolclassic:block/display_hidden"}},
+    {"when": {"shown": "true", "facing": "south"}, "apply": {"model": "powertoolclassic:block/machine_status", "y": 0}},
+    {"when": {"shown": "true", "facing": "west"}, "apply": {"model": "powertoolclassic:block/machine_status", "y": 90}},
+    {"when": {"shown": "true", "facing": "north"}, "apply": {"model": "powertoolclassic:block/machine_status", "y": 180}},
+    {"when": {"shown": "true", "facing": "east"}, "apply": {"model": "powertoolclassic:block/machine_status", "y": 270}},
+    {"when": {"shown": "true", "facing": "south"}, "apply": {"model": "powertoolclassic:block/display_beam_wide", "y": 0}},
+    {"when": {"shown": "true", "facing": "west"}, "apply": {"model": "powertoolclassic:block/display_beam_wide", "y": 90}},
+    {"when": {"shown": "true", "facing": "north"}, "apply": {"model": "powertoolclassic:block/display_beam_wide", "y": 180}},
+    {"when": {"shown": "true", "facing": "east"}, "apply": {"model": "powertoolclassic:block/display_beam_wide", "y": 270}}
+  ]
+}
