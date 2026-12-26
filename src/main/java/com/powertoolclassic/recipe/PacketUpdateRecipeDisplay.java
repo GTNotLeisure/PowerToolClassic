@@ -22,6 +22,9 @@ public class PacketUpdateRecipeDisplay implements IMessage {
     public boolean malformed;
     public RecipeSettings settings, sentBefore;
 
+    // A client cannot send a packet above 32766 bytes, and everything but the recipe takes 19 of them.
+    private static final int MAX_SENT_BYTES = 32766 - 19;
+
     public PacketUpdateRecipeDisplay() {}
 
     public PacketUpdateRecipeDisplay(TileRecipeDisplay display, String recipe, RecipeSettings settings,
@@ -32,6 +35,11 @@ public class PacketUpdateRecipeDisplay implements IMessage {
         this.recipe = recipe;
         this.settings = settings;
         this.sentBefore = sentBefore;
+    }
+
+    public static boolean canSend(String recipe) {
+        return TileRecipeDisplay.isStorableRecipe(recipe)
+            && recipe.getBytes(StandardCharsets.UTF_8).length <= MAX_SENT_BYTES;
     }
 
     // ByteBufUtils.writeUTF8String refuses strings above 16383 bytes, which recipes with item NBT exceed.

@@ -1,13 +1,16 @@
 package com.powertoolclassic.recipe;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.play.client.C17PacketCustomPayload;
 
 import org.junit.jupiter.api.Test;
 
@@ -82,6 +85,35 @@ public class RecipePacketTest {
         truncated.writeInt(10);
         truncated.writeBytes(new byte[3]);
         assertTrue(read(truncated).malformed, "a length beyond the packet end is refused");
+    }
+
+    // As FML sends it: one byte for the packet type, then the packet.
+    private static byte[] payload(String recipe) {
+        final ByteBuf buf = Unpooled.buffer();
+        buf.writeByte(0);
+        new PacketUpdateRecipeDisplay(new TileRecipeDisplay(), recipe, null, null).toBytes(buf);
+        final byte[] bytes = new byte[buf.readableBytes()];
+        buf.readBytes(bytes);
+        return bytes;
+    }
+
+    private static String repeat(int count, String text) {
+        return String.join("", Collections.nCopies(count, text));
+    }
+
+    @Test
+    public void packetLimit() {
+        final int largest = 32747;
+        assertTrue(PacketUpdateRecipeDisplay.canSend(repeat(largest, "a")), "the largest recipe that can be sent");
+        assertDoesNotThrow(
+            () -> new C17PacketCustomPayload("channel", payload(repeat(largest, "a"))),
+            "it fits in one packet");
+        assertFalse(PacketUpdateRecipeDisplay.canSend(repeat(largest + 1, "a")), "one character more is not sent");
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> new C17PacketCustomPayload("channel", payload(repeat(largest + 1, "a"))),
+            "because the game would refuse the packet");
+        assertFalse(PacketUpdateRecipeDisplay.canSend(repeat(largest / 3 + 1, "配")), "Chinese text counts by bytes");
     }
 
     @Test

@@ -28,6 +28,7 @@ public class BookmarkSession {
     private static final BookmarkSession INSTANCE = new BookmarkSession();
 
     private static WeakReference<TileRecipeDisplay> display;
+    private static BookmarkGrid knownGrid;
     private static Set<String> knownRecipes;
 
     private BookmarkSession() {}
@@ -46,12 +47,23 @@ public class BookmarkSession {
         }
         finish();
         display = new WeakReference<>(opened);
-        knownRecipes = snapshot();
+        learnGrid();
+    }
+
+    // NEI shows an empty grid until its first tick on a screen, and another grid for each bookmark page. The recipes a
+    // grid holds when it comes up were bookmarked before, so only what is added to it later counts as new.
+    private static void learnGrid() {
+        knownGrid = ItemPanels.bookmarkPanel.getGrid();
+        knownRecipes = recipesOf(knownGrid);
     }
 
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || display == null) return;
+        if (ItemPanels.bookmarkPanel.getGrid() != knownGrid) {
+            applyNewBookmark();
+            learnGrid();
+        }
         if (!isSessionScreen(Minecraft.getMinecraft().currentScreen)) finish();
     }
 
@@ -59,6 +71,7 @@ public class BookmarkSession {
     public void onWorldUnload(WorldEvent.Unload event) {
         if (event.world.isRemote) {
             display = null;
+            knownGrid = null;
             knownRecipes = null;
         }
     }
@@ -72,20 +85,21 @@ public class BookmarkSession {
         if (display == null) return;
         applyNewBookmark();
         display = null;
+        knownGrid = null;
         knownRecipes = null;
     }
 
     private static void applyNewBookmark() {
         final TileRecipeDisplay target = display.get();
-        final Set<String> current = snapshot();
+        final Set<String> current = recipesOf(knownGrid);
         String newest = null;
         for (String recipe : current) {
             if (!knownRecipes.contains(recipe)) newest = recipe;
         }
         knownRecipes = current;
         if (newest == null || target == null || target.isInvalid()) return;
-        final boolean storable = TileRecipeDisplay.isStorableRecipe(newest);
-        if (storable) {
+        final boolean fits = PacketUpdateRecipeDisplay.canSend(newest);
+        if (fits) {
             PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketUpdateRecipeDisplay(target, newest, null, null));
             target.recipe = newest;
         }
@@ -93,14 +107,13 @@ public class BookmarkSession {
         if (mc.thePlayer != null) {
             mc.thePlayer.addChatMessage(
                 new ChatComponentTranslation(
-                    storable ? "powertoolclassic.recipe_display.recipe_set"
+                    fits ? "powertoolclassic.recipe_display.recipe_set"
                         : "powertoolclassic.recipe_display.recipe_too_long"));
         }
     }
 
-    private static Set<String> snapshot() {
+    private static Set<String> recipesOf(BookmarkGrid grid) {
         final Set<String> recipes = new ObjectLinkedOpenHashSet<>();
-        final BookmarkGrid grid = ItemPanels.bookmarkPanel.getGrid();
         for (int i = 0; i < grid.size(); i++) {
             final BookmarkItem item = grid.getBookmarkItem(i);
             if (item != null && item.recipeId != null) {
