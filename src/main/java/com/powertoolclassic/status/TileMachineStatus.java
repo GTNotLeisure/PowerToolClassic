@@ -74,6 +74,11 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
     }
 
     @Override
+    protected boolean hasContent() {
+        return bound;
+    }
+
+    @Override
     protected void writeDisplay(NBTTagCompound tag) {
         tag.setBoolean(TAG_BOUND, bound);
         tag.setInteger(TAG_TARGET_X, targetX);

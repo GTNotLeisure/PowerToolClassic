@@ -41,6 +41,11 @@ public class TileItemDisplay extends TileDisplay<TileItemDisplay.ItemSettings> {
     }
 
     @Override
+    protected boolean hasContent() {
+        return item != null;
+    }
+
+    @Override
     protected void writeDisplay(NBTTagCompound tag) {
         if (item != null) tag.setTag(TAG_ITEM, item.writeToNBT(new NBTTagCompound()));
         settings.write(tag);

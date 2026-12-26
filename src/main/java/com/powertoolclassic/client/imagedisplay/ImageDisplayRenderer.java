@@ -44,6 +44,7 @@ public class ImageDisplayRenderer extends TileEntitySpecialRenderer {
         final Layout layout = settings.isMounted() ? mountedLayout(display, imageWidth, imageHeight, x, y, z)
             : layout(SHARED, settings, display.facing, imageWidth, imageHeight, x, y, z);
         if (layout == null) return;
+        layout.y += display.hintLift(settings.centerY());
         String placeholder = null;
         ImageStore.Level level = null;
         if (!display.hasImage()) placeholder = "powertoolclassic.image_display.empty";

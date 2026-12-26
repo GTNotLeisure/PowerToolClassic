@@ -27,7 +27,7 @@ Code is split by feature. Server-safe code of a feature sits in `com.powertoolcl
 
 | Package | Owns |
 | --- | --- |
-| `client.panel` | The shared drawing layer for displays: `OffscreenCanvas` (draw GUI content into a texture), `ScreenPanel` + `ContentSurface` (a panel picture and its layout), `PanelStore` / `PanelCache` (per-tile panels and their release), `VideoBudget` (video memory cap), `PanelDraw` (the only place that draws a texture into the world), `PanelControls` / `PanelEditor` (the placement half of every display editor), NEI tooltip helpers |
+| `client.panel` | The shared drawing layer for displays: `OffscreenCanvas` (draw GUI content into a texture), `ScreenPanel` + `ContentSurface` (a panel picture and its layout), `PanelStore` / `PanelCache` (per-tile panels and their release), `VideoBudget` (video memory cap), `PanelDraw` (the only place that draws a texture into the world), `PanelControls` / `PanelEditor` (the placement half of every display editor), `DisplayModels` (hands GTNHLib the state its JSON models of the three displays with a base are chosen by), NEI tooltip helpers |
 | `client.mui` | Reusable ModularUI2 widgets with no feature names in them: `EditorScreen`, `MultiLineTextBox`, `TextLines`, `GhostItemSlot`, `Widgets`, `TextEffectMarkup` |
 | `client.compat` | `ClientMods`: which optional client mods are present, Angelica shadow-pass flag and render-bounds registration; `AngelicaText`: Angelica font batching and retained text meshes, all by reflection |
 | `client.config` | In-game config screen, `ServerOptions` (takes the server's options, forgets them on disconnect) |
@@ -39,6 +39,8 @@ Rule of thumb: a helper used by one feature stays in that feature's package. It 
 ## 2. Display lifecycle
 
 Applies to recipe, status, item and image displays. Signs follow the same steps with their own classes.
+
+Item, status and image displays also have a base model (`blockstates/*.json`, `models/block/*.json`, drawn by GTNHLib in the world and as an item). `TileDisplay.hidesBase` decides whether a placed display shows it: never when mounted; otherwise while the display has no content (`hasContent`) or the player turned **Base** on. `TileDisplay.hintLift` moves the hint of an empty display above the model. GTNHLib only loads the models from a jar whose `pack.mcmeta` has `pack_format` 4 or higher.
 
 1. **Place.** `ItemBlockDisplay.placeBlockAt` places the block. `BlockDisplay.onBlockPlacedBy` records the placer's facing and UUID (`owner`). `PanelMount.mountSideOnPlace` decides floating or mounted (sneaking mounts on the clicked face). `TileDisplay.onPlaced` is the per-feature hook.
 2. **Mount.** A mounted display is a 1/16 plate without collision. `BlockDisplay.onBlockActivated` first offers the click to the block behind (`PanelMount.forwardClickToSupport`); only if that block has no use for it, or the player sneaks with an empty hand, the display handles it.

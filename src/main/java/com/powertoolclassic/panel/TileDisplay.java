@@ -19,6 +19,7 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
     implements PanelMount.Mountable {
 
     private static final String TAG_FACING = "Facing", TAG_OWNER_MOST = "OwnerMost", TAG_OWNER_LEAST = "OwnerLeast";
+    private static final double HINT_BOTTOM = 1.05;
 
     public int facing;
     public UUID owner;
@@ -49,7 +50,15 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
     public void onPlaced(EntityPlayer player, int side) {}
 
     public boolean hidesBase() {
-        return settings instanceof ScreenPlacement screen && (!screen.showBase || screen.isMounted());
+        return settings instanceof ScreenPlacement screen && (screen.isMounted() || !screen.showBase && hasContent());
+    }
+
+    protected boolean hasContent() {
+        return true;
+    }
+
+    public double hintLift(double bottom) {
+        return hasContent() || hidesBase() ? 0 : Math.max(0, HINT_BOTTOM - bottom);
     }
 
     @Override
@@ -99,10 +108,11 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
 
     private void readDescription(NBTTagCompound tag) {
         final boolean hidBase = hidesBase();
+        final int oldFacing = facing;
         facing = tag.getInteger(TAG_FACING);
         readDisplay(tag);
-        // The base model is baked into the chunk, so showing or hiding it has to redraw it.
-        if (worldObj != null && worldObj.isRemote && hidesBase() != hidBase) {
+        // Why: the base model is baked into the chunk, so showing, hiding or turning it has to redraw it.
+        if (worldObj != null && worldObj.isRemote && (hidesBase() != hidBase || facing != oldFacing)) {
             worldObj.markBlockRangeForRenderUpdate(xCoord, yCoord, zCoord, xCoord, yCoord, zCoord);
         }
     }

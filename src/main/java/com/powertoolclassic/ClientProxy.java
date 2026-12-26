@@ -6,12 +6,21 @@ import com.powertoolclassic.client.config.ServerOptions;
 import com.powertoolclassic.client.glass.ExamineGlassClient;
 import com.powertoolclassic.client.imagedisplay.ImageDisplaysClient;
 import com.powertoolclassic.client.itemdisplay.ItemDisplaysClient;
+import com.powertoolclassic.client.panel.DisplayModels;
 import com.powertoolclassic.client.permission.ClientEditPermission;
 import com.powertoolclassic.client.recipe.RecipeDisplaysClient;
 import com.powertoolclassic.client.sign.HoloSignsClient;
 import com.powertoolclassic.client.status.MachineStatusClient;
 
+import cpw.mods.fml.common.event.FMLPreInitializationEvent;
+
 public class ClientProxy extends CommonProxy {
+
+    @Override
+    public void preInit(FMLPreInitializationEvent event) {
+        super.preInit(event);
+        DisplayModels.register();
+    }
 
     @Override
     public void init() {
