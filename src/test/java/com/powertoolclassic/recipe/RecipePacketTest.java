@@ -43,14 +43,14 @@ public class RecipePacketTest {
         settings.clickLookup = false;
         final String recipe = "{\"handler\":\"配方\"}";
         final ByteBuf buf = Unpooled.buffer();
-        new PacketUpdateRecipeDisplay(display, recipe, settings).toBytes(buf);
+        new PacketUpdateRecipeDisplay(display, recipe, settings, null).toBytes(buf);
         final PacketUpdateRecipeDisplay packet = read(buf);
         assertFalse(packet.malformed, "a normal packet is accepted");
         assertEquals(recipe, packet.recipe, "the recipe text survives, including non-ASCII");
         assertTrue(settings.sameAs(packet.settings), "the settings survive");
         assertFalse(packet.settings.clickLookup, "a switched-off click lookup stays off");
         final ByteBuf recipeOnly = Unpooled.buffer();
-        new PacketUpdateRecipeDisplay(display, recipe, null).toBytes(recipeOnly);
+        new PacketUpdateRecipeDisplay(display, recipe, null, null).toBytes(recipeOnly);
         final PacketUpdateRecipeDisplay bookmark = read(recipeOnly);
         assertEquals(recipe, bookmark.recipe, "a recipe-only packet still carries the recipe");
         assertNull(bookmark.settings, "a recipe-only packet leaves the settings alone");

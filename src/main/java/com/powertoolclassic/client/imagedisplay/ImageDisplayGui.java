@@ -38,7 +38,7 @@ import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.network.WebLinks;
 import com.powertoolclassic.panel.PacketOpenEditor;
 
-public class ImageDisplayGui extends PanelEditor {
+public class ImageDisplayGui extends PanelEditor<ImageSettings> {
 
     private static final String[] FIT_KEYS = { "powertoolclassic.image_display.gui.fit.contain",
         "powertoolclassic.image_display.gui.fit.cover", "powertoolclassic.image_display.gui.fit.stretch" };
@@ -55,7 +55,6 @@ public class ImageDisplayGui extends PanelEditor {
     private static final String KEY = "powertoolclassic.image_display.gui.";
 
     private final TileImageDisplay display;
-    private final ImageSettings settings;
     private final File imagesFolder;
     private List<File> files = Collections.emptyList();
     private int pixelateSide;
@@ -74,7 +73,6 @@ public class ImageDisplayGui extends PanelEditor {
     private ImageDisplayGui(TileImageDisplay display) {
         super(display);
         this.display = display;
-        this.settings = display.settings.copy();
         imagesFolder = ImageImport.imagesFolder(Minecraft.getMinecraft().mcDataDir);
         refresh();
     }
@@ -297,9 +295,9 @@ public class ImageDisplayGui extends PanelEditor {
                         preparation = Preparation.NOTHING;
                         settings.pixelateSide = side;
                         settings.sharpPixels = result.nearest;
-                        markSent();
                         PowerToolClassicNetwork.CHANNEL.sendToServer(
-                            PacketUpdateImageDisplay.link(display, settings.copy(), url, result.width, result.height));
+                            PacketUpdateImageDisplay
+                                .link(display, settings.copy(), markSent(), url, result.width, result.height));
                     });
             } catch (IOException | RuntimeException e) {
                 linkDone();
@@ -385,16 +383,24 @@ public class ImageDisplayGui extends PanelEditor {
     private void upload() {
         final ImageImport.Prepared result = prepared;
         if (result == null || ImageUploads.busy()) return;
-        markSent();
-        ImageUploads.start(result, display, settings);
+        ImageUploads.start(result, this::showUploaded);
         preparation = Preparation.NOTHING;
         prepared = null;
     }
 
+    private void showUploaded(ImageImport.Prepared uploaded) {
+        settings.sharpPixels = uploaded.nearest;
+        settings.pixelateSide = 0;
+        send(PacketUpdateImageDisplay.IMAGE_SET, uploaded.hash);
+    }
+
     private void clearImage() {
-        markSent();
-        PowerToolClassicNetwork.CHANNEL.sendToServer(
-            new PacketUpdateImageDisplay(display, settings.copy(), PacketUpdateImageDisplay.IMAGE_CLEAR, null));
+        send(PacketUpdateImageDisplay.IMAGE_CLEAR, null);
+    }
+
+    private void send(int imageSource, String hash) {
+        PowerToolClassicNetwork.CHANNEL
+            .sendToServer(new PacketUpdateImageDisplay(display, settings.copy(), markSent(), imageSource, hash));
     }
 
     @Override
@@ -405,7 +411,6 @@ public class ImageDisplayGui extends PanelEditor {
 
     @Override
     protected void send() {
-        PowerToolClassicNetwork.CHANNEL.sendToServer(
-            new PacketUpdateImageDisplay(display, settings.copy(), PacketUpdateImageDisplay.IMAGE_KEEP, null));
+        send(PacketUpdateImageDisplay.IMAGE_KEEP, null);
     }
 }

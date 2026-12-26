@@ -86,7 +86,7 @@ public class BookmarkSession {
         if (newest == null || target == null || target.isInvalid()) return;
         final boolean storable = TileRecipeDisplay.isStorableRecipe(newest);
         if (storable) {
-            PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketUpdateRecipeDisplay(target, newest, null));
+            PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketUpdateRecipeDisplay(target, newest, null, null));
             target.recipe = newest;
         }
         final Minecraft mc = Minecraft.getMinecraft();

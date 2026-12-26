@@ -107,7 +107,7 @@ public class ImageDataTest {
     public void updatePacket() {
         final TileImageDisplay display = new TileImageDisplay();
         final ByteBuf buf = Unpooled.buffer();
-        new PacketUpdateImageDisplay(display, new ImageSettings(), PacketUpdateImageDisplay.IMAGE_SET, HASH)
+        new PacketUpdateImageDisplay(display, new ImageSettings(), null, PacketUpdateImageDisplay.IMAGE_SET, HASH)
             .toBytes(buf);
         final PacketUpdateImageDisplay read = new PacketUpdateImageDisplay();
         read.fromBytes(buf.copy());
@@ -117,7 +117,7 @@ public class ImageDataTest {
         cut.fromBytes(buf.copy(0, buf.writerIndex() - 1));
         assertTrue(cut.malformed, "a cut hash is refused");
         final ByteBuf linkBuf = Unpooled.buffer();
-        PacketUpdateImageDisplay.link(display, new ImageSettings(), "https://example.com/a.png", 30, 20)
+        PacketUpdateImageDisplay.link(display, new ImageSettings(), null, "https://example.com/a.png", 30, 20)
             .toBytes(linkBuf);
         final PacketUpdateImageDisplay link = new PacketUpdateImageDisplay();
         link.fromBytes(linkBuf);

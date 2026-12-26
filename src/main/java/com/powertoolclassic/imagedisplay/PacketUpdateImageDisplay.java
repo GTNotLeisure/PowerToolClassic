@@ -18,7 +18,7 @@ public class PacketUpdateImageDisplay implements IMessage {
     public static final int IMAGE_KEEP = 0, IMAGE_CLEAR = 1, IMAGE_SET = 2, IMAGE_LINK = 3;
 
     public int x, y, z;
-    public ImageSettings settings = new ImageSettings();
+    public ImageSettings settings = new ImageSettings(), sentBefore;
     public int imageSource;
     public String hash, url;
     public int width, height;
@@ -26,18 +26,25 @@ public class PacketUpdateImageDisplay implements IMessage {
 
     public PacketUpdateImageDisplay() {}
 
-    public PacketUpdateImageDisplay(TileImageDisplay display, ImageSettings settings, int imageSource, String hash) {
+    public PacketUpdateImageDisplay(TileImageDisplay display, ImageSettings settings, ImageSettings sentBefore,
+        int imageSource, String hash) {
         x = display.xCoord;
         y = display.yCoord;
         z = display.zCoord;
         this.settings = settings;
+        this.sentBefore = sentBefore;
         this.imageSource = imageSource;
         this.hash = hash;
     }
 
-    public static PacketUpdateImageDisplay link(TileImageDisplay display, ImageSettings settings, String url, int width,
-        int height) {
-        final PacketUpdateImageDisplay message = new PacketUpdateImageDisplay(display, settings, IMAGE_LINK, null);
+    public static PacketUpdateImageDisplay link(TileImageDisplay display, ImageSettings settings,
+        ImageSettings sentBefore, String url, int width, int height) {
+        final PacketUpdateImageDisplay message = new PacketUpdateImageDisplay(
+            display,
+            settings,
+            sentBefore,
+            IMAGE_LINK,
+            null);
         message.url = url;
         message.width = width;
         message.height = height;
@@ -57,6 +64,7 @@ public class PacketUpdateImageDisplay implements IMessage {
             buf.writeShort(width);
             buf.writeShort(height);
         }
+        if (sentBefore != null) sentBefore.write(buf);
     }
 
     @Override
@@ -79,6 +87,7 @@ public class PacketUpdateImageDisplay implements IMessage {
             width = buf.readUnsignedShort();
             height = buf.readUnsignedShort();
         }
+        if (!malformed && buf.isReadable()) sentBefore = ImageSettings.read(buf);
     }
 
     private void apply(EntityPlayerMP player) {
@@ -86,7 +95,14 @@ public class PacketUpdateImageDisplay implements IMessage {
             .editable(player, x, y, z, TileImageDisplay.class, tile -> tile.owner, imageSource != IMAGE_KEEP);
         if (display == null) return;
         if (imageSource != IMAGE_KEEP) applyImage(player, display);
-        display.applySettings(settings);
+        display.applyEdit(settings, sentBefore);
+        // How sharp and how small an image is drawn belongs to the image, changed in this editor or not.
+        if (imageSource == IMAGE_SET || imageSource == IMAGE_LINK) {
+            final ImageSettings shown = display.settings.copy();
+            shown.sharpPixels = settings.sharpPixels;
+            shown.pixelateSide = settings.pixelateSide;
+            display.applySettings(shown);
+        }
         display.changed();
     }
 

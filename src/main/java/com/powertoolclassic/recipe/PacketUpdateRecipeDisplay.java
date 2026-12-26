@@ -20,16 +20,18 @@ public class PacketUpdateRecipeDisplay implements IMessage {
     public int x, y, z;
     public String recipe;
     public boolean malformed;
-    public RecipeSettings settings;
+    public RecipeSettings settings, sentBefore;
 
     public PacketUpdateRecipeDisplay() {}
 
-    public PacketUpdateRecipeDisplay(TileRecipeDisplay display, String recipe, RecipeSettings settings) {
+    public PacketUpdateRecipeDisplay(TileRecipeDisplay display, String recipe, RecipeSettings settings,
+        RecipeSettings sentBefore) {
         this.x = display.xCoord;
         this.y = display.yCoord;
         this.z = display.zCoord;
         this.recipe = recipe;
         this.settings = settings;
+        this.sentBefore = sentBefore;
     }
 
     // ByteBufUtils.writeUTF8String refuses strings above 16383 bytes, which recipes with item NBT exceed.
@@ -46,6 +48,7 @@ public class PacketUpdateRecipeDisplay implements IMessage {
             buf.writeInt(bytes.length);
             buf.writeBytes(bytes);
         }
+        if (sentBefore != null) sentBefore.write(buf);
     }
 
     @Override
@@ -54,7 +57,11 @@ public class PacketUpdateRecipeDisplay implements IMessage {
         y = buf.readInt();
         z = buf.readInt();
         settings = buf.readBoolean() ? RecipeSettings.read(buf) : null;
-        if (!buf.readBoolean()) return;
+        if (buf.readBoolean()) readRecipe(buf);
+        if (!malformed && buf.isReadable()) sentBefore = RecipeSettings.read(buf);
+    }
+
+    private void readRecipe(ByteBuf buf) {
         final int length = buf.readInt();
         if (length < 0 || length > TileRecipeDisplay.MAX_RECIPE_BYTES || length > buf.readableBytes()) {
             malformed = true;
@@ -70,7 +77,7 @@ public class PacketUpdateRecipeDisplay implements IMessage {
         final TileRecipeDisplay display = DisplayEdits
             .editable(player, x, y, z, TileRecipeDisplay.class, tile -> tile.owner, recipe != null);
         if (display == null) return;
-        if (settings != null) display.applySettings(settings);
+        if (settings != null) display.applyEdit(settings, sentBefore);
         if (recipe != null) {
             final String before = display.recipe;
             display.recipe = recipe;

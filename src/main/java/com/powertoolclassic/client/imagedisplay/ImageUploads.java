@@ -1,14 +1,13 @@
 package com.powertoolclassic.client.imagedisplay;
 
+import java.util.function.Consumer;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ChatComponentTranslation;
 
 import com.powertoolclassic.imagedisplay.PacketImageChunk;
 import com.powertoolclassic.imagedisplay.PacketImageOffer;
 import com.powertoolclassic.imagedisplay.PacketImageStatus;
-import com.powertoolclassic.imagedisplay.PacketUpdateImageDisplay;
-import com.powertoolclassic.imagedisplay.TileImageDisplay;
-import com.powertoolclassic.imagedisplay.TileImageDisplay.ImageSettings;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -36,8 +35,7 @@ public class ImageUploads {
     public static int sentBytes, totalBytes;
 
     private static ImageImport.Prepared current;
-    private static TileImageDisplay target;
-    private static ImageSettings settings;
+    private static Consumer<ImageImport.Prepared> onUploaded;
     private static int imageOffset;
     private static long lastAnswer;
 
@@ -53,10 +51,9 @@ public class ImageUploads {
         return stage == Stage.OFFERED || stage == Stage.SENDING;
     }
 
-    public static void start(ImageImport.Prepared prepared, TileImageDisplay display, ImageSettings editorSettings) {
+    public static void start(ImageImport.Prepared prepared, Consumer<ImageImport.Prepared> whenUploaded) {
         current = prepared;
-        target = display;
-        settings = editorSettings;
+        onUploaded = whenUploaded;
         imageOffset = 0;
         sentBytes = 0;
         totalBytes = prepared.image.length;
@@ -79,16 +76,12 @@ public class ImageUploads {
     }
 
     private static void finish() {
-        settings.sharpPixels = current.nearest;
-        settings.pixelateSide = 0;
-        PowerToolClassicNetwork.CHANNEL.sendToServer(
-            new PacketUpdateImageDisplay(target, settings.copy(), PacketUpdateImageDisplay.IMAGE_SET, current.hash));
+        onUploaded.accept(current);
         stage = Stage.DONE;
         messageKey = "powertoolclassic.image_display.upload.done";
         messageArgs = new Object[0];
         current = null;
-        target = null;
-        settings = null;
+        onUploaded = null;
     }
 
     private static void refuse(String key, Object... args) {
@@ -96,8 +89,7 @@ public class ImageUploads {
         messageKey = key;
         messageArgs = args;
         current = null;
-        target = null;
-        settings = null;
+        onUploaded = null;
         Minecraft.getMinecraft().thePlayer.addChatMessage(new ChatComponentTranslation(key, args));
     }
 
@@ -106,8 +98,7 @@ public class ImageUploads {
         if (event.phase != TickEvent.Phase.END || current == null) return;
         if (Minecraft.getMinecraft().thePlayer == null) {
             current = null;
-            target = null;
-            settings = null;
+            onUploaded = null;
             stage = Stage.NONE;
             return;
         }

@@ -24,20 +24,18 @@ import com.powertoolclassic.status.PacketStatusAction;
 import com.powertoolclassic.status.TileMachineStatus;
 import com.powertoolclassic.status.TileMachineStatus.StatusSettings;
 
-public class MachineStatusGui extends PanelEditor {
+public class MachineStatusGui extends PanelEditor<StatusSettings> {
 
     private static final int BIND_BUTTON_WIDTH = 64, COORDINATE_LENGTH = 9;
 
     private final TileMachineStatus display;
     private final boolean coordinatesAllowed;
-    private final StatusSettings settings;
     private final String[] coordinates = new String[3];
 
     private MachineStatusGui(TileMachineStatus display, boolean coordinatesAllowed) {
         super(display);
         this.display = display;
         this.coordinatesAllowed = coordinatesAllowed;
-        this.settings = display.settings.copy();
         coordinates[0] = String.valueOf(display.getTargetX());
         coordinates[1] = String.valueOf(display.getTargetY());
         coordinates[2] = String.valueOf(display.getTargetZ());
@@ -196,6 +194,6 @@ public class MachineStatusGui extends PanelEditor {
 
     @Override
     protected void send() {
-        PowerToolClassicNetwork.CHANNEL.sendToServer(PacketStatusAction.settings(display, settings));
+        PowerToolClassicNetwork.CHANNEL.sendToServer(PacketStatusAction.settings(display, settings, markSent()));
     }
 }

@@ -131,6 +131,7 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.RecipeSetti
             return settings;
         }
 
+        @Override
         public void write(NBTTagCompound tag) {
             writePlacement(tag);
             tag.setBoolean(TAG_ITEM_TOOLTIPS, itemTooltips);
@@ -138,6 +139,7 @@ public class TileRecipeDisplay extends TileDisplay<TileRecipeDisplay.RecipeSetti
             tag.setString(TAG_THEME, theme);
         }
 
+        @Override
         public void read(NBTTagCompound tag) {
             readPlacement(tag);
             itemTooltips = readFlag(tag, TAG_ITEM_TOOLTIPS, itemTooltips);
