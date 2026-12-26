@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.IIcon;
 import net.minecraftforge.client.IItemRenderer.ItemRenderType;
 import net.minecraftforge.client.MinecraftForgeClient;
 
@@ -33,8 +34,8 @@ public class ItemModel extends RenderItem {
         | GL11.GL_DEPTH_BUFFER_BIT
         | GL11.GL_COLOR_BUFFER_BIT;
     private static final ItemModel INSTANCE = new ItemModel();
-    private static final RenderItem ICON_RENDERER = new RenderItem();
-    private static final float ICON_SIZE = 16;
+    private static final RenderItem ICON_RENDERER = new IconRenderer();
+    private static final int ICON_SIZE = 16, GLINT_BORDER = 2;
     private static final float GUI_ITEM_LIFT = 50;
     private static final float ICON_DEPTH = 0.01F;
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
@@ -95,7 +96,8 @@ public class ItemModel extends RenderItem {
     // Draws the inventory icon every frame, so animated icons keep moving.
     public static void drawIcon(ItemStack stack, double x, double y, double z, Pose pose, float size,
         boolean mirrored) {
-        final float scale = size / ICON_SIZE;
+        final boolean flat = !hasDepth(stack);
+        final float scale = size / (flat ? ICON_SIZE + 2 * GLINT_BORDER : ICON_SIZE);
         final Minecraft mc = Minecraft.getMinecraft();
         boolean squashed = false;
         GL11.glPushMatrix();
@@ -103,9 +105,9 @@ public class ItemModel extends RenderItem {
         try {
             GL11.glTranslated(x, y, z);
             PanelDraw.applyPose(pose);
-            squashed = hasDepth(stack) && squashDepth();
+            squashed = !flat && squashDepth();
             GL11.glScalef(mirrored ? -scale : scale, -scale, scale);
-            GL11.glTranslatef(-ICON_SIZE / 2, -ICON_SIZE / 2, 0);
+            GL11.glTranslatef(-ICON_SIZE / 2F, -ICON_SIZE / 2F, 0);
             OpenGlHelper
                 .setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, PanelDraw.FULL_BRIGHT, PanelDraw.FULL_BRIGHT);
             GL11.glDisable(GL11.GL_CULL_FACE);
@@ -158,5 +160,19 @@ public class ItemModel extends RenderItem {
             && RenderBlocks.renderItemIn3d(
                 Block.getBlockFromItem(stack.getItem())
                     .getRenderType());
+    }
+
+    public static class IconRenderer extends RenderItem {
+
+        // Why: the glint is a larger square that only shows at equal depth, which in perspective needs equal corners.
+        @Override
+        public void renderIcon(int x, int y, IIcon icon, int width, int height) {
+            super.renderIcon(
+                x - GLINT_BORDER,
+                y - GLINT_BORDER,
+                icon,
+                width + 2 * GLINT_BORDER,
+                height + 2 * GLINT_BORDER);
+        }
     }
 }
