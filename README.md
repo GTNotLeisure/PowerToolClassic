@@ -1,5 +1,7 @@
 # PowerTool Classic
 
+![PowerTool Classic banner: in-world holographic displays for Minecraft 1.7.10 / GTNH. An in-game scene shows an Electric Blast Furnace with a floating sign, a recipe display, and the item, machine status and image displays.](docs/images/banner_en.png)
+
 English | [简体中文](README_zh.md)
 
 **PowerTool Classic** is an unofficial Minecraft 1.7.10 / GT New Horizons (GTNH) port of TeaCon's [PowerTool](https://github.com/teaconmc/PowerTool). It adds in-world holographic displays for floating text, NEI recipes, live machine status, items, and images, along with Examine Holo Glass for locating hidden display blocks.
