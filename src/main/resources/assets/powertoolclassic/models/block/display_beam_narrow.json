@@ -6,9 +6,9 @@
     "beam": "powertoolclassic:blocks/display_beam"
   },
   "elements": [
-    {"from": [4, 4, 12], "to": [12, 8.243, 12], "rotation": {"origin": [8, 4, 12], "axis": "x", "angle": -45}, "shade": false, "light_emission": 15, "faces": {"south": {"texture": "#beam", "uv": [0, 8, 8, 12]}}},
-    {"from": [4, 4, 4], "to": [12, 8.243, 4], "rotation": {"origin": [8, 4, 4], "axis": "x", "angle": 45}, "shade": false, "light_emission": 15, "faces": {"north": {"texture": "#beam", "uv": [0, 8, 8, 12]}}},
-    {"from": [12, 4, 4], "to": [12, 7.247, 12], "rotation": {"origin": [12, 4, 8], "axis": "z", "angle": 22.5}, "shade": false, "light_emission": 15, "faces": {"east": {"texture": "#beam", "uv": [0, 4, 8, 8]}}},
-    {"from": [4, 4, 4], "to": [4, 7.247, 12], "rotation": {"origin": [4, 4, 8], "axis": "z", "angle": -22.5}, "shade": false, "light_emission": 15, "faces": {"west": {"texture": "#beam", "uv": [0, 4, 8, 8]}}}
+    {"from": [4, 4, 12], "to": [12, 8.243, 12], "rotation": {"origin": [8, 4, 12], "axis": "x", "angle": -45}, "shade": false, "light_emission": 15, "faces": {"south": {"texture": "#beam", "uv": [0, 8.1, 8, 12]}}},
+    {"from": [4, 4, 4], "to": [12, 8.243, 4], "rotation": {"origin": [8, 4, 4], "axis": "x", "angle": 45}, "shade": false, "light_emission": 15, "faces": {"north": {"texture": "#beam", "uv": [0, 8.1, 8, 12]}}},
+    {"from": [12, 4, 4], "to": [12, 7.247, 12], "rotation": {"origin": [12, 4, 8], "axis": "z", "angle": 22.5}, "shade": false, "light_emission": 15, "faces": {"east": {"texture": "#beam", "uv": [0, 4.1, 8, 8]}}},
+    {"from": [4, 4, 4], "to": [4, 7.247, 12], "rotation": {"origin": [4, 4, 8], "axis": "z", "angle": -22.5}, "shade": false, "light_emission": 15, "faces": {"west": {"texture": "#beam", "uv": [0, 4.1, 8, 8]}}}
   ]
 }

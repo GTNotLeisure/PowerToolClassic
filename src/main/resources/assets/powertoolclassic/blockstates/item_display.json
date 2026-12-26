@@ -7,9 +7,6 @@
     {"when": {"symbol": "true", "facing": "west"}, "apply": {"model": "powertoolclassic:block/item_display", "y": 90}},
     {"when": {"symbol": "true", "facing": "north"}, "apply": {"model": "powertoolclassic:block/item_display", "y": 180}},
     {"when": {"symbol": "true", "facing": "east"}, "apply": {"model": "powertoolclassic:block/item_display", "y": 270}},
-    {"when": {"symbol": "true", "facing": "south"}, "apply": {"model": "powertoolclassic:block/display_beam_narrow", "y": 0}},
-    {"when": {"symbol": "true", "facing": "west"}, "apply": {"model": "powertoolclassic:block/display_beam_narrow", "y": 90}},
-    {"when": {"symbol": "true", "facing": "north"}, "apply": {"model": "powertoolclassic:block/display_beam_narrow", "y": 180}},
-    {"when": {"symbol": "true", "facing": "east"}, "apply": {"model": "powertoolclassic:block/display_beam_narrow", "y": 270}}
+    {"when": {"item": "true"}, "apply": {"model": "powertoolclassic:block/display_beam_narrow"}}
   ]
 }

@@ -106,6 +106,7 @@ powertoolclassic.machine_status.gui.body=详情：%s
 powertoolclassic.machine_status.gui.tail=模组：%s
 powertoolclassic.machine_status.gui.advanced=高级信息：%s
 powertoolclassic.gui.base=底座：%s
+powertoolclassic.gui.beam=光束：%s
 powertoolclassic.gui.size=尺寸：%s
 powertoolclassic.gui.size.auto=自动
 powertoolclassic.gui.size.fixed=固定

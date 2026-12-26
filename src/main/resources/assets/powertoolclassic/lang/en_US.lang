@@ -106,6 +106,7 @@ powertoolclassic.machine_status.gui.body=Details: %s
 powertoolclassic.machine_status.gui.tail=Mod: %s
 powertoolclassic.machine_status.gui.advanced=Advanced: %s
 powertoolclassic.gui.base=Base: %s
+powertoolclassic.gui.beam=Beam: %s
 powertoolclassic.gui.size=Size: %s
 powertoolclassic.gui.size.auto=Auto
 powertoolclassic.gui.size.fixed=Fixed

@@ -60,7 +60,7 @@ MUI2 2.3.99 requires GTNHLib newer than 0.11.59.
 | `util.FilesUtil.openUri`, `ItemUtil.copyAmount`, `ServerPlayerUtils` (`forAllOnlinePlayers`, `getOnlinePlayers`, `getPlayerName`, `getPlayerUUID`), `ServerThreadUtil.addScheduledTask` | Link | `permission/EditPermission`, `network`, `sign`, `imagedisplay` |
 | `color.ColorResource.getColor` (through NEI `ColorUtils`) | Reflect | `RecipeFrame` |
 | `client.model.loading.ModelRegistry.registerModid`, `blockstate.registry.BlockPropertyRegistry.registerBlockItemProperty`, `blockstate.core.BlockPropertyTrait`, `blockstate.properties.BooleanBlockProperty` / `DirectionBlockProperty` | Link | `client/panel/DisplayModels` |
-| JSON model loading: `multipart` block states, `render_type: translucent` drawn in render pass 1, `light_emission`, item `display` transforms (their axes differ from vanilla), `pack_format` 4 or higher | Behaviour | `blockstates/`, `models/block/`, `pack.mcmeta`, `panel/BlockDisplay.canRenderInPass` |
+| JSON model loading: `multipart` block states, `render_type: translucent` on items, `light_emission`, item `display` transforms (their axes differ from vanilla), `pack_format` 4 or higher | Behaviour | `blockstates/`, `models/block/`, `pack.mcmeta` |
 
 ## GT5-Unofficial (optional, both sides): 5.09.54.277 / .279 / daily 5.09.55.87
 
@@ -100,7 +100,7 @@ Files: `client/compat/AngelicaText`, `client/compat/ClientMods`; callers `client
 | `client.font.TextMesh`: `<init>()`, `free()`, `isAnimated()`; `client.font.GlyphSettings.current()` | animated meshes are dropped and drawn live |
 | `net.coderbot.iris.pipeline.ShadowRenderer.ACTIVE` (public static boolean) | true during the shader shadow pass |
 | `rendering.TileEntityRenderBoundsRegistry.registerDynamicClass(String)` | our tile bounds are read every frame |
-| Behaviour: tile entities render in pass 0; our scratch framebuffer is bound and unbound inside a renderer; blended draws with depth mask off | 2.2.53 sorts pass-0 tile entities back to front and flushes batched geometry before blended draws |
+| Behaviour: tile entities render in pass 0, and those whose `shouldRenderInPass(1)` is true again after translucent terrain (`DisplayBeam`), also with shader packs; our scratch framebuffer is bound and unbound inside a renderer; blended draws with depth mask off | 2.2.53 sorts pass-0 tile entities back to front and flushes batched geometry before blended draws |
 | Behaviour: dark mode recolours text inside `RecipeWidget.draw` then `drawForeground` (since 2.2.53) | recipe text follows NEI's theme |
 
 `BatchingFontRenderer`, `TextMesh`, `GlyphSettings` and `TileEntityRenderBoundsRegistry` are byte-identical in the three versions.

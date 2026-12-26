@@ -8,7 +8,7 @@
   "elements": [
     {"from": [1, 4, 12], "to": [15, 8.243, 12], "rotation": {"origin": [8, 4, 12], "axis": "x", "angle": -45}, "shade": false, "light_emission": 15, "faces": {"south": {"texture": "#beam", "uv": [0, 0, 14, 4]}}},
     {"from": [1, 4, 4], "to": [15, 8.243, 4], "rotation": {"origin": [8, 4, 4], "axis": "x", "angle": 45}, "shade": false, "light_emission": 15, "faces": {"north": {"texture": "#beam", "uv": [0, 0, 14, 4]}}},
-    {"from": [12, 4, 4], "to": [12, 8.243, 12], "rotation": {"origin": [12, 4, 8], "axis": "z", "angle": -45}, "shade": false, "light_emission": 15, "faces": {"east": {"texture": "#beam", "uv": [0, 4, 8, 8]}}},
-    {"from": [4, 4, 4], "to": [4, 8.243, 12], "rotation": {"origin": [4, 4, 8], "axis": "z", "angle": 45}, "shade": false, "light_emission": 15, "faces": {"west": {"texture": "#beam", "uv": [0, 4, 8, 8]}}}
+    {"from": [12, 4, 4], "to": [12, 8.243, 12], "rotation": {"origin": [12, 4, 8], "axis": "z", "angle": -45}, "shade": false, "light_emission": 15, "faces": {"east": {"texture": "#beam", "uv": [0, 4.1, 8, 8]}}},
+    {"from": [4, 4, 4], "to": [4, 8.243, 12], "rotation": {"origin": [4, 4, 8], "axis": "z", "angle": 45}, "shade": false, "light_emission": 15, "faces": {"west": {"texture": "#beam", "uv": [0, 4.1, 8, 8]}}}
   ]
 }

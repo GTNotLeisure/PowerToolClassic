@@ -134,23 +134,16 @@ public class ImageDisplayGui extends PanelEditor<ImageSettings> {
                         this::upload),
                     Widgets
                         .button(HALF, () -> PanelControls.translate("powertoolclassic.gui.clear"), this::clearImage)))
-            .child(PanelControls.toggle(COLUMN, this::fitText, () -> true, () -> {
+            .child(PanelControls.pair(COLUMN, PanelControls.toggle(HALF, this::fitText, () -> true, () -> {
                 settings.fit = (settings.fit + 1) % FIT_KEYS.length;
                 changed();
-            }))
-            .child(
-                PanelControls.pair(
-                    COLUMN,
-                    switchButton(
-                        KEY + "sharpPixels",
-                        () -> settings.sharpPixels,
-                        v -> settings.sharpPixels = v,
-                        () -> true),
-                    switchButton(
-                        "powertoolclassic.gui.base",
-                        () -> settings.showBase,
-                        v -> settings.showBase = v,
-                        () -> !settings.isMounted())));
+            }),
+                switchButton(
+                    KEY + "sharpPixels",
+                    () -> settings.sharpPixels,
+                    v -> settings.sharpPixels = v,
+                    () -> true)))
+            .child(baseRow(settings));
         final Flow placement = column(COLUMN);
         controls.placementRows(COLUMN, settings, ImageDisplayConfig.LIMITS, this::changed)
             .forEach(placement::child);

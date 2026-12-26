@@ -32,6 +32,7 @@ public class DisplayModels {
     private static void register(BlockDisplay<?> block) {
         BlockPropertyRegistry.registerBlockItemProperty(block, new Flag("shown", display -> !display.hidesBase()));
         BlockPropertyRegistry.registerBlockItemProperty(block, new Flag("symbol", TileDisplay::showsSymbol));
+        BlockPropertyRegistry.registerBlockItemProperty(block, new AsItem());
         BlockPropertyRegistry.registerBlockItemProperty(block, new Facing());
     }
 
@@ -62,6 +63,30 @@ public class DisplayModels {
         @Override
         public Boolean getValue(IBlockAccess world, int x, int y, int z) {
             return !(world.getTileEntity(x, y, z) instanceof TileDisplay<?>display) || isSet.test(display);
+        }
+
+        @Override
+        public Boolean getValue(ItemStack stack) {
+            return true;
+        }
+    }
+
+    // Why: chunks cut off faint edges, so DisplayBeam draws the beam of a placed display and the model only an item's.
+    private static class AsItem implements BooleanBlockProperty {
+
+        @Override
+        public String getName() {
+            return "item";
+        }
+
+        @Override
+        public boolean hasTrait(BlockPropertyTrait trait) {
+            return isReadable(trait);
+        }
+
+        @Override
+        public Boolean getValue(IBlockAccess world, int x, int y, int z) {
+            return false;
         }
 
         @Override
