@@ -54,12 +54,16 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
         return settings instanceof ScreenPlacement screen && (screen.isMounted() || !screen.showBase && hasContent());
     }
 
+    public boolean showsSymbol() {
+        return !hidesBase() && !hasContent();
+    }
+
     protected boolean hasContent() {
         return true;
     }
 
     public double hintLift(double bottom) {
-        return hasContent() || hidesBase() ? 0 : Math.max(0, HINT_BOTTOM - bottom);
+        return showsSymbol() ? Math.max(0, HINT_BOTTOM - bottom) : 0;
     }
 
     @Override
@@ -128,12 +132,13 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
     }
 
     private void readDescription(NBTTagCompound tag) {
-        final boolean hidBase = hidesBase();
+        final boolean hidBase = hidesBase(), showedSymbol = showsSymbol();
         final int oldFacing = facing;
         facing = tag.getInteger(TAG_FACING);
         readDisplay(tag);
         // Why: the base model is baked into the chunk, so showing, hiding or turning it has to redraw it.
-        if (worldObj != null && worldObj.isRemote && (hidesBase() != hidBase || facing != oldFacing)) {
+        if (worldObj != null && worldObj.isRemote
+            && (hidesBase() != hidBase || showsSymbol() != showedSymbol || facing != oldFacing)) {
             worldObj.markBlockRangeForRenderUpdate(xCoord, yCoord, zCoord, xCoord, yCoord, zCoord);
         }
     }
