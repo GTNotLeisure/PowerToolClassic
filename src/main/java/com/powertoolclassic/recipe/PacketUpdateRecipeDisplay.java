@@ -74,7 +74,7 @@ public class PacketUpdateRecipeDisplay implements IMessage {
         if (recipe != null) {
             final String before = display.recipe;
             display.recipe = recipe;
-            if (!SyncSize.fits(display)) {
+            if (!SyncSize.fits(display.writeSyncTag())) {
                 display.recipe = before;
                 EditGate.tell(player, "powertoolclassic.gui.too_large");
             }

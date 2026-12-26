@@ -3,9 +3,7 @@ package com.powertoolclassic.panel;
 import java.io.IOException;
 
 import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.network.Packet;
-import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
-import net.minecraft.tileentity.TileEntity;
+import net.minecraft.nbt.NBTTagCompound;
 
 public class SyncSize {
 
@@ -15,11 +13,10 @@ public class SyncSize {
 
     private SyncSize() {}
 
-    public static boolean fits(TileEntity tile) {
-        final Packet packet = tile.getDescriptionPacket();
-        if (!(packet instanceof S35PacketUpdateTileEntity update)) return true;
+    // S35's NBT getter only exists on the client. Measure the tag before it goes into the packet.
+    public static boolean fits(NBTTagCompound tag) {
         try {
-            return CompressedStreamTools.compress(update.func_148857_g()).length <= MAX_COMPRESSED_BYTES;
+            return CompressedStreamTools.compress(tag).length <= MAX_COMPRESSED_BYTES;
         } catch (IOException | RuntimeException e) {
             return false;
         }

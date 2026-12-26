@@ -107,11 +107,15 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
         }
     }
 
-    @Override
-    public Packet getDescriptionPacket() {
+    public NBTTagCompound writeSyncTag() {
         final NBTTagCompound tag = new NBTTagCompound();
         writeDescription(tag);
-        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
+        return tag;
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, writeSyncTag());
     }
 
     @Override

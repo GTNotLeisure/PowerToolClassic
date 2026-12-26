@@ -4,7 +4,6 @@ import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.network.Packet;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 
@@ -122,10 +121,10 @@ public class TileImageDisplay extends TileDisplay<TileImageDisplay.ImageSettings
 
     // Versions up to 0.2.1 saved links without their adder or with the one of an earlier image; the link table has it.
     @Override
-    public Packet getDescriptionPacket() {
+    public NBTTagCompound writeSyncTag() {
         final ImageIndex.LinkEntry entry = isLink() ? ImageStorage.INDEX.link(linkId) : null;
         if (entry != null) addedBy = entry.addedBy;
-        return super.getDescriptionPacket();
+        return super.writeSyncTag();
     }
 
     @Override
