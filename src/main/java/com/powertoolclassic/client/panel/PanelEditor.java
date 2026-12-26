@@ -16,12 +16,15 @@ import com.cleanroommc.modularui.widgets.layout.Flow;
 import com.powertoolclassic.client.mui.EditorScreen;
 import com.powertoolclassic.client.mui.Widgets;
 import com.powertoolclassic.panel.PacketOpenEditor;
+import com.powertoolclassic.panel.PanelPlacement;
+import com.powertoolclassic.panel.SettingsCopy;
+import com.powertoolclassic.panel.TileDisplay;
 import com.powertoolclassic.permission.EditPermission;
 
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 
-public abstract class PanelEditor implements EditorScreen.Listener {
+public abstract class PanelEditor<S extends PanelPlacement & SettingsCopy<S>> implements EditorScreen.Listener {
 
     public static final int COLUMN = 200, COLUMN_GAP = 10, PADDING = 7;
     public static final int TWO_COLUMNS = COLUMN * 2 + COLUMN_GAP + PADDING * 2, INNER = TWO_COLUMNS - PADDING * 2;
@@ -30,11 +33,15 @@ public abstract class PanelEditor implements EditorScreen.Listener {
     private static final Reference2ObjectOpenHashMap<Class<?>, BiConsumer<TileEntity, PacketOpenEditor>> OPENERS = new Reference2ObjectOpenHashMap<>();
 
     protected final PanelControls controls = new PanelControls();
-    public final TileEntity tile;
+    public final TileDisplay<S> tile;
     public boolean unsent;
+    protected final S settings;
+    private S sent;
 
-    protected PanelEditor(TileEntity tile) {
+    protected PanelEditor(TileDisplay<S> tile) {
         this.tile = tile;
+        this.settings = tile.settings.copy();
+        this.sent = settings.copy();
     }
 
     @SuppressWarnings("unchecked")
@@ -55,7 +62,7 @@ public abstract class PanelEditor implements EditorScreen.Listener {
     /** Copies the edited settings, clamped, into the client tile so the change shows at once. */
     protected abstract void applyLocally();
 
-    /** Sends the edited settings to the server. */
+    /** Sends the edited settings to the server, with those {@link #markSent} returns. */
     protected abstract void send();
 
     protected void changed() {
@@ -63,14 +70,16 @@ public abstract class PanelEditor implements EditorScreen.Listener {
         unsent = true;
     }
 
-    protected void markSent() {
+    // Returns the settings sent before, by which the server knows what was changed since.
+    protected S markSent() {
+        final S before = sent;
+        sent = settings.copy();
         unsent = false;
+        return before;
     }
 
     private void sendPending() {
-        if (!unsent) return;
-        unsent = false;
-        send();
+        if (unsent) send();
     }
 
     public static Flow column(int width) {

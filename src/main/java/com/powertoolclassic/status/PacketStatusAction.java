@@ -17,14 +17,16 @@ public class PacketStatusAction implements IMessage {
 
     private int x, y, z;
     private int action;
-    private StatusSettings settings = new StatusSettings();
+    private StatusSettings settings = new StatusSettings(), sentBefore;
     private int targetX, targetY, targetZ;
 
     public PacketStatusAction() {}
 
-    public static PacketStatusAction settings(TileMachineStatus display, StatusSettings settings) {
+    public static PacketStatusAction settings(TileMachineStatus display, StatusSettings settings,
+        StatusSettings sentBefore) {
         final PacketStatusAction packet = of(display, ACTION_SETTINGS);
         packet.settings = settings.copy();
+        packet.sentBefore = sentBefore;
         return packet;
     }
 
@@ -56,6 +58,7 @@ public class PacketStatusAction implements IMessage {
         buf.writeInt(targetX);
         buf.writeInt(targetY);
         buf.writeInt(targetZ);
+        if (sentBefore != null) sentBefore.write(buf);
     }
 
     @Override
@@ -68,6 +71,7 @@ public class PacketStatusAction implements IMessage {
         targetX = buf.readInt();
         targetY = buf.readInt();
         targetZ = buf.readInt();
+        if (buf.isReadable()) sentBefore = StatusSettings.read(buf);
     }
 
     private void apply(EntityPlayerMP player) {
@@ -77,7 +81,7 @@ public class PacketStatusAction implements IMessage {
         switch (action) {
             case ACTION_SETTINGS -> {
                 final int oldSide = display.settings.mountSide;
-                display.applySettings(settings);
+                display.applyEdit(settings, sentBefore);
                 if (display.settings.mountSide != oldSide) StatusBinding.onMountSideChanged(player, display);
                 display.changed();
             }

@@ -212,6 +212,7 @@ public class TileImageDisplay extends TileDisplay<TileImageDisplay.ImageSettings
             return settings;
         }
 
+        @Override
         public void write(NBTTagCompound tag) {
             writeScreen(tag);
             tag.setByte(TAG_FIT, (byte) fit);
@@ -219,6 +220,7 @@ public class TileImageDisplay extends TileDisplay<TileImageDisplay.ImageSettings
             tag.setShort(TAG_PIXELATE_SIDE, (short) pixelateSide);
         }
 
+        @Override
         public void read(NBTTagCompound tag) {
             readScreen(tag);
             fit = tag.getByte(TAG_FIT);

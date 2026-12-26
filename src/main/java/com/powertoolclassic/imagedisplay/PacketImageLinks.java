@@ -13,7 +13,7 @@ import io.netty.buffer.ByteBuf;
 
 public class PacketImageLinks implements IMessage {
 
-    // Set by the client side; called on the network thread.
+    // Set by the client side; called on the client thread.
     public static Consumer<PacketImageLinks> handler = message -> {};
 
     public int[] ids = new int[0];

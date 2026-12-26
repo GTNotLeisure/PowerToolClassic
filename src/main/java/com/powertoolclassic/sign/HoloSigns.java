@@ -105,7 +105,7 @@ public class HoloSigns {
             "clickCommandsNeedOperatorEditor",
             CONFIG_CATEGORY,
             DEFAULT_CLICK_COMMANDS_NEED_OPERATOR_EDITOR,
-            "Only run click commands on signs that were last edited by an operator.");
+            "Only run click commands on signs whose content was last changed by an operator, until another player changes anything on them.");
         textEffectDistance = configuration.getInt(
             "textEffectDistance",
             CONFIG_CATEGORY,

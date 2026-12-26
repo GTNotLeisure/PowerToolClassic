@@ -177,6 +177,7 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
             return settings;
         }
 
+        @Override
         public void write(NBTTagCompound tag) {
             writeScreen(tag);
             tag.setBoolean(TAG_HEAD, showHead);
@@ -188,6 +189,7 @@ public class TileMachineStatus extends TileDisplay<TileMachineStatus.StatusSetti
             tag.setBoolean(TAG_HIDE_COMMON, hideCommonLines);
         }
 
+        @Override
         public void read(NBTTagCompound tag) {
             readScreen(tag);
             showHead = readFlag(tag, TAG_HEAD, showHead);

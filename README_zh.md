@@ -35,7 +35,7 @@
 - **JSON 全息告示牌**
   - 每行支持一条原版 JSON 文本组件（语法与 `/tellraw` 一致）。
   - 支持 `hoverEvent`（准星对准告示牌时在下方显示悬停提示）和 `clickEvent`。
-  - `run_command` 始终以点击玩家自身的权限执行；出于安全考虑，默认仅允许最后由管理员编辑过的告示牌执行命令（可在配置中调整）。
+  - `run_command` 始终以点击玩家自身的权限执行；出于安全考虑，默认仅允许内容最后由管理员修改的告示牌执行命令（可在配置中调整）。管理员只打开查看或只改样式不算批准；批准后其他玩家改动任何一处，批准即失效。
 - **动画文字特效**（需安装可选模组 GTNLLib）
   - 普通告示牌和 JSON 告示牌均支持 GTNLLib 的文字特效，写法是在文字前加上 `&{特效名}`，使用 `&r` 结束特效。
   - 示例：`&{er}彩虹`（exotic rainbow）、`&{ba}金色`（burnished auric）、`&{ba;#fc0;2}快速金色`（自定义颜色、两倍速度）。
@@ -159,7 +159,7 @@
 | `/ptc image list [玩家]` | 显示存储总量，并列出占用最大的 10 张图片和最多 10 条链接（指定玩家时仅查看该玩家） |
 | `/ptc image where <哈希\|#编号\|链接>` | 查找正在使用该图片或链接的展示板位置（最多列出 10 个） |
 | `/ptc image delete <哈希>` | 删除指定图片，所有引用该图片的展示板将显示“图片已移除” |
-| `/ptc image purge` | 立即清理所有未被任何展示板使用的冗余图片 |
+| `/ptc image purge` | 立即清理所有未被任何展示板使用的冗余图片和图片链接 |
 | `/ptc image ban <哈希\|#编号\|链接>` / `unban` | 删除图片或屏蔽指定链接，并永久拒绝再次使用 / 解除封禁 |
 | `/ptc image banplayer <玩家名>` / `unbanplayer` | 禁止指定玩家上传与设置图片 / 恢复权限 |
 
@@ -198,7 +198,7 @@
 | `maxLineLength` | `256` | 16–1024 | 每行最大字符数（同样适用于超链接告示牌文字） |
 | `placeholderRefreshTicks` | `20` | 5–1200 | `{online}` 与 `{score:...}` 动态变量的刷新间隔（tick） |
 | `allowClickCommands` | `true` | `true` / `false` | 是否允许执行 JSON 告示牌中的 `run_command` 事件 |
-| `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | 是否仅允许最后由管理员编辑过的 JSON 告示牌执行命令 |
+| `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | 是否仅允许内容最后由管理员修改的 JSON 告示牌执行命令 |
 | `textEffectDistance` | `32` | 0–256 | **（客户端）**GTNLLib 文字特效的动画渲染距离（格）；设为 0 表示关闭特效 |
 | `linkPrefix` | 空 | 字符串 | 显示在超链接告示牌文字前的前缀（修改后需重进世界） |
 
@@ -226,6 +226,8 @@
 | `uploadMode` | `all` | `off` / `ops` / `all` | 允许上传新图片的权限范围 |
 | `linkMode` | `all` | `off` / `ops` / `all` | 允许通过网址链接设置图片的权限范围 |
 | `linkAllowedHosts` | 空 | 域名列表 | 允许的外链域名白名单（含子域名）；留空允许任意公网站点。指向本机或局域网的地址默认拒绝，除非明确列入白名单 |
+| `playerLinkLimit` | `256` | 1–65536 | 每位玩家可添加的不同图片链接数量；闲置超过 `unusedDeleteHours` 的链接不再计数 |
+| `serverLinkLimit` | `4096` | 1–65536 | 整个存档可保存的不同图片链接总数 |
 | `maxFileMegabytes` | `2` | 1–8 | 服务器保存的单张图片文件大小上限（MB） |
 | `maxStaticSide` | `1024` | 64–2048 | 静态图片的最长边像素上限 |
 | `maxAnimatedSide` | `512` | 32–2048 | 动图的最长边像素上限 |

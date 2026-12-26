@@ -7,12 +7,15 @@
  */
 package com.powertoolclassic.sign;
 
+import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
@@ -31,12 +34,14 @@ import net.minecraftforge.common.util.Constants;
 import com.powertoolclassic.Config;
 import com.powertoolclassic.panel.PanelMount;
 import com.powertoolclassic.panel.PanelPlacement;
+import com.powertoolclassic.panel.SyncSize;
 import com.powertoolclassic.panel.ViewDistance;
 import com.powertoolclassic.permission.EditPermission;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectList;
 
 public abstract class TileHoloSign extends TileEntity implements PanelMount.Mountable {
 
@@ -64,14 +69,20 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     private static final String MISSING_SCORE = "-", MISSING_OBJECTIVE = "?", ANY_HOLDER = "*";
     private static final int DATA_VERSION = 1;
     private static final double RENDER_RADIUS = 8;
+    // Blocks per font pixel at scale 1.
+    public static final float TEXT_SCALE = 0.025F;
+    // The widest letter in bold, and the distance between lines.
+    private static final int MAX_LETTER_WIDTH = 10, MAX_LINE_HEIGHT = 11;
 
     public static final String TAG_VERSION = "v", TAG_COLOR = "color", TAG_SCALE = "scale", TAG_ALIGN = "align",
         TAG_LOCK = "lock", TAG_Y_ROTATE = "rotate", TAG_X_ROTATE = "xRotate", TAG_BIDIRECTIONAL = "bidirectional",
         TAG_BACKGROUND = "renderBackground", TAG_SHADOW = "dropShadow", TAG_X_OFFSET = "xOffset",
         TAG_Y_OFFSET = "yOffset", TAG_Z_OFFSET = "zOffset", TAG_LIT = "lit", TAG_EDITED_BY_OP = "editedByOp",
         TAG_OWNER_MOST = "ownerMost", TAG_OWNER_LEAST = "ownerLeast", TAG_TEAM_MOST = "teamMost",
-        TAG_TEAM_LEAST = "teamLeast", TAG_SHOWN = "shown", TAG_CONTENT = "content", TAG_MOUNT_SIDE = "mountSide",
-        TAG_FACING = "facing";
+        TAG_TEAM_LEAST = "teamLeast", TAG_SHOWN = "shown", TAG_CONTENT = "content", TAG_SAME_CONTENT = "sameContent",
+        TAG_MOUNT_SIDE = "mountSide", TAG_FACING = "facing";
+    private static final List<String> CONTENT_TAGS = ObjectList
+        .of(TAG_CONTENT, TileHoloSignLink.TAG_URL, TileHoloSignLink.TAG_TEXT);
 
     public int color = DEFAULT_COLOR;
     public float scale = 1F;
@@ -93,7 +104,9 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     public int revision;
     public Object renderCache;
     public volatile SignBounds renderBounds;
+    public volatile TextSize textSize;
     public boolean clientEditing;
+    private NBTTagCompound heldSync;
 
     public boolean hasPlaceholders;
     public boolean needsRefresh = true;
@@ -164,6 +177,61 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         hasPlaceholders = containsServerPlaceholder(getRawLines());
     }
 
+    // Being edited by an operator is what lets a sign run commands. Looking at a sign or restyling it does not approve
+    // the commands another player wrote on it, but any change by another player takes the approval back.
+    public void readPlayerEdit(NBTTagCompound tag, boolean operator) {
+        final NBTTagCompound before = writeEditTag(), content = new NBTTagCompound();
+        writeContent(content);
+        // Content saved under higher limits is cut by any edit; that is no change by this player.
+        readContent(content, true);
+        final List<String> linesBefore = getRawLines();
+        readEditTag(tag, true);
+        final boolean sameContent = tag.getBoolean(TAG_SAME_CONTENT);
+        if (sameContent) readEditTag(content, false);
+        if (operator) editedByOp |= !sameContent && !getRawLines().equals(linesBefore);
+        else editedByOp &= writeEditTag().equals(before);
+    }
+
+    // Another player may have saved the sign since this editor opened, so an edit only carries the style that was
+    // changed in it. The content always comes along, and the edit says when that is the same.
+    public static NBTTagCompound changes(NBTTagCompound edited, NBTTagCompound original) {
+        final NBTTagCompound changes = (NBTTagCompound) edited.copy();
+        boolean sameContent = true;
+        for (String key : original.func_150296_c()) {
+            final boolean same = original.getTag(key)
+                .equals(edited.getTag(key));
+            if (CONTENT_TAGS.contains(key)) sameContent &= same;
+            else if (same) changes.removeTag(key);
+        }
+        changes.setBoolean(TAG_SAME_CONTENT, sameContent);
+        return changes;
+    }
+
+    public static NBTTagCompound continueEdit(NBTTagCompound changes, NBTTagCompound current) {
+        final NBTTagCompound edited = (NBTTagCompound) current.copy();
+        final boolean sameContent = changes.getBoolean(TAG_SAME_CONTENT);
+        for (String key : changes.func_150296_c()) {
+            if (key.equals(TAG_SAME_CONTENT) || sameContent && CONTENT_TAGS.contains(key)) continue;
+            edited.setTag(
+                key,
+                changes.getTag(key)
+                    .copy());
+        }
+        return edited;
+    }
+
+    // The server refuses an edit whose sync packet would be too large, and an even larger one cannot be sent at all.
+    public static boolean canSave(NBTTagCompound edit) {
+        final NBTTagCompound sync = (NBTTagCompound) edit.copy();
+        final NBTBase lines = edit.getTag(TAG_CONTENT);
+        if (lines != null) sync.setTag(TAG_SHOWN, lines.copy());
+        try {
+            return CompressedStreamTools.compress(sync).length <= SyncSize.MAX_COMPRESSED_BYTES;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
     private static float clampFloat(float value, float min, float max, float fallback) {
         if (Float.isNaN(value) || Float.isInfinite(value)) return fallback;
         return Math.max(min, Math.min(max, value));
@@ -202,12 +270,34 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
 
     @Override
     public void onDataPacket(NetworkManager manager, S35PacketUpdateTileEntity packet) {
-        if (clientEditing) return;
-        final NBTTagCompound tag = packet.func_148857_g();
+        if (clientEditing) heldSync = packet.func_148857_g();
+        else readSync(packet.func_148857_g());
+    }
+
+    private void readSync(NBTTagCompound tag) {
         readEditTag(tag, false);
         owner = EditPermission.readUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST);
         ownerTeam = EditPermission.readUuid(tag, TAG_TEAM_MOST, TAG_TEAM_LEAST);
         shownLines = readLines(tag, TAG_SHOWN, Integer.MAX_VALUE, Integer.MAX_VALUE);
+        revision++;
+    }
+
+    public void startClientEdit() {
+        clientEditing = true;
+        heldSync = null;
+    }
+
+    // Drops the preview of an edit that is not sent. Another player may have saved the sign meanwhile.
+    public void cancelClientEdit(NBTTagCompound before, List<String> shownBefore) {
+        clientEditing = false;
+        final NBTTagCompound latest = heldSync;
+        heldSync = null;
+        if (latest != null) {
+            readSync(latest);
+            return;
+        }
+        readEditTag(before, false);
+        shownLines = shownBefore;
         revision++;
     }
 
@@ -348,38 +438,59 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         return isMounted() ? base : ViewDistance.reach(base, scale, furthestOffset());
     }
 
+    // How far the text of one content revision reaches from its middle, in font pixels, as the renderer measured it.
+    public static class TextSize {
+
+        public final int revision;
+        public final double reach;
+
+        public TextSize(int revision, int width, int height) {
+            this.revision = revision;
+            this.reach = reachOf(width, height);
+        }
+    }
+
+    private static double reachOf(int width, int height) {
+        return Math.hypot(width, height) / 2 + 1;
+    }
+
+    // Text that was not drawn yet has no measured size, so its size is guessed from the number of letters.
+    private double textReach() {
+        final TextSize measured = textSize;
+        if (measured != null && measured.revision == revision) return measured.reach;
+        final List<String> lines = shownLines;
+        int longest = 0;
+        for (String line : lines) longest = Math.max(longest, line.length());
+        return reachOf(longest * MAX_LETTER_WIDTH, lines.size() * MAX_LINE_HEIGHT);
+    }
+
     public static class SignBounds {
 
-        public final boolean mounted;
-        public final float scale;
-        public final double offset;
+        public final double radius;
         public final AxisAlignedBB box;
 
-        public SignBounds(boolean mounted, float scale, double offset, AxisAlignedBB box) {
-            this.mounted = mounted;
-            this.scale = scale;
-            this.offset = offset;
+        public SignBounds(double radius, AxisAlignedBB box) {
+            this.radius = radius;
             this.box = box;
         }
     }
 
-    // Kept with what it was computed from and swapped in one write, since Angelica may ask from another thread.
+    // Kept with what it was computed from and swapped in one write, since Angelica may ask from another thread. Without
+    // a direction lock the text turns with the camera, so it can reach the same distance every way.
     @Override
     @SideOnly(Side.CLIENT)
     public AxisAlignedBB getRenderBoundingBox() {
-        final boolean mounted = isMounted();
-        final double furthestOffset = furthestOffset();
+        final double radius = isMounted() ? 0
+            : Math.max(RENDER_RADIUS * Math.max(1F, scale), textReach() * TEXT_SCALE * scale)
+                + Math.sqrt(xOffset * xOffset + yOffset * yOffset + zOffset * zOffset);
         final SignBounds cached = renderBounds;
-        if (cached != null && cached.mounted == mounted && cached.scale == scale && cached.offset == furthestOffset)
-            return cached.box;
-        final AxisAlignedBB box = computeRenderBounds(mounted, furthestOffset);
-        renderBounds = new SignBounds(mounted, scale, furthestOffset, box);
+        if (cached != null && cached.radius == radius) return cached.box;
+        final AxisAlignedBB box = computeRenderBounds(radius);
+        renderBounds = new SignBounds(radius, box);
         return box;
     }
 
-    private AxisAlignedBB computeRenderBounds(boolean mounted, double furthestOffset) {
-        if (mounted) return AxisAlignedBB.getBoundingBox(xCoord, yCoord, zCoord, xCoord + 1, yCoord + 1, zCoord + 1);
-        final double radius = RENDER_RADIUS * Math.max(1F, scale) + furthestOffset;
+    private AxisAlignedBB computeRenderBounds(double radius) {
         return AxisAlignedBB.getBoundingBox(
             xCoord - radius,
             yCoord - radius,

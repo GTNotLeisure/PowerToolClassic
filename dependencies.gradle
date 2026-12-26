@@ -18,8 +18,9 @@ dependencies {
     compileOnly("com.github.slprime:ChromaticTooltips:1.0.38-GTNH:dev") { transitive = false }
 
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:ModularUI2:2.3.99-1.7.10:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.11.60:dev")
-    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.8.178-GTNH:dev")
+    // GT5-Unofficial and ModularUI2 ask for newer GTNHLib and NEI than the pack ships, and Gradle would pick those.
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:GTNHLib:0.11.60:dev") { version { strictly("0.11.60") } }
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.8.178-GTNH:dev") { version { strictly("2.8.178-GTNH") } }
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:GT5-Unofficial:5.09.54.279:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:waila:1.19.37:dev")
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:GuideNH:1.3.61:dev")

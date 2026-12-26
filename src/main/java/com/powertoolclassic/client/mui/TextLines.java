@@ -1,6 +1,5 @@
 package com.powertoolclassic.client.mui;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -93,22 +92,31 @@ public class TextLines {
         return true;
     }
 
+    // Takes the place of the selection.
     public void insert(String raw) {
         final String normalized = raw.replace("\r\n", "\n")
             .replace('\r', '\n');
-        final List<String> pieces = new ObjectArrayList<>(Arrays.asList(normalized.split("\n", -1)));
+        final List<String> pieces = new ObjectArrayList<>(normalized.split("\n", -1));
         for (int i = 0; i < pieces.size(); i++) {
             pieces.set(i, ChatAllowedCharacters.filerAllowedCharacters(pieces.get(i)));
         }
-        deleteSelection();
+        final int startLine = getSelectionStartLine(), endLine = getSelectionEndLine();
+        final String before = lines.get(startLine)
+            .substring(0, getSelectionStartColumn());
+        final String after = lines.get(endLine)
+            .substring(getSelectionEndColumn());
+        for (int i = endLine; i > startLine; i--) lines.remove(i);
+        caretLine = startLine;
         final int extraLines = maxLines - lines.size();
         while (pieces.size() - 1 > extraLines) pieces.remove(pieces.size() - 1);
-        final String line = lines.get(caretLine);
-        final String before = line.substring(0, caretColumn), after = line.substring(caretColumn);
         if (pieces.size() == 1) {
-            final String piece = clip(pieces.get(0), maxLineLength - line.length());
-            lines.set(caretLine, before + piece + after);
-            caretColumn += piece.length();
+            // As with backspace, two ends too long for one line stay on two.
+            final boolean joined = before.length() + after.length() <= maxLineLength;
+            final int taken = before.length() + (joined ? after.length() : 0);
+            final String first = before + clip(pieces.get(0), maxLineLength - taken);
+            lines.set(caretLine, joined ? first + after : first);
+            if (!joined) lines.add(caretLine + 1, after);
+            caretColumn = first.length();
         } else {
             lines.set(caretLine, clip(before + pieces.get(0), maxLineLength));
             for (int i = 1; i < pieces.size() - 1; i++) {
@@ -160,16 +168,7 @@ public class TextLines {
 
     public boolean deleteSelection() {
         if (!hasSelection()) return false;
-        final int startLine = getSelectionStartLine(), startColumn = getSelectionStartColumn();
-        final int endLine = getSelectionEndLine(), endColumn = getSelectionEndColumn();
-        final String merged = lines.get(startLine)
-            .substring(0, startColumn)
-            + lines.get(endLine)
-                .substring(endColumn);
-        for (int i = endLine; i > startLine; i--) lines.remove(i);
-        lines.set(startLine, clip(merged, maxLineLength));
-        caretLine = anchorLine = startLine;
-        caretColumn = anchorColumn = startColumn;
+        insert("");
         return true;
     }
 

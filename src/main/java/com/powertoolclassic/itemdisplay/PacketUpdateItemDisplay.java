@@ -19,18 +19,20 @@ public class PacketUpdateItemDisplay implements IMessage {
     public static final int ITEM_KEEP = 0, ITEM_CLEAR = 1, ITEM_SENT = 2;
 
     public int x, y, z;
-    public ItemSettings settings = new ItemSettings();
+    public ItemSettings settings = new ItemSettings(), sentBefore;
     public int itemSource;
     public byte[] itemBytes;
     public boolean malformed;
 
     public PacketUpdateItemDisplay() {}
 
-    public PacketUpdateItemDisplay(TileItemDisplay display, ItemSettings settings, int itemSource, byte[] itemBytes) {
+    public PacketUpdateItemDisplay(TileItemDisplay display, ItemSettings settings, ItemSettings sentBefore,
+        int itemSource, byte[] itemBytes) {
         x = display.xCoord;
         y = display.yCoord;
         z = display.zCoord;
         this.settings = settings;
+        this.sentBefore = sentBefore;
         this.itemSource = itemSource;
         this.itemBytes = itemSource == ITEM_SENT ? itemBytes : null;
     }
@@ -42,9 +44,11 @@ public class PacketUpdateItemDisplay implements IMessage {
         buf.writeInt(z);
         settings.write(buf);
         buf.writeByte(itemSource);
-        if (itemSource != ITEM_SENT) return;
-        buf.writeShort(itemBytes == null ? 0 : itemBytes.length);
-        if (itemBytes != null) buf.writeBytes(itemBytes);
+        if (itemSource == ITEM_SENT) {
+            buf.writeShort(itemBytes == null ? 0 : itemBytes.length);
+            if (itemBytes != null) buf.writeBytes(itemBytes);
+        }
+        if (sentBefore != null) sentBefore.write(buf);
     }
 
     @Override
@@ -54,11 +58,12 @@ public class PacketUpdateItemDisplay implements IMessage {
         z = buf.readInt();
         settings = ItemSettings.read(buf);
         itemSource = buf.readUnsignedByte();
-        if (itemSource > ITEM_SENT) {
-            malformed = true;
-            return;
-        }
-        if (itemSource != ITEM_SENT) return;
+        if (itemSource > ITEM_SENT) malformed = true;
+        else if (itemSource == ITEM_SENT) readItem(buf);
+        if (!malformed && buf.isReadable()) sentBefore = ItemSettings.read(buf);
+    }
+
+    private void readItem(ByteBuf buf) {
         final int length = buf.readUnsignedShort();
         if (length > ItemCodec.MAX_ITEM_BYTES || length > buf.readableBytes()) {
             malformed = true;
@@ -73,7 +78,7 @@ public class PacketUpdateItemDisplay implements IMessage {
             .editable(player, x, y, z, TileItemDisplay.class, tile -> tile.owner, itemSource != ITEM_KEEP);
         if (display == null) return;
         if (itemSource != ITEM_KEEP) applyItem(player, display);
-        display.applySettings(settings);
+        display.applyEdit(settings, sentBefore);
         display.changed();
     }
 

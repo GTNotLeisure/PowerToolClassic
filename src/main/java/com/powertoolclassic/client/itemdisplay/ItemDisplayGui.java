@@ -28,18 +28,16 @@ import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.panel.PacketOpenEditor;
 import com.powertoolclassic.panel.PanelPlacement;
 
-public class ItemDisplayGui extends PanelEditor {
+public class ItemDisplayGui extends PanelEditor<ItemSettings> {
 
     private static final String[] VIEW_KEYS = { "powertoolclassic.item_display.gui.view.icon",
         "powertoolclassic.item_display.gui.view.model", "powertoolclassic.item_display.gui.view.none" };
 
     private final TileItemDisplay display;
-    private final ItemSettings settings;
 
     private ItemDisplayGui(TileItemDisplay display) {
         super(display);
         this.display = display;
-        this.settings = display.settings.copy();
     }
 
     public static void open(TileItemDisplay display, PacketOpenEditor message) {
@@ -184,9 +182,8 @@ public class ItemDisplayGui extends PanelEditor {
     }
 
     private void sendItem(int source, byte[] bytes) {
-        markSent();
         PowerToolClassicNetwork.CHANNEL
-            .sendToServer(new PacketUpdateItemDisplay(display, settings.copy(), source, bytes));
+            .sendToServer(new PacketUpdateItemDisplay(display, settings.copy(), markSent(), source, bytes));
     }
 
     @Override

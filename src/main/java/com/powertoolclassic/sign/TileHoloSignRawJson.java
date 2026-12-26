@@ -27,8 +27,10 @@ public class TileHoloSignRawJson extends TileHoloSignLines {
         if (json.trim()
             .isEmpty()) return null;
         try {
-            return IChatComponent.Serializer.func_150699_a(json);
-        } catch (RuntimeException e) {
+            final IChatComponent component = IChatComponent.Serializer.func_150699_a(json);
+            return component != null && ComponentLimits.canShow(component) ? component : null;
+        } catch (RuntimeException | StackOverflowError e) {
+            // On Java 8 a line of nested brackets is deeper than the parser's stack.
             return null;
         }
     }

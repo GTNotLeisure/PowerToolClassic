@@ -3,6 +3,7 @@ package com.powertoolclassic.client.panel;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Vec3;
 
+import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.panel.PanelGeometry;
 import com.powertoolclassic.panel.PanelGeometry.Pose;
 import com.powertoolclassic.panel.PanelPlacement;
@@ -40,6 +41,14 @@ public class ScreenPanel implements PanelStore.StoredPanel {
     // The unturned wall a mounted panel sits on; offsets follow it, not the panel's own rotation. Null when floating.
     public Pose facePose;
     public double mountShiftX, mountShiftY, mountShiftZ;
+    private boolean failureLogged;
+
+    // A panel that fails is built and drawn again on every refresh, so only its first failure is logged.
+    public void logFailure(String message, Exception error) {
+        if (failureLogged) return;
+        failureLogged = true;
+        PowerToolClassic.LOG.error(message, error);
+    }
 
     public void setContent(ContentSurface.Content next) {
         if (content != null && content.getKey()

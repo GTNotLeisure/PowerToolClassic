@@ -21,18 +21,16 @@ import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.recipe.TileRecipeDisplay;
 import com.powertoolclassic.recipe.TileRecipeDisplay.RecipeSettings;
 
-public class RecipeDisplayGui extends PanelEditor {
+public class RecipeDisplayGui extends PanelEditor<RecipeSettings> {
 
     private static final int WIDTH = 220, CONTENT = WIDTH - PADDING * 2;
     private static final int CONTENT_HALF = PanelControls.half(CONTENT);
 
     private final TileRecipeDisplay display;
-    private final RecipeSettings settings;
 
     private RecipeDisplayGui(TileRecipeDisplay display) {
         super(display);
         this.display = display;
-        this.settings = display.settings.copy();
     }
 
     public static void open(TileRecipeDisplay display, PacketOpenEditor message) {
@@ -98,7 +96,8 @@ public class RecipeDisplayGui extends PanelEditor {
 
     @Override
     protected void send() {
-        PowerToolClassicNetwork.CHANNEL.sendToServer(new PacketUpdateRecipeDisplay(display, null, settings.copy()));
+        PowerToolClassicNetwork.CHANNEL
+            .sendToServer(new PacketUpdateRecipeDisplay(display, null, settings.copy(), markSent()));
     }
 
     @Override

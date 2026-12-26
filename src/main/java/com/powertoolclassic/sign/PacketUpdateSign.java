@@ -53,15 +53,14 @@ public class PacketUpdateSign implements IMessage {
         final World world = player.worldObj;
         final boolean wasLit = sign.lit, wasByOp = sign.editedByOp;
         final NBTTagCompound before = sign.writeEditTag();
-        sign.readEditTag(tag, true);
-        sign.editedByOp = EditPermission.isOperator(player);
+        sign.readPlayerEdit(tag, EditPermission.isOperator(player));
         sign.refreshShownLines();
         if (!SyncSize.fits(sign.writeSyncTag())) {
             sign.readEditTag(before, false);
             sign.editedByOp = wasByOp;
             sign.refreshShownLines();
             EditGate.tell(player, "powertoolclassic.gui.too_large");
-            world.markBlockForUpdate(x, y, z);
+            EditGate.resync(player, sign);
             return;
         }
         if (wasLit != sign.lit) {

@@ -37,7 +37,7 @@ public class PacketUpdateItemDisplayTest {
         settings.itemScale = 150;
         final byte[] bytes = { 4, 5, 6 };
         final ByteBuf buf = Unpooled.buffer();
-        new PacketUpdateItemDisplay(new TileItemDisplay(), settings, PacketUpdateItemDisplay.ITEM_SENT, bytes)
+        new PacketUpdateItemDisplay(new TileItemDisplay(), settings, null, PacketUpdateItemDisplay.ITEM_SENT, bytes)
             .toBytes(buf);
         final PacketUpdateItemDisplay read = roundTrip(buf);
         assertFalse(read.malformed, "a well-formed packet is accepted");
@@ -52,6 +52,7 @@ public class PacketUpdateItemDisplayTest {
         new PacketUpdateItemDisplay(
             new TileItemDisplay(),
             new ItemSettings(),
+            null,
             PacketUpdateItemDisplay.ITEM_KEEP,
             new byte[] { 1 }).toBytes(buf);
         final PacketUpdateItemDisplay read = roundTrip(buf);

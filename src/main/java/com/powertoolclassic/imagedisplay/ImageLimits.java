@@ -1,6 +1,5 @@
 package com.powertoolclassic.imagedisplay;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -12,6 +11,7 @@ import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 // The uploader shrinks pictures to the stricter of its own and the server's limits, which the server sends on login.
 // Viewers also need the server's allowed link sites, since those may point to local addresses.
@@ -22,7 +22,7 @@ public class ImageLimits implements IMessage {
     private static volatile ImageLimits server;
 
     public int maxFileMegabytes, maxStaticSide, maxAnimatedSide, maxFrames, maxAnimatedPixels;
-    public List<String> linkAllowedHosts = new ArrayList<>();
+    public List<String> linkAllowedHosts = new ObjectArrayList<>();
     public boolean malformed;
 
     public ImageLimits() {}
@@ -34,7 +34,7 @@ public class ImageLimits implements IMessage {
         limits.maxAnimatedSide = ImageDisplayConfig.maxAnimatedSide;
         limits.maxFrames = ImageDisplayConfig.maxFrames;
         limits.maxAnimatedPixels = ImageDisplayConfig.maxAnimatedPixels;
-        limits.linkAllowedHosts = new ArrayList<>(ImageDisplayConfig.linkAllowedHosts);
+        limits.linkAllowedHosts = new ObjectArrayList<>(ImageDisplayConfig.linkAllowedHosts);
         return limits;
     }
 

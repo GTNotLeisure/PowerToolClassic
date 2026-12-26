@@ -1,6 +1,5 @@
 package com.powertoolclassic.imagedisplay;
 
-import java.util.ArrayDeque;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,6 +19,7 @@ import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 
 // Server side of uploads and downloads; runs on the server thread. Stored files are read only when a transfer
 // reaches the front of a queue, and all reads held at once stay under a fixed size.
@@ -81,19 +81,20 @@ public class ImageTransfers {
     // Thumbnails go first, so far displays fill in before any full image is sent.
     private static class Queue {
 
-        private final ArrayDeque<Transfer> thumbnails = new ArrayDeque<>(), images = new ArrayDeque<>();
+        private final ReferenceLinkedOpenHashSet<Transfer> thumbnails = new ReferenceLinkedOpenHashSet<>(),
+            images = new ReferenceLinkedOpenHashSet<>();
 
-        private ArrayDeque<Transfer> of(int part) {
+        private ReferenceLinkedOpenHashSet<Transfer> of(int part) {
             return part == ImageParts.THUMBNAIL ? thumbnails : images;
         }
 
         private Transfer head() {
-            return thumbnails.isEmpty() ? images.peek() : thumbnails.peek();
+            return thumbnails.isEmpty() ? images.first() : thumbnails.first();
         }
 
         private void pop() {
-            if (thumbnails.isEmpty()) images.poll();
-            else thumbnails.poll();
+            if (thumbnails.isEmpty()) images.removeFirst();
+            else thumbnails.removeFirst();
         }
 
         private int size() {

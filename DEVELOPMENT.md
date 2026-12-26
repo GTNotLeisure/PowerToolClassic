@@ -14,9 +14,9 @@ Code is split by feature. Server-safe code of a feature sits in `com.powertoolcl
 | --- | --- |
 | root | `PowerToolClassic` (mod class), `CommonProxy` / `ClientProxy` (start-up order), `Config` (general options, migration from 0.1.2), `CraftingRecipes`, `PtcCommand` (`/ptc` and its `SUBCOMMANDS` table) |
 | `panel` | The shared display layer: `BlockDisplay`, `TileDisplay`, `ItemBlockDisplay`, placement data (`PanelPlacement`, `ScreenPlacement`, `SettingsCopy`), geometry (`PanelGeometry`, `PanelMount`, `RenderBounds`), `ViewDistance`, `PlacementLimits` + `PacketLimits` (id 50), `PacketOpenEditor` (id 51), `DisplayEdits`, `SyncSize` |
-| `permission` | `EditPermission` (who may edit, GregTech teams through `GtTeams`), `EditGate` (range, rate limits, refusal messages), `PacketEditRights` (id 40) |
+| `permission` | `EditPermission` (who may edit, GregTech teams through `GtTeams`), `EditGate` (range, rate limits, refusal messages), `EditBudget` (edits per player and second), `PacketEditRights` (id 40) |
 | `network` | The one `SimpleNetworkWrapper`, `runOnServerThread`, bounded string read/write (`PacketStrings`), `WebLinks` (http/https check) |
-| `sign` | Three holographic signs. `TileHoloSign` and its subclasses are an older, separate implementation: they do not extend `TileDisplay` |
+| `sign` | Three holographic signs. `TileHoloSign` and its subclasses are an older, separate implementation: they do not extend `TileDisplay`. `ComponentLimits` refuses JSON lines that would expand without bound |
 | `recipe` | Recipe display block, tile, settings, update packet |
 | `status` | Machine status display: binding, `StatusServer` (collects and caches machine data), packets 20-22; `status.waila` and `status.gregtech` hold the optional-mod bridges |
 | `itemdisplay` | Item display block, tile, `ItemCodec`, update packet |
@@ -43,8 +43,8 @@ Applies to recipe, status, item and image displays. Signs follow the same steps 
 1. **Place.** `ItemBlockDisplay.placeBlockAt` places the block. `BlockDisplay.onBlockPlacedBy` records the placer's facing and UUID (`owner`). `PanelMount.mountSideOnPlace` decides floating or mounted (sneaking mounts on the clicked face). `TileDisplay.onPlaced` is the per-feature hook.
 2. **Mount.** A mounted display is a 1/16 plate without collision. `BlockDisplay.onBlockActivated` first offers the click to the block behind (`PanelMount.forwardClickToSupport`); only if that block has no use for it, or the player sneaks with an empty hand, the display handles it.
 3. **Open the editor.** The server checks `EditPermission.canEdit` and calls the feature's `onUse`, which sends `PacketOpenEditor`. The client opens a ModularUI2 screen (`EditorScreen`) with the feature's controls plus the shared `PanelEditor` controls.
-4. **Edit.** The editor sends the feature's update packet (`PacketUpdate*`). Every such handler runs on the server thread and starts with `DisplayEdits.editable(...)`, which checks in this order: chunk loaded (`blockExists`), tile type, permission and 8-block range (`EditGate.mayEdit`), rate limit (content: one per 250 ms; settings: 40 per second). A refused packet changes nothing and the tile is resynced so the editor stops showing its own preview.
-5. **Apply.** Settings are always replaced by a clamped copy (`TileDisplay.applySettings` → `SettingsCopy.copy()` + `clamp()`), never changed in place. Render caches compare settings by reference, so in-place changes would not redraw.
+4. **Edit.** The editor sends the feature's update packet (`PacketUpdate*`). Every such handler runs on the server thread and starts with `DisplayEdits.editable(...)`, which checks in this order: chunk loaded (`blockExists`), tile type, permission and 8-block range (`EditGate.mayEdit`), rate limit (content: one per 250 ms; settings: 40 per second). A refused packet changes nothing, and only its sender is sent the real tile again, so the editor stops showing its own preview. Two players can have the same editor open, so a packet carries the settings next to the ones that editor sent before (`PanelEditor.markSent`, always at the end of the packet), and a sign edit carries only the style that was changed (`TileHoloSign.changes`).
+5. **Apply.** `TileDisplay.applyEdit` applies only what differs from the settings sent before and keeps the rest as it is on the server. Settings are always replaced by a clamped copy (`TileDisplay.applySettings` → `SettingsCopy.copy()` + `clamp()`), never changed in place. Render caches compare settings by reference, so in-place changes would not redraw.
 6. **Sync.** `TileDisplay.changed()` marks the tile dirty and sends the vanilla tile update packet built by `writeDisplay`. Large content (item NBT) is checked with `SyncSize.fits` first: the vanilla packet breaks above 32767 compressed bytes.
 7. **Render.** The feature's `TileEntitySpecialRenderer` gets or builds a panel from its `PanelCache`, draws content into an `OffscreenCanvas` texture when the content key changed, and draws that texture with `PanelDraw.drawTexture`. Renderers skip the shader shadow pass (`ClientMods.isShadowPass`). `TileDisplay.getRenderBoundingBox` is cached in `RenderBounds`.
 
@@ -83,7 +83,7 @@ The client must clamp editor values the way the server will, so the server sends
 3. **Offer** (`PacketImageOffer`, id 71): SHA-256 and size. If the server already has that hash, the display is bound at once and nothing is sent.
 4. **Chunks** (`PacketImageChunk`, id 72): 30000 bytes each, two per tick (`ImageUploads`). The server assembles them in order (`ImageAssembly`); a gap ruins the upload.
 5. **Verify and store** (`ImageStorage.store`, one storage thread). The server recomputes the hash, reads only the header to check side, frame and pixel limits, makes the 128 px thumbnail itself from the full image, and writes `<hash>.img` and `<hash>.thumb` atomically into `world/powertoolclassic/images/`. Quotas and bans are checked on the server thread (`ImageTransfers.offerProblem`); refusals are `ImageRefusal` values (lang key + numbers).
-6. **Index** (`ImageIndex`, saved as `index.dat`). Each image stores the set of display positions showing it, not a count. A display registers its position in `TileImageDisplay.validate()` and removes it when broken, so chunk reloads, Matter Manipulator moves and copies cannot miscount. An image no position shows is deleted after `unusedDeleteHours`. A position in an unloaded chunk counts as still showing.
+6. **Index** (`ImageIndex`, saved as `index.dat`). Each image stores the set of display positions showing it, not a count. A display registers its position in `TileImageDisplay.validate()` and removes it when broken, so chunk reloads, Matter Manipulator moves and copies cannot miscount. An image no position shows is deleted after `unusedDeleteHours`. A position in an unloaded chunk counts as still showing. Bans and links are also saved in `bans_and_links.dat`, numbered by `Revision`: when `index.dat` cannot be read or has a lower number they come from there, and the images from `index.dat.bak` or, failing that, from the stored files.
 7. **Audit.** Every upload, bind, unbind, delete and ban is appended to `audit.log` in the same folder.
 
 The stored format is a PNG for stills, or `PTCA` + version + width + height + frame count + per-frame delays + one PNG with the frames stacked top to bottom (`ImageFormat`).
@@ -102,7 +102,7 @@ The stored format is a PNG for stills, or `PTCA` + version + width + height + fr
 
 - The server stores only the address in a link table (`ImageIndex.LinkEntry`, ids shown as `#n`); the tile stores the link id. Clients ask for the addresses of displays they are drawing, in batches by position (`ImageLinkTable`, packets 77/78).
 - Every viewer downloads the address itself, shrinks it to its own limits and caches the result under `SHA-256(url + "#" + pixelateSide)`. Pictures are also kept by link id so that hash is never computed per frame.
-- Redirects are followed by hand (at most 3). **Each hop** is checked again for http/https and for local addresses (`ImageLinks.isLocalHost`: loopback, site-local, link-local, multicast, IPv6 unique-local). A local address is refused unless its host is listed in `linkAllowedHosts`. The allow-list itself is checked by the server on the address the player typed (`ImageLinks.problem`), not on redirect targets.
+- Redirects are followed by hand (at most 3). **Each hop** is checked again for http/https and for local addresses (`ImageLinks.isLocalHost`: loopback, site-local, link-local, multicast, the shared range 100.64.0.0/10, IPv6 unique-local). A local address is refused unless its host is listed in `linkAllowedHosts`. The allow-list itself is checked by the server on the address the player typed (`ImageLinks.problem`), not on redirect targets.
 - Banning a link keeps its entry so it stays refused.
 
 ### Threads
@@ -112,10 +112,12 @@ The stored format is a PNG for stills, or `PTCA` + version + width + height + fr
 | Server thread | Index, transfers, quotas, all packet effects |
 | Storage worker (server) | File reads and writes, hashing, thumbnails, audit log |
 | Image loader (client) | Disk cache, decoding |
-| Importer (client) | Downloads and resampling for uploads and links |
+| Importer (client) | Resampling of what this player imports |
+| Link importer (client) | Resampling of links other players placed, so they never hold up the player's own import |
+| Downloads (client, at most 8 for this player's imports and 8 for links other players placed) | Fetching links. One that misses its 30 s deadline is left behind on its thread |
 | Render thread (client) | Texture creation and upload |
 
-FML 1.7.10 runs packet handlers on the network thread. Server handlers hand over with `PowerToolClassicNetwork.runOnServerThread`; client handlers hand over to the client thread before touching any map.
+FML 1.7.10 queues packets and runs their handlers on the server or client thread, not on the network thread. Handlers still go through `PowerToolClassicNetwork.runOnServerThread` or `Minecraft.func_152344_a`, which run a task at once when already on that thread. Worker threads must use them to hand results back.
 
 ## 5. Sign text effects and GTNLLib
 

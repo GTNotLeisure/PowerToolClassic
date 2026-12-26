@@ -181,6 +181,7 @@ public class TileItemDisplay extends TileDisplay<TileItemDisplay.ItemSettings> {
             return settings;
         }
 
+        @Override
         public void write(NBTTagCompound tag) {
             writeScreen(tag);
             tag.setByte(TAG_ITEM_VIEW, (byte) itemView);
@@ -193,6 +194,7 @@ public class TileItemDisplay extends TileDisplay<TileItemDisplay.ItemSettings> {
             tag.setShort(TAG_ITEM_SCALE, (short) itemScale);
         }
 
+        @Override
         public void read(NBTTagCompound tag) {
             readScreen(tag);
             itemView = tag.getByte(TAG_ITEM_VIEW);

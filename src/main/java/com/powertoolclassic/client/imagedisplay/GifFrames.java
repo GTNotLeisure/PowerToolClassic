@@ -44,6 +44,7 @@ public class GifFrames {
                     final BufferedImage part;
                     final IIOMetadata metadata;
                     try {
+                        ImageImport.checkFrame(reader, played, ImageFormat.MAX_GIF_CANVAS_PIXELS);
                         part = reader.read(played);
                         metadata = reader.getImageMetadata(played);
                     } catch (IndexOutOfBoundsException e) {

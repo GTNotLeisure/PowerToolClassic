@@ -35,7 +35,7 @@ Project floating text anywhere in the world. By default, the player who placed a
 - **JSON Holographic Sign**
   - Accepts one vanilla JSON text component per line (same syntax as `/tellraw`).
   - Supports `hoverEvent` (displayed below the sign while looking at it) and `clickEvent`.
-  - `run_command` always executes with the clicking player's own permissions. For safety, click commands only run on signs last edited by an operator by default (configurable).
+  - `run_command` always executes with the clicking player's own permissions. For safety, click commands only run on signs whose content was last changed by an operator by default (configurable). An operator opening a sign or changing its style does not approve its commands, and any later change by another player takes the approval back.
 - **Animated Text Effects** *(optional: GTNLLib)*
   - Plain and JSON signs support GTNLLib's animated text markup using `&{effect}` before the text and `&r` to end the effect.
   - Examples: `&{er}Rainbow` (exotic rainbow), `&{ba}Gold` (burnished auric), `&{ba;#fc0;2}Fast gold` (custom color, double speed).
@@ -159,7 +159,7 @@ Highlights selected block types through walls while held or worn in the helmet s
 | `/ptc image list [player]` | Show total storage usage, followed by the 10 largest images and up to 10 links (filtered to one player if specified) |
 | `/ptc image where <hash\|#id\|link>` | List up to 10 displays currently showing the given image or link |
 | `/ptc image delete <hash>` | Delete an image; affected displays show "Image removed" |
-| `/ptc image purge` | Immediately delete all stored images not used by any display |
+| `/ptc image purge` | Immediately delete all stored images and image links not used by any display |
 | `/ptc image ban <hash\|#id\|link>` / `unban` | Delete an image or block a link and reject it permanently / lift the ban |
 | `/ptc image banplayer <name>` / `unbanplayer` | Prevent a player from uploading or setting images / restore permission |
 
@@ -198,7 +198,7 @@ The following keys exist under each display category (`holographic_sign`, `recip
 | `maxLineLength` | `256` | 16–1024 | Maximum characters per line (also applies to hyperlink sign text) |
 | `placeholderRefreshTicks` | `20` | 5–1200 | Interval (in ticks) between refreshes of `{online}` and `{score:...}` |
 | `allowClickCommands` | `true` | `true` / `false` | Whether `run_command` click events on JSON signs are allowed to run |
-| `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | Restrict `run_command` execution to JSON signs last edited by an operator |
+| `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | Restrict `run_command` execution to JSON signs whose content was last changed by an operator |
 | `textEffectDistance` | `32` | 0–256 | **(Client)** Distance (in blocks) within which GTNLLib text effects animate; `0` disables them |
 | `linkPrefix` | empty | string | Prefix rendered before hyperlink sign text (requires a world restart) |
 
@@ -226,6 +226,8 @@ The following keys exist under each display category (`holographic_sign`, `recip
 | `uploadMode` | `all` | `off` / `ops` / `all` | Who may upload new images |
 | `linkMode` | `all` | `off` / `ops` / `all` | Who may set an image using a web URL |
 | `linkAllowedHosts` | empty | host list | Allowed domains for external image links (subdomains included). Leave empty to allow any public site; localhost and LAN addresses are always blocked unless explicitly listed |
+| `playerLinkLimit` | `256` | 1–65536 | Different image links each player may add; links unused for `unusedDeleteHours` stop counting |
+| `serverLinkLimit` | `4096` | 1–65536 | Different image links the world may hold |
 | `maxFileMegabytes` | `2` | 1–8 | Maximum stored image file size (MB) |
 | `maxStaticSide` | `1024` | 64–2048 | Maximum longest side (in pixels) for still images |
 | `maxAnimatedSide` | `512` | 32–2048 | Maximum longest side (in pixels) for animated images |

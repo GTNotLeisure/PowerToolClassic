@@ -1,6 +1,5 @@
 package com.powertoolclassic.client.config;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import net.minecraft.client.gui.GuiScreen;
@@ -13,6 +12,7 @@ import com.powertoolclassic.PowerToolClassic;
 
 import cpw.mods.fml.client.config.GuiConfig;
 import cpw.mods.fml.client.config.IConfigElement;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 @SuppressWarnings("rawtypes")
 public class ConfigScreen extends GuiConfig {
@@ -23,7 +23,7 @@ public class ConfigScreen extends GuiConfig {
 
     private static List<IConfigElement> elements() {
         final Configuration configuration = Config.configuration;
-        final List<IConfigElement> elements = new ArrayList<>(
+        final List<IConfigElement> elements = new ObjectArrayList<>(
             new ConfigElement(configuration.getCategory(Configuration.CATEGORY_GENERAL)).getChildElements());
         for (String name : Config.CATEGORIES) {
             if (!name.equals(Configuration.CATEGORY_GENERAL))

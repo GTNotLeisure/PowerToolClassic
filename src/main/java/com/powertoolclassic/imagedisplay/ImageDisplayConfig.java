@@ -1,6 +1,5 @@
 package com.powertoolclassic.imagedisplay;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -9,6 +8,8 @@ import net.minecraftforge.common.config.Configuration;
 
 import com.powertoolclassic.panel.PlacementLimits;
 import com.powertoolclassic.permission.EditPermission;
+
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 public class ImageDisplayConfig {
 
@@ -46,6 +47,10 @@ public class ImageDisplayConfig {
     public static String linkMode = DEFAULT_LINK_MODE;
     public static final String[] DEFAULT_LINK_ALLOWED_HOSTS = {};
     public static List<String> linkAllowedHosts = Collections.emptyList();
+    public static final int DEFAULT_PLAYER_LINK_LIMIT = 256;
+    public static int playerLinkLimit = DEFAULT_PLAYER_LINK_LIMIT;
+    public static final int DEFAULT_SERVER_LINK_LIMIT = 4096;
+    public static int serverLinkLimit = DEFAULT_SERVER_LINK_LIMIT;
 
     public static final int DEFAULT_VIDEO_MEMORY_MEGABYTES = 128;
     public static int videoMemoryMegabytes = DEFAULT_VIDEO_MEMORY_MEGABYTES;
@@ -157,12 +162,26 @@ public class ImageDisplayConfig {
             DEFAULT_LINK_MODE,
             "Who may set an image from a web link: off, ops or all. The server stores only the link; each player downloads it.",
             MODES);
-        linkAllowedHosts = Arrays.asList(
+        linkAllowedHosts = new ObjectArrayList<>(
             configuration.getStringList(
                 "linkAllowedHosts",
                 CONFIG_CATEGORY,
                 DEFAULT_LINK_ALLOWED_HOSTS,
                 "Sites image links may come from (subdomains included). Empty allows any public site. Links to this computer or the local network are refused unless their site is listed here."));
+        playerLinkLimit = configuration.getInt(
+            "playerLinkLimit",
+            CONFIG_CATEGORY,
+            DEFAULT_PLAYER_LINK_LIMIT,
+            1,
+            65536,
+            "Different image links each player may add. A link no display has shown for unusedDeleteHours stops counting.");
+        serverLinkLimit = configuration.getInt(
+            "serverLinkLimit",
+            CONFIG_CATEGORY,
+            DEFAULT_SERVER_LINK_LIMIT,
+            1,
+            65536,
+            "Different image links the world may hold.");
         videoMemoryMegabytes = configuration.getInt(
             "videoMemoryMegabytes",
             CONFIG_CATEGORY,

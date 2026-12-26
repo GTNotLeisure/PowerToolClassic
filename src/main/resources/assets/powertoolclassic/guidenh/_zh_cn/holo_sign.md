@@ -47,7 +47,7 @@ item_ids:
 每行填写一段原版 JSON 文本（语法与 `/tellraw` 相同）：
 
 - `hoverEvent`：准星对准告示牌时，在下方显示悬停提示。
-- `clickEvent`：其他玩家右键时触发。`run_command` 会以点击者自身权限执行；服务器可关闭此功能，默认仅允许管理员最后编辑过的告示牌执行命令。
+- `clickEvent`：其他玩家右键时触发。`run_command` 会以点击者自身权限执行；服务器可关闭此功能，默认仅允许内容最后由管理员修改的告示牌执行命令。
 
 ```json
 {"text":"点我回城","color":"aqua","clickEvent":{"action":"run_command","value":"/spawn"}}

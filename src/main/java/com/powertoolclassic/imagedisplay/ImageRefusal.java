@@ -8,7 +8,8 @@ public class ImageRefusal {
         BANNED_PLAYER = KEY + "banned_player", DISABLED = KEY + "disabled", OPERATORS_ONLY = KEY + "operators_only",
         INVALID = KEY + "invalid", FILE_TOO_LARGE = KEY + "file_too_large", SIDE_TOO_LONG = KEY + "side_too_long",
         TOO_MANY_FRAMES = KEY + "too_many_frames", TOO_MANY_PIXELS = KEY + "too_many_pixels", QUOTA = KEY + "quota",
-        SERVER_FULL = KEY + "server_full", STORAGE = KEY + "storage";
+        SERVER_FULL = KEY + "server_full", STORAGE = KEY + "storage", LINK_QUOTA = KEY + "link_quota",
+        LINKS_FULL = KEY + "links_full";
 
     public final String key;
     public final Object[] args;

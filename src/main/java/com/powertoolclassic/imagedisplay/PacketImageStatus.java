@@ -14,7 +14,7 @@ public class PacketImageStatus implements IMessage {
     public static final int SEND = 0, READY = 1, REFUSED = 2, REMOVED = 3, EXISTS = 4;
     private static final int MAX_TEXT_BYTES = 256, MAX_ARGS = 4;
 
-    // Set by the client side; called on the network thread.
+    // Set by the client side; called on the client thread.
     public static Consumer<PacketImageStatus> handler = message -> {};
 
     public String hash;

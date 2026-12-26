@@ -47,7 +47,7 @@ Displays a line of text. When another player right-clicks it, a confirmation pro
 Each line is a vanilla JSON text component (same syntax as `/tellraw`):
 
 - `hoverEvent`: displays hover text below the sign while you look at it.
-- `clickEvent`: triggers when another player right-clicks the sign. `run_command` executes with the clicking player's permissions. Servers can disable commands; by default, only signs last edited by an operator can run them.
+- `clickEvent`: triggers when another player right-clicks the sign. `run_command` executes with the clicking player's permissions. Servers can disable commands; by default, only signs whose content was last changed by an operator can run them.
 
 ```json
 {"text":"Back to spawn","color":"aqua","clickEvent":{"action":"run_command","value":"/spawn"}}

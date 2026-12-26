@@ -1,7 +1,6 @@
 package com.powertoolclassic.status;
 
 import java.io.IOException;
-import java.util.ArrayDeque;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
@@ -24,6 +23,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 
 public class StatusServer {
 
@@ -31,7 +31,7 @@ public class StatusServer {
     private static final int MAX_PENDING = 4096;
     private static final int PRUNE_INTERVAL_TICKS = 200;
 
-    private static final ArrayDeque<Request> PENDING = new ArrayDeque<>();
+    private static final ReferenceLinkedOpenHashSet<Request> PENDING = new ReferenceLinkedOpenHashSet<>();
     private static final Map<TargetKey, CacheEntry> CACHE = new Object2ObjectOpenHashMap<>();
     private static final Map<UUID, RequestWindow> REQUEST_WINDOWS = new Object2ObjectOpenHashMap<>();
 
@@ -70,13 +70,13 @@ public class StatusServer {
         if (tick % PRUNE_INTERVAL_TICKS == 0) prune();
         int collects = 0;
         while (!PENDING.isEmpty()) {
-            final Request request = PENDING.peek();
+            final Request request = PENDING.first();
             final TileMachineStatus display = findDisplay(request);
             final TargetKey key = display == null ? null : TargetKey.of(display);
             final CacheEntry cached = key == null ? null : CACHE.get(key);
             final boolean needsCollect = display != null && (cached == null || isStale(cached));
             if (needsCollect && collects >= MachineStatusConfig.maxCollectsPerTick) return;
-            PENDING.poll();
+            PENDING.removeFirst();
             if (needsCollect) collects++;
             if (display == null) continue;
             try {

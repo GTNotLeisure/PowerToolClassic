@@ -6,7 +6,6 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodHandles.Lookup;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Constructor;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -65,7 +64,7 @@ public class GtInfoData {
         for (CommonBase base : commonBases()) {
             if (!base.type.isInstance(meta)) continue;
             final String[] common = base.infoData.apply(meta);
-            return common == null ? Collections.emptyList() : Arrays.asList(common);
+            return common == null ? Collections.emptyList() : ObjectArrayList.wrap(common);
         }
         return Collections.emptyList();
     }

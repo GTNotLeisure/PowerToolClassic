@@ -248,6 +248,7 @@ public class OffscreenCanvas implements VideoBudget.Entry {
         tessellator.draw();
     }
 
+    // Render thread only: LWJGL 2 answers from the calling thread's GL context and throws where there is none.
     private static void readCapabilities() {
         if (capabilitiesRead) return;
         capabilitiesRead = true;

@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
@@ -107,7 +108,7 @@ public class ImageDataTest {
     public void updatePacket() {
         final TileImageDisplay display = new TileImageDisplay();
         final ByteBuf buf = Unpooled.buffer();
-        new PacketUpdateImageDisplay(display, new ImageSettings(), PacketUpdateImageDisplay.IMAGE_SET, HASH)
+        new PacketUpdateImageDisplay(display, new ImageSettings(), null, PacketUpdateImageDisplay.IMAGE_SET, HASH)
             .toBytes(buf);
         final PacketUpdateImageDisplay read = new PacketUpdateImageDisplay();
         read.fromBytes(buf.copy());
@@ -117,7 +118,7 @@ public class ImageDataTest {
         cut.fromBytes(buf.copy(0, buf.writerIndex() - 1));
         assertTrue(cut.malformed, "a cut hash is refused");
         final ByteBuf linkBuf = Unpooled.buffer();
-        PacketUpdateImageDisplay.link(display, new ImageSettings(), "https://example.com/a.png", 30, 20)
+        PacketUpdateImageDisplay.link(display, new ImageSettings(), null, "https://example.com/a.png", 30, 20)
             .toBytes(linkBuf);
         final PacketUpdateImageDisplay link = new PacketUpdateImageDisplay();
         link.fromBytes(linkBuf);
@@ -338,6 +339,30 @@ public class ImageDataTest {
             "an empty list allows any site");
     }
 
+    private static boolean isLocal(String address) throws IOException {
+        return ImageLinks.isLocalAddress(InetAddress.getByName(address));
+    }
+
+    @Test
+    public void localAddresses() throws IOException {
+        for (String local : Arrays.asList(
+            "127.0.0.1",
+            "10.1.2.3",
+            "192.168.1.1",
+            "169.254.169.254",
+            "0.0.0.0",
+            "100.64.0.0",
+            "100.127.255.255",
+            "::1",
+            "fd00::1",
+            "::ffff:100.64.0.1")) {
+            assertTrue(isLocal(local), local + " is refused");
+        }
+        for (String open : Arrays.asList("1.1.1.1", "100.63.255.255", "100.128.0.0", "101.64.0.1", "2606:4700::1111")) {
+            assertFalse(isLocal(open), open + " is allowed");
+        }
+    }
+
     @Test
     public void linkTable() {
         final ImageIndex index = new ImageIndex();
@@ -355,6 +380,25 @@ public class ImageDataTest {
         assertTrue(third.id > second.id, "ids are not reused after loading");
         assertEquals(2, loaded.expireLinks(1000, 10, (id, place) -> true), "unused links are forgotten");
         assertNotNull(loaded.link(second.id), "a link still shown stays");
+    }
+
+    @Test
+    public void linkLimits() {
+        final ImageIndex index = new ImageIndex();
+        index.linkFor("https://example.com/a.png", PLAYER, 5);
+        index.linkFor("https://example.com/b.png", OTHER, 5);
+        final ImageIndex.LinkEntry second = index.linkFor("https://example.com/c.png", PLAYER, 5);
+        assertNull(ImageLinks.limitProblem(index, PLAYER, 3, 4), "below both limits");
+        final ImageRefusal quota = ImageLinks.limitProblem(index, PLAYER, 2, 4);
+        assertEquals(ImageRefusal.LINK_QUOTA, quota.key, "a player's own links run out");
+        assertEquals(2, quota.args[0], "the player is told the limit");
+        assertNull(ImageLinks.limitProblem(index, OTHER, 2, 4), "which does not stop another player");
+        assertEquals(
+            ImageRefusal.LINKS_FULL,
+            ImageLinks.limitProblem(index, OTHER, 2, 3).key,
+            "the world's links run out for everybody");
+        second.banned = true;
+        assertNull(ImageLinks.limitProblem(index, PLAYER, 2, 3), "a banned link takes up no space");
     }
 
     @Test

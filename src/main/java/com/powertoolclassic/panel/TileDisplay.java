@@ -3,6 +3,7 @@ package com.powertoolclassic.panel;
 import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
@@ -61,6 +62,26 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
     // Render caches compare settings by reference, so settings are always replaced, never changed in place.
     public void applySettings(S changed) {
         settings = sanitized(changed);
+    }
+
+    // An editor sends all its settings, next to those it sent before. Only what differs was changed in it; the rest
+    // may be out of date, since another player can have the same display open.
+    public void applyEdit(S edited, S sentBefore) {
+        if (sentBefore == null) {
+            applySettings(edited);
+            return;
+        }
+        final NBTTagCompound merged = new NBTTagCompound(), before = new NBTTagCompound(), after = new NBTTagCompound();
+        settings.write(merged);
+        sentBefore.write(before);
+        edited.write(after);
+        for (String key : after.func_150296_c()) {
+            final NBTBase value = after.getTag(key);
+            if (!value.equals(before.getTag(key))) merged.setTag(key, value);
+        }
+        final S result = settings.copy();
+        result.read(merged);
+        applySettings(result);
     }
 
     public void changed() {

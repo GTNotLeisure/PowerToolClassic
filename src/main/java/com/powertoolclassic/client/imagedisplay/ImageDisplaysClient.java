@@ -22,7 +22,6 @@ public class ImageDisplaysClient {
         ImageStore.register();
         ImageUploads.register();
         ImageLinkTable.register();
-        // Packets arrive on the network thread; every hook moves the work to the client thread.
         PacketImageStatus.handler = message -> Minecraft.getMinecraft()
             .func_152344_a(() -> onStatus(message));
         PacketImageData.handler = message -> Minecraft.getMinecraft()

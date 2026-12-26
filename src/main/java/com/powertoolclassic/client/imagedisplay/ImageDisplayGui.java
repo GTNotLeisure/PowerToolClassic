@@ -38,7 +38,7 @@ import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.network.WebLinks;
 import com.powertoolclassic.panel.PacketOpenEditor;
 
-public class ImageDisplayGui extends PanelEditor {
+public class ImageDisplayGui extends PanelEditor<ImageSettings> {
 
     private static final String[] FIT_KEYS = { "powertoolclassic.image_display.gui.fit.contain",
         "powertoolclassic.image_display.gui.fit.cover", "powertoolclassic.image_display.gui.fit.stretch" };
@@ -55,7 +55,6 @@ public class ImageDisplayGui extends PanelEditor {
     private static final String KEY = "powertoolclassic.image_display.gui.";
 
     private final TileImageDisplay display;
-    private final ImageSettings settings;
     private final File imagesFolder;
     private List<File> files = Collections.emptyList();
     private int pixelateSide;
@@ -74,7 +73,6 @@ public class ImageDisplayGui extends PanelEditor {
     private ImageDisplayGui(TileImageDisplay display) {
         super(display);
         this.display = display;
-        this.settings = display.settings.copy();
         imagesFolder = ImageImport.imagesFolder(Minecraft.getMinecraft().mcDataDir);
         refresh();
     }
@@ -288,7 +286,7 @@ public class ImageDisplayGui extends PanelEditor {
         source = null;
         ImageImport.submit(() -> {
             try {
-                final ImageImport.Prepared result = ImageImport.prepareLink(url, side);
+                final ImageImport.Prepared result = ImageImport.prepareLink(url, side, true);
                 ImageStore.cacheOwn(ImageLinks.cacheKey(url, side), result);
                 Minecraft.getMinecraft()
                     .func_152344_a(() -> {
@@ -297,18 +295,18 @@ public class ImageDisplayGui extends PanelEditor {
                         preparation = Preparation.NOTHING;
                         settings.pixelateSide = side;
                         settings.sharpPixels = result.nearest;
-                        markSent();
                         PowerToolClassicNetwork.CHANNEL.sendToServer(
-                            PacketUpdateImageDisplay.link(display, settings.copy(), url, result.width, result.height));
+                            PacketUpdateImageDisplay
+                                .link(display, settings.copy(), markSent(), url, result.width, result.height));
                     });
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 linkDone();
                 failed(run, e);
             }
         });
     }
 
-    private void failed(int run, Exception e) {
+    private void failed(int run, Throwable e) {
         if (e instanceof ImageImport.Problem problem) {
             failed(run, problem.key, problem.args);
             return;
@@ -329,7 +327,7 @@ public class ImageDisplayGui extends PanelEditor {
             load(
                 text,
                 () -> ImageImport
-                    .download(text, ImageImport.MAX_SOURCE_BYTES, ImageLimits.effective().linkAllowedHosts));
+                    .download(text, ImageImport.MAX_SOURCE_BYTES, ImageLimits.effective().linkAllowedHosts, true));
         } else {
             final File file = ImageImport.resolvePath(text, imagesFolder);
             load(file == null ? text : file.getName(), () -> ImageImport.readSource(file));
@@ -350,7 +348,7 @@ public class ImageDisplayGui extends PanelEditor {
                         source = read;
                         prepare();
                     });
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 failed(run, e);
             }
         });
@@ -369,7 +367,7 @@ public class ImageDisplayGui extends PanelEditor {
                 if (run != prepareRun) return;
                 prepared = result;
                 preparation = Preparation.PREPARED;
-            } catch (IOException | RuntimeException e) {
+            } catch (IOException | RuntimeException | OutOfMemoryError e) {
                 failed(run, e);
             }
         });
@@ -385,16 +383,24 @@ public class ImageDisplayGui extends PanelEditor {
     private void upload() {
         final ImageImport.Prepared result = prepared;
         if (result == null || ImageUploads.busy()) return;
-        markSent();
-        ImageUploads.start(result, display, settings);
+        ImageUploads.start(result, this::showUploaded);
         preparation = Preparation.NOTHING;
         prepared = null;
     }
 
+    private void showUploaded(ImageImport.Prepared uploaded) {
+        settings.sharpPixels = uploaded.nearest;
+        settings.pixelateSide = 0;
+        send(PacketUpdateImageDisplay.IMAGE_SET, uploaded.hash);
+    }
+
     private void clearImage() {
-        markSent();
-        PowerToolClassicNetwork.CHANNEL.sendToServer(
-            new PacketUpdateImageDisplay(display, settings.copy(), PacketUpdateImageDisplay.IMAGE_CLEAR, null));
+        send(PacketUpdateImageDisplay.IMAGE_CLEAR, null);
+    }
+
+    private void send(int imageSource, String hash) {
+        PowerToolClassicNetwork.CHANNEL
+            .sendToServer(new PacketUpdateImageDisplay(display, settings.copy(), markSent(), imageSource, hash));
     }
 
     @Override
@@ -405,7 +411,6 @@ public class ImageDisplayGui extends PanelEditor {
 
     @Override
     protected void send() {
-        PowerToolClassicNetwork.CHANNEL.sendToServer(
-            new PacketUpdateImageDisplay(display, settings.copy(), PacketUpdateImageDisplay.IMAGE_KEEP, null));
+        send(PacketUpdateImageDisplay.IMAGE_KEEP, null);
     }
 }

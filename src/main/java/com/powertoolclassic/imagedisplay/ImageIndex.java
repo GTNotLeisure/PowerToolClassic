@@ -1,6 +1,5 @@
 package com.powertoolclassic.imagedisplay;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -19,6 +18,7 @@ import it.unimi.dsi.fastutil.ints.Int2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
@@ -31,7 +31,7 @@ public class ImageIndex {
         TAG_FRAMES = "Frames", TAG_PLACES = "Places", TAG_CREATED = "Created", TAG_UNUSED = "UnusedSince",
         TAG_BANNED = "Banned", TAG_BANNED_IMAGES = "BannedImages", TAG_BANNED_PLAYERS = "BannedPlayers",
         TAG_MOST = "Most", TAG_LEAST = "Least", TAG_LINKS = "Links", TAG_ID = "Id", TAG_URL = "Url",
-        TAG_NEXT_LINK = "NextLink";
+        TAG_NEXT_LINK = "NextLink", TAG_REVISION = "Revision";
 
     public static class Place {
 
@@ -116,7 +116,9 @@ public class ImageIndex {
     public int nextLinkId = 1;
     private final Object2LongOpenHashMap<UUID> usedBy = new Object2LongOpenHashMap<>();
     public long totalBytes;
-    public boolean dirty;
+    public boolean dirty, bansOrLinksDirty;
+    // Counts the saves that changed bans or links, to tell which of two files is newer.
+    public int revision;
 
     public Entry get(String hash) {
         return hash == null ? null : entries.get(hash);
@@ -171,7 +173,7 @@ public class ImageIndex {
 
     // The check must answer true when it cannot tell, or images on unloaded displays would be deleted.
     public List<Entry> expired(long now, long unusedMs, boolean all, BiPredicate<String, Place> stillShows) {
-        final List<Entry> expired = new ArrayList<>();
+        final List<Entry> expired = new ObjectArrayList<>();
         for (Entry entry : entries.values()) {
             changed(entry.prune(place -> stillShows.test(entry.hash, place), now));
             if (entry.places.isEmpty() && (all || now - entry.unusedSince >= unusedMs)) expired.add(entry);
@@ -185,11 +187,21 @@ public class ImageIndex {
     }
 
     public List<Entry> uploadedBy(UUID uploader) {
-        final List<Entry> found = new ArrayList<>();
+        final List<Entry> found = new ObjectArrayList<>();
         for (Entry entry : entries.values()) {
             if (uploader.equals(entry.uploader)) found.add(entry);
         }
         return found;
+    }
+
+    private boolean linksChanged(boolean changed) {
+        if (changed) bansOrLinksChanged();
+        return changed;
+    }
+
+    public void bansOrLinksChanged() {
+        dirty = true;
+        bansOrLinksDirty = true;
     }
 
     public LinkEntry link(int id) {
@@ -207,7 +219,7 @@ public class ImageIndex {
         entry.unusedSince = now;
         links.put(entry.id, entry);
         linkIds.put(url, entry.id);
-        dirty = true;
+        bansOrLinksChanged();
         return entry;
     }
 
@@ -217,23 +229,23 @@ public class ImageIndex {
 
     public boolean attachLink(int id, Place place) {
         final LinkEntry entry = links.get(id);
-        return changed(entry != null && entry.attach(place));
+        return linksChanged(entry != null && entry.attach(place));
     }
 
     public boolean detachLink(int id, Place place, long now) {
         final LinkEntry entry = links.get(id);
-        return changed(entry != null && entry.detach(place, now));
+        return linksChanged(entry != null && entry.detach(place, now));
     }
 
     // Banned links are kept, so they stay refused.
     public int expireLinks(long now, long unusedMs, BiPredicate<Integer, Place> stillShows) {
         int removed = 0;
-        for (LinkEntry entry : new ArrayList<>(links.values())) {
-            changed(entry.prune(place -> stillShows.test(entry.id, place), now));
+        for (LinkEntry entry : new ObjectArrayList<>(links.values())) {
+            linksChanged(entry.prune(place -> stillShows.test(entry.id, place), now));
             if (entry.banned || !entry.places.isEmpty() || now - entry.unusedSince < unusedMs) continue;
             links.remove(entry.id);
             linkIds.removeInt(entry.url);
-            dirty = true;
+            bansOrLinksChanged();
             removed++;
         }
         return removed;
@@ -274,8 +286,14 @@ public class ImageIndex {
             tag.setLong(TAG_UNUSED, entry.unusedSince);
             list.appendTag(tag);
         }
-        final NBTTagCompound root = new NBTTagCompound();
+        final NBTTagCompound root = writeBansAndLinks();
         root.setTag(TAG_IMAGES, list);
+        return root;
+    }
+
+    // Stored images can be listed again from their files; these cannot, so they are also saved on their own.
+    public NBTTagCompound writeBansAndLinks() {
+        final NBTTagCompound root = new NBTTagCompound();
         final NBTTagList bannedImagesList = new NBTTagList();
         for (String hash : bannedImages) bannedImagesList.appendTag(new NBTTagString(hash));
         root.setTag(TAG_BANNED_IMAGES, bannedImagesList);
@@ -300,17 +318,13 @@ public class ImageIndex {
         }
         root.setTag(TAG_LINKS, linkList);
         root.setInteger(TAG_NEXT_LINK, nextLinkId);
+        root.setInteger(TAG_REVISION, revision);
         return root;
     }
 
     public void read(NBTTagCompound root) {
         entries.clear();
         usedBy.clear();
-        bannedImages.clear();
-        bannedPlayers.clear();
-        links.clear();
-        linkIds.clear();
-        nextLinkId = 1;
         totalBytes = 0;
         final NBTTagList list = root.getTagList(TAG_IMAGES, Constants.NBT.TAG_COMPOUND);
         for (int i = 0; i < list.tagCount(); i++) {
@@ -328,6 +342,24 @@ public class ImageIndex {
             entry.unusedSince = tag.getLong(TAG_UNUSED);
             put(entry);
         }
+        readBansAndLinks(root);
+        dirty = false;
+    }
+
+    // A save that fails halfway leaves an index older than the separate file. An index without a revision comes from a
+    // version that does not write that file, so there the index is the newer one.
+    public void readNewerBansAndLinks(NBTTagCompound root, boolean hasIndex) {
+        final int known = revision, separate = root.getInteger(TAG_REVISION);
+        if (separate > known && (known > 0 || !hasIndex)) readBansAndLinks(root);
+        revision = Math.max(known, separate);
+    }
+
+    private void readBansAndLinks(NBTTagCompound root) {
+        bannedImages.clear();
+        bannedPlayers.clear();
+        links.clear();
+        linkIds.clear();
+        nextLinkId = 1;
         final NBTTagList bannedImagesList = root.getTagList(TAG_BANNED_IMAGES, Constants.NBT.TAG_STRING);
         for (int i = 0; i < bannedImagesList.tagCount(); i++) {
             final String hash = bannedImagesList.getStringTagAt(i);
@@ -355,6 +387,7 @@ public class ImageIndex {
             nextLinkId = Math.max(nextLinkId, entry.id + 1);
         }
         nextLinkId = Math.max(nextLinkId, root.getInteger(TAG_NEXT_LINK));
-        dirty = false;
+        revision = root.getInteger(TAG_REVISION);
+        bansOrLinksDirty = false;
     }
 }

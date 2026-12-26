@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+import java.util.Random;
+
 import org.junit.jupiter.api.Test;
 
 public class ImageResampleTest {
@@ -60,6 +63,29 @@ public class ImageResampleTest {
             "frames drop before the side goes under 128");
         final int[] small = ImageResample.planAnimation(100, 50, 10, 512, 150, 4_000_000);
         assertArrayEquals(new int[] { 100, 50, 10 }, small, "a small animation is left alone");
+    }
+
+    @Test
+    public void animationBudget() {
+        final int[] rounded = ImageResample.planAnimation(500, 281, 100, 512, 150, 4_000_000);
+        assertArrayEquals(new int[] { 266, 149, 100 }, rounded, "rounding up must not cost a frame or the budget");
+        final Random random = new Random(1);
+        for (int i = 0; i < 100_000; i++) {
+            final int width = 1 + random.nextInt(2000), height = 1 + random.nextInt(2000);
+            final int frames = 2 + random.nextInt(400), budget = 200_000 + random.nextInt(4_000_000);
+            final int[] plan = ImageResample.planAnimation(width, height, frames, 512, 150, budget);
+            final String what = width + "x"
+                + height
+                + ", "
+                + frames
+                + " frames, budget "
+                + budget
+                + ": "
+                + Arrays.toString(plan);
+            assertTrue(plan[0] >= 1 && plan[1] >= 1 && plan[2] >= 1, what);
+            assertTrue((long) plan[0] * plan[1] * plan[2] <= budget, "over the budget: " + what);
+            assertTrue(Math.max(plan[0], plan[1]) <= 512 && plan[2] <= 150, "the other limits hold: " + what);
+        }
     }
 
     @Test

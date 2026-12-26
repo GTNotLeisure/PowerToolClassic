@@ -13,7 +13,7 @@ public class PowerToolClassicNetwork {
 
     private PowerToolClassicNetwork() {}
 
-    // FML 1.7.10 runs packet handlers on the network thread; worker threads hand results back here too.
+    // Packet handlers already run on the server thread in FML 1.7.10; worker threads hand their results back here.
     public static void runOnServerThread(Runnable task) {
         try {
             ServerThreadUtil.addScheduledTask(task);
