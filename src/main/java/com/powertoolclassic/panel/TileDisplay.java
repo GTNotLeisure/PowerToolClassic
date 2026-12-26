@@ -11,6 +11,7 @@ import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 
+import com.github.bsideup.jabel.Desugar;
 import com.powertoolclassic.permission.EditPermission;
 
 import cpw.mods.fml.relauncher.Side;
@@ -74,7 +75,20 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
 
     // Render caches compare settings by reference, so settings are always replaced, never changed in place.
     public void applySettings(S changed) {
+        final Look before = look();
         settings = sanitized(changed);
+        redrawIfChanged(before);
+    }
+
+    private Look look() {
+        return new Look(hidesBase(), showsSymbol(), facing);
+    }
+
+    // Why: the base model is baked into the chunk, so showing, hiding or turning it has to redraw it.
+    private void redrawIfChanged(Look before) {
+        if (worldObj != null && worldObj.isRemote && !look().equals(before)) {
+            worldObj.markBlockRangeForRenderUpdate(xCoord, yCoord, zCoord, xCoord, yCoord, zCoord);
+        }
     }
 
     // An editor sends all its settings, next to those it sent before. Only what differs was changed in it; the rest
@@ -132,15 +146,10 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
     }
 
     private void readDescription(NBTTagCompound tag) {
-        final boolean hidBase = hidesBase(), showedSymbol = showsSymbol();
-        final int oldFacing = facing;
+        final Look before = look();
         facing = tag.getInteger(TAG_FACING);
         readDisplay(tag);
-        // Why: the base model is baked into the chunk, so showing, hiding or turning it has to redraw it.
-        if (worldObj != null && worldObj.isRemote
-            && (hidesBase() != hidBase || showsSymbol() != showedSymbol || facing != oldFacing)) {
-            worldObj.markBlockRangeForRenderUpdate(xCoord, yCoord, zCoord, xCoord, yCoord, zCoord);
-        }
+        redrawIfChanged(before);
     }
 
     public NBTTagCompound writeSyncTag() {
@@ -169,4 +178,7 @@ public abstract class TileDisplay<S extends PanelPlacement & SettingsCopy<S>> ex
         bounds = new RenderBounds<>(current, facing, box);
         return box;
     }
+
+    @Desugar
+    private record Look(boolean hidesBase, boolean showsSymbol, int facing) {}
 }
