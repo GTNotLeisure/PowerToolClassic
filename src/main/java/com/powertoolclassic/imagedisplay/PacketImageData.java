@@ -13,7 +13,7 @@ public class PacketImageData implements IMessage {
     public static final int MAX_TOTAL_BYTES = ImageDisplayConfig.MAX_FILE_MEGABYTES
         * (int) ImageDisplays.BYTES_PER_MEGABYTE;
 
-    // Set by the client side; called on the network thread.
+    // Set by the client side; called on the client thread.
     public static Consumer<PacketImageData> handler = message -> {};
 
     public String hash;

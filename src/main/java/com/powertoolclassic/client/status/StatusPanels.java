@@ -92,17 +92,17 @@ public class StatusPanels {
         if (!(tile instanceof TileMachineStatus display)) return;
         final Panel panel = PANELS.get(display);
         panel.state = message.state;
-        panel.remoteTag = decompress(message.data);
+        panel.remoteTag = decompress(panel, message.data);
         panel.contentHash = PacketStatusData.contentHash(message.state, message.data);
         panel.needsBuild = true;
     }
 
-    private static NBTTagCompound decompress(byte[] data) {
+    private static NBTTagCompound decompress(Panel panel, byte[] data) {
         if (data == null) return null;
         try {
             return CompressedStreamTools.func_152457_a(data, new NBTSizeTracker(MAX_NBT_BYTES));
         } catch (IOException | RuntimeException e) {
-            PowerToolClassic.LOG.warn("Reading machine status data failed", e);
+            panel.logFailure("Reading machine status data failed", e);
             return null;
         }
     }
@@ -183,7 +183,7 @@ public class StatusPanels {
         try {
             content = createContent(display, panel, world, player);
         } catch (RuntimeException e) {
-            PowerToolClassic.LOG.error("Building a machine status panel failed", e);
+            panel.logFailure("Building a machine status panel failed", e);
             content = PlainContent.message(StatCollector.translateToLocal(ERROR_KEY));
         }
         panel.setContent(content);

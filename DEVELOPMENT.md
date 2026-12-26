@@ -117,7 +117,7 @@ The stored format is a PNG for stills, or `PTCA` + version + width + height + fr
 | Downloads (client, at most 8 for this player's imports and 8 for links other players placed) | Fetching links. One that misses its 30 s deadline is left behind on its thread |
 | Render thread (client) | Texture creation and upload |
 
-FML 1.7.10 runs packet handlers on the network thread. Server handlers hand over with `PowerToolClassicNetwork.runOnServerThread`; client handlers hand over to the client thread before touching any map.
+FML 1.7.10 queues packets and runs their handlers on the server or client thread, not on the network thread. Handlers still go through `PowerToolClassicNetwork.runOnServerThread` or `Minecraft.func_152344_a`, which run a task at once when already on that thread. Worker threads must use them to hand results back.
 
 ## 5. Sign text effects and GTNLLib
 

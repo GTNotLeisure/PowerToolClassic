@@ -7,8 +7,6 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 
-import com.powertoolclassic.PowerToolClassic;
-
 public class PanelCache<K extends TileEntity, P extends ScreenPanel> extends PanelStore<K, P> {
 
     public static final int SEEN_TICKS = 5;
@@ -51,7 +49,7 @@ public class PanelCache<K extends TileEntity, P extends ScreenPanel> extends Pan
             try {
                 panel.surface.render(panel.content, panel.pixelsPerUnit(), background, panel.canvasFade);
             } catch (RuntimeException e) {
-                PowerToolClassic.LOG.error("Drawing a panel failed", e);
+                panel.logFailure("Drawing a panel failed", e);
                 panel.content = PlainContent.message(StatCollector.translateToLocal(errorKey));
                 continue;
             }

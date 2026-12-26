@@ -230,7 +230,7 @@ public class ItemDisplayPanels {
         try {
             panel.setContent(tooltipBox(item, display.settings.showAdvanced, gameSettings));
         } catch (RuntimeException e) {
-            PowerToolClassic.LOG.error("Building an item display tooltip failed", e);
+            panel.logFailure("Building an item display tooltip failed", e);
             panel.setContent(PlainContent.message(StatCollector.translateToLocal(ERROR_KEY)));
         }
     }
