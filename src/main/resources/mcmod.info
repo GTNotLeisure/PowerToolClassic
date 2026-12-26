@@ -10,7 +10,7 @@
 		"updateUrl": "",
 		"authorList": ["LineBroke"],
 		"credits": "Adapted from PowerTool by TeaCon (IzzelAliz, 3TUSK, xkball), https://github.com/teaconmc/PowerTool, GPL-3.0",
-		"logoFile": "",
+		"logoFile": "assets/powertoolclassic/logo.png",
 		"screenshots": [],
 		"parent": "",
 		"requiredMods": [],
