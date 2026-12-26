@@ -60,6 +60,46 @@ public class TextLinesTest {
     }
 
     @Test
+    public void deleteTooLong() {
+        final TextLines lines = lines(10, 6, "abcd", "middle", "efghi");
+        lines.moveCaret(0, 3, false);
+        lines.moveCaret(2, 0, true);
+        assertTrue(lines.deleteSelection(), "a selection can be deleted when its ends do not fit in one line");
+        assertEquals(Arrays.asList("abc", "efghi"), lines.getLines(), "both ends are kept whole, on two lines");
+        assertEquals(0, lines.getCaretLine(), "the caret stays on the first line");
+        assertEquals(3, lines.getCaretColumn(), "the caret goes to the selection start");
+        assertFalse(lines.hasSelection(), "nothing stays selected");
+        lines.moveCaret(1, 1, true);
+        lines.typed("x");
+        assertEquals(Arrays.asList("abcx", "fghi"), lines.getLines(), "typing over a selection loses nothing either");
+        assertEquals(0, lines.getCaretLine(), "and typing goes on");
+        assertEquals(4, lines.getCaretColumn(), "after the typed letter");
+        lines.setText(Arrays.asList("abcd", "efgh"));
+        lines.moveCaret(0, 3, false);
+        lines.moveCaret(1, 1, true);
+        lines.deleteSelection();
+        assertEquals(Arrays.asList("abcfgh"), lines.getLines(), "ends that just fit are joined");
+    }
+
+    @Test
+    public void insertBetweenLongEnds() {
+        final TextLines lines = lines(3, 10, "abcdefgh", "xjklmnop", "zz");
+        lines.moveCaret(0, 6, false);
+        lines.moveCaret(1, 1, true);
+        lines.insert("\n");
+        assertEquals(Arrays.asList("abcdef", "jklmnop", "zz"), lines.getLines(), "Enter adds no empty line");
+        assertEquals(1, lines.getCaretLine(), "the caret goes to the new line");
+        lines.setText(Arrays.asList("abcdefgh", "xjklmnop", "zz"));
+        lines.moveCaret(0, 6, false);
+        lines.moveCaret(1, 1, true);
+        lines.insert("A\nB");
+        assertEquals(
+            Arrays.asList("abcdefA", "Bjklmnop", "zz"),
+            lines.getLines(),
+            "pasted lines take the place of the selected ones, also in a full box");
+    }
+
+    @Test
     public void joinTooLong() {
         final TextLines lines = lines(10, 6, "abcd", "efg");
         lines.moveCaret(1, 0, false);
