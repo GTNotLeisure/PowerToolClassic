@@ -56,7 +56,7 @@ public class PacketUpdateSign implements IMessage {
         sign.readEditTag(tag, true);
         sign.editedByOp = EditPermission.isOperator(player);
         sign.refreshShownLines();
-        if (!SyncSize.fits(sign)) {
+        if (!SyncSize.fits(sign.writeSyncTag())) {
             sign.readEditTag(before, false);
             sign.editedByOp = wasByOp;
             sign.refreshShownLines();

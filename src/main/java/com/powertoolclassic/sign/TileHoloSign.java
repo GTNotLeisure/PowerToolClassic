@@ -187,13 +187,17 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         needsRefresh = true;
     }
 
-    @Override
-    public Packet getDescriptionPacket() {
+    public NBTTagCompound writeSyncTag() {
         final NBTTagCompound tag = writeEditTag();
         EditPermission.writeUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST, owner);
         EditPermission.writeUuid(tag, TAG_TEAM_MOST, TAG_TEAM_LEAST, EditPermission.teamOf(owner));
         tag.setTag(TAG_SHOWN, writeLines(shownLines));
-        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, tag);
+        return tag;
+    }
+
+    @Override
+    public Packet getDescriptionPacket() {
+        return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 0, writeSyncTag());
     }
 
     @Override
