@@ -106,7 +106,7 @@ public class ItemModel extends RenderItem {
             GL11.glTranslated(x, y, z);
             PanelDraw.applyPose(pose);
             squashed = !flat && squashDepth();
-            GL11.glScalef(mirrored ? -scale : scale, -scale, scale);
+            GL11.glScalef(mirrored ? -scale : scale, -scale, mirrored ? -scale : scale);
             GL11.glTranslatef(-ICON_SIZE / 2F, -ICON_SIZE / 2F, 0);
             OpenGlHelper
                 .setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, PanelDraw.FULL_BRIGHT, PanelDraw.FULL_BRIGHT);
