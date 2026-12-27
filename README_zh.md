@@ -15,13 +15,29 @@
 | **图片展示板** | 展示本地或网络上的 PNG、JPG 与 GIF 动图，全服玩家可见 |
 | **全息透视眼镜** | 隔墙高亮显示全息方块、隐形方块、命令方块和刷怪笼的轮廓 |
 
+![硅锭产线：标题告示牌、流程图、配方面板、两块机器状态面板和悬浮的硅锭](docs/images/overview_zh.png)
+
+*用告示牌、图片、配方、机器状态和物品展示板布置的一条硅锭产线。本页图片都打开了**底座**和**光束**，这两项默认关闭。*
+
 ---
 
 ## 功能与使用
 
+![三块空展示板的底座上方分别显示宝石、齿轮加文字行和画框图标](docs/images/display_icons_zh.png)
+
+*还没设置内容的展示板会显示对应类型的图标：物品、机器状态、图片。*
+
 ### 全息告示牌
 
 将文字直接投影到世界中。默认情况下，放置者、其 GregTech 队友及服务器管理员右键告示牌即可打开编辑界面。
+
+![箱子与熔炉、信标、书架上方的全息告示牌](docs/images/signs_zh.png)
+
+*从左到右：带实时在线人数的普通告示牌、点击即可传送的 JSON 告示牌、超链接告示牌。*
+
+![告示牌编辑界面，旁边是正在编辑的告示牌](docs/images/sign_editor_zh.png)
+
+*普通告示牌的编辑界面，右侧就是正在编辑的告示牌。*
 
 - **普通全息告示牌**
   - 支持多行悬浮文字与 `&` 颜色代码（例如 `&e黄色 &l加粗`）。
@@ -50,6 +66,10 @@
 
 以 NEI 书签预览的样式，将一条配方直接投影到世界中（需要安装 NEI）。
 
+![悬浮在世界中的信标合成配方和工业高炉配方](docs/images/recipe_display_zh.png)
+
+*一条合成配方和一条格雷科技配方。准星对准热硅锭时会显示它的提示框。*
+
 **绑定步骤：**
 
 1. 放置配方展示板，右键打开设置界面。
@@ -67,6 +87,10 @@
 ### 机器状态展示板
 
 在世界中实时显示机器的 **Waila** 信息或 **格雷科技扫描仪** 读数（未安装 Waila 时，仅显示机器名称与坐标）。目标机器须位于同一维度且距离不超过 32 格（可在配置中修改）。
+
+![运行中的工业高炉，两侧各有一块状态面板](docs/images/machine_status_zh.png)
+
+*同一台工业高炉的 **Waila** 模式（左）和**扫描仪**模式（右）。*
 
 **绑定方式：**
 
@@ -86,6 +110,10 @@
 
 在世界中展示任意物品，并可选择让该物品的完整提示框常驻显示。
 
+![带提示框的附魔钻石镐、机器方块的 3D 模型、钻石剑的提示框](docs/images/item_display_zh.png)
+
+*从左到右：2D 图标加提示框、3D 模型、仅显示提示框。*
+
 - **设置物品**：手持物品右键展示板即可展示（不会消耗物品，仅保存一份副本）；也可空手打开设置界面，直接从 NEI 拖入物品。
 - **展示样式**：支持 **2D 图标**、**3D 模型**（可开启类似掉落物的上下浮动与旋转效果），或**仅显示提示框**。
 - **提示框设置**：
@@ -99,6 +127,10 @@
 ### 图片展示板
 
 将本地或网络上的 PNG、JPG 与 GIF 动图投影到世界中，服务器上的所有玩家均可看到。
+
+![墙上的两张静态图片和一个旋转的像素地球](docs/images/image_display.gif)
+
+*两张静态图和一张 GIF 动图。*
 
 - **导入图片**
   - 右键展示板打开界面，点击**打开文件夹**可将图片放入游戏目录下的 `powertoolclassic/images`，也可以直接输入本地文件路径或 `http://` / `https://` 网址。
@@ -137,6 +169,10 @@
 ### 全息透视眼镜
 
 手持或佩戴在头盔栏时，可隔墙高亮显示选定类型方块的轮廓，便于快速定位隐藏的全息方块。
+
+![同一面墙不戴与戴上眼镜的对比，戴上后隐藏方块显示浅蓝色轮廓](docs/images/examine_glass.png)
+
+*同一位置不戴眼镜（左）和戴上眼镜（右）的对比。*
 
 - **右键**：打开筛选界面，自由勾选需要透视的方块类型（PowerTool Classic 方块、隐形方块、命令方块、刷怪笼）。
 - **潜行 + 右键**：直接装备到头盔栏。
@@ -278,5 +314,9 @@ PowerTool Classic 是基于 TeaCon 团队（IzzelAliz、3TUSK、xkball）开发�
 - 配方展示板贴图（`textures/blocks/recipe_display.png`）源自 PowerTool 中 xkball 绘制的 `jei_recipe_display_block.png`，按 GPL-3.0 协议原样使用。
 - 全息告示牌贴图（`textures/blocks/holographic_sign.png`、`holographic_hyperlink.png`、`holographic_json.png`）源自 PowerTool 中 Zoshsgahdnkc 与 MalayP 贡献的同名贴图，按 GPL-3.0 协议原样使用。PowerTool 中部分全息告示牌代码源自 ModFest 团队的 [GlowCase](https://github.com/ModFest/glowcase)（CC0-1.0），移植文件均保留了原始声明。
 - 全息透视眼镜贴图（`textures/items/examine_holo_glass.png`）源自 PowerTool 中 MalayP 贡献的同名贴图，按 GPL-3.0 协议原样使用；其物品、界面与轮廓渲染代码移植自 PowerTool 中 xkball 的实现。
+- `docs/images/image_display.gif` 中图片展示板上的图片来自 Wikimedia Commons，经过缩放：
+  - [Doge homemade meme](https://commons.wikimedia.org/wiki/File:Doge_homemade_meme.jpg)，作者 Euterpia，[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hans)。
+  - [Charged creeper T&T trailer](https://commons.wikimedia.org/wiki/File:Charged_creeper_T%26T_trailer.jpg)，作者 Xbox MENA，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.zh-hans)。
+  - [Build the Earth](https://commons.wikimedia.org/wiki/File:Build_the_Earth.gif) 标志，Copyright (c) 2023 BuildTheEarth，[MIT License](https://github.com/BuildTheEarth/website-frontend/blob/main/LICENSE)。
 
 PowerTool Classic 采用 GNU General Public License v3.0 协议发布，详见 [LICENSE](LICENSE)。
