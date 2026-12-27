@@ -17,13 +17,29 @@ English | [简体中文](README_zh.md)
 | **Image Display** | Show local or web PNG, JPG, and animated GIF images to everyone on the server |
 | **Examine Holo Glass** | Highlight hidden holographic blocks, invisible blocks, command blocks, and spawners through walls |
 
+![A silicon production line with a title sign, a flow chart, a recipe panel, two machine status panels, and a floating silicon ingot](docs/images/overview_en.png)
+
+*A silicon line set up with a sign, image, recipe, machine status, and item displays. Pictures here show **Base** and **Beam** turned on; both are off by default.*
+
 ---
 
 ## Features & Usage
 
+![Three empty displays showing a gem, a gear with text lines, and a picture frame above their bases](docs/images/display_icons_en.png)
+
+*Displays with nothing set yet show an icon of their type: item, machine status, and image.*
+
 ### Holographic Signs
 
 Project floating text anywhere in the world. By default, the player who placed a sign, their GregTech teammates, and server operators can right-click it to open the editor.
+
+![Holographic signs above a chest and furnace, a beacon, and bookshelves](docs/images/signs_en.png)
+
+*Left to right: a plain sign with a live player count, a JSON sign that teleports on click, and a hyperlink sign.*
+
+![The sign editor open next to the sign being edited](docs/images/sign_editor_en.png)
+
+*The editor for a plain sign, with the sign itself on the right.*
 
 - **Plain Holographic Sign**
   - Multi-line floating text with `&` formatting and color codes (e.g., `&eyellow &lbold`).
@@ -52,6 +68,10 @@ Project floating text anywhere in the world. By default, the player who placed a
 
 Projects an NEI recipe into the world using NEI's bookmark preview layout *(requires NEI)*.
 
+![A beacon crafting recipe and an Electric Blast Furnace recipe floating in the world](docs/images/recipe_display_en.png)
+
+*A crafting recipe and a GregTech recipe. Looking at the hot silicon ingot shows its tooltip.*
+
 **How to bind a recipe:**
 
 1. Place the display and right-click it to open the settings screen.
@@ -69,6 +89,10 @@ Projects an NEI recipe into the world using NEI's bookmark preview layout *(requ
 ### Machine Status Display
 
 Projects a machine's live **Waila** status or **GregTech Scanner** readout into the world (without Waila, it displays the machine's name and coordinates). The target machine must be in the same dimension and within 32 blocks (configurable).
+
+![Two status panels on either side of a running Electric Blast Furnace](docs/images/machine_status_en.png)
+
+*The same Electric Blast Furnace in **Waila** mode (left) and **Scanner** mode (right).*
 
 **Binding a machine:**
 
@@ -88,6 +112,10 @@ Projects a machine's live **Waila** status or **GregTech Scanner** readout into 
 
 Displays an item in the world, with the option to keep its full tooltip visible on screen.
 
+![An enchanted diamond pickaxe with its tooltip, a machine block model, and a diamond sword tooltip](docs/images/item_display_en.png)
+
+*Left to right: 2D icon with tooltip, 3D model, and tooltip only.*
+
 - **Setting the item**: Right-click the display while holding an item (the item is not consumed; only a copy is stored), or open the settings empty-handed and drag an item in from NEI.
 - **Display modes**: **2D icon**, **3D model** (optionally floating and spinning like a dropped item), or **tooltip only**.
 - **Tooltip options**:
@@ -101,6 +129,10 @@ Displays an item in the world, with the option to keep its full tooltip visible 
 ### Image Display
 
 Displays PNG, JPG, or animated GIF images from local files or the web to all players on the server.
+
+![Two still pictures and a spinning pixel-art globe on a wall](docs/images/image_display.gif)
+
+*Two still images and an animated GIF.*
 
 - **Choosing an image**
   - Right-click the display to open its screen. Click **Open folder** to place image files in `powertoolclassic/images`, or enter a local file path or an `http://` / `https://` URL directly.
@@ -139,6 +171,10 @@ Every display and holographic sign can be mounted flush onto any block face like
 ### Examine Holo Glass
 
 Highlights selected block types through walls while held or worn in the helmet slot, making hidden display blocks easy to find.
+
+![The same wall without and with the glass; the glass outlines hidden blocks in light blue](docs/images/examine_glass.png)
+
+*The same spot without the glass (left) and with it (right).*
 
 - **Right-click**: Open the filter menu to toggle highlighted block groups (PowerTool Classic blocks, invisible blocks, command blocks, mob spawners).
 - **Sneak + right-click**: Equip directly into the helmet slot.
@@ -280,5 +316,9 @@ PowerTool Classic is an unofficial 1.7.10 port adapted from [PowerTool](https://
 - The recipe display block texture (`textures/blocks/recipe_display.png`) is PowerTool's `jei_recipe_display_block.png` by xkball, used unchanged under GPL-3.0.
 - The holographic sign textures (`textures/blocks/holographic_sign.png`, `holographic_hyperlink.png`, and `holographic_json.png`) are PowerTool's item textures of the same names (added to PowerTool by Zoshsgahdnkc and MalayP), used unchanged under GPL-3.0. Parts of the holographic sign code in PowerTool come from [GlowCase](https://github.com/ModFest/glowcase) by the ModFest team (CC0-1.0); the ported files retain that notice.
 - The Examine Holo Glass item texture (`textures/items/examine_holo_glass.png`) is PowerTool's item texture of the same name (added to PowerTool by MalayP), used unchanged under GPL-3.0. The Examine Holo Glass item, screen, and outline rendering are ported from PowerTool code by xkball.
+- The pictures shown on the image displays in `docs/images/image_display.gif` come from Wikimedia Commons, resized:
+  - [Doge homemade meme](https://commons.wikimedia.org/wiki/File:Doge_homemade_meme.jpg) by Euterpia, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+  - [Charged creeper T&T trailer](https://commons.wikimedia.org/wiki/File:Charged_creeper_T%26T_trailer.jpg) by Xbox MENA, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+  - [Build the Earth](https://commons.wikimedia.org/wiki/File:Build_the_Earth.gif) logo, Copyright (c) 2023 BuildTheEarth, [MIT License](https://github.com/BuildTheEarth/website-frontend/blob/main/LICENSE).
 
 PowerTool Classic is distributed under the GNU General Public License v3.0. See [LICENSE](LICENSE).
