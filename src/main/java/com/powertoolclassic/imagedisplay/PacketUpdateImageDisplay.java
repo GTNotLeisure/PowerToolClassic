@@ -94,27 +94,27 @@ public class PacketUpdateImageDisplay implements IMessage {
         final TileImageDisplay display = DisplayEdits
             .editable(player, x, y, z, TileImageDisplay.class, tile -> tile.owner, imageSource != IMAGE_KEEP);
         if (display == null) return;
-        if (imageSource != IMAGE_KEEP) applyImage(player, display);
-        display.applyEdit(settings, sentBefore);
-        // How sharp and how small an image is drawn belongs to the image, changed in this editor or not.
-        if (imageSource == IMAGE_SET || imageSource == IMAGE_LINK) {
-            final ImageSettings shown = display.settings.copy();
-            shown.sharpPixels = settings.sharpPixels;
-            shown.pixelateSide = settings.pixelateSide;
-            display.applySettings(shown);
-        }
+        if (imageSource == IMAGE_CLEAR) display.showStored(null, player);
+        final boolean newImage = imageSource == IMAGE_SET || imageSource == IMAGE_LINK;
+        applySettings(display, newImage, newImage && applyImage(player, display));
         display.changed();
     }
 
-    private void applyImage(EntityPlayerMP player, TileImageDisplay display) {
-        if (imageSource == IMAGE_CLEAR) {
-            display.showStored(null, player);
-            return;
-        }
-        if (imageSource == IMAGE_LINK) {
-            applyLink(player, display);
-            return;
-        }
+    // How sharp and how small an image is drawn belongs to the image, changed in this editor or not: it comes with a
+    // new image, and stays as it is when that one is refused.
+    public void applySettings(TileImageDisplay display, boolean newImage, boolean accepted) {
+        final ImageSettings before = display.settings;
+        display.applyEdit(settings, sentBefore);
+        if (!newImage) return;
+        final ImageSettings imageLook = accepted ? settings : before;
+        final ImageSettings shown = display.settings.copy();
+        shown.sharpPixels = imageLook.sharpPixels;
+        shown.pixelateSide = imageLook.pixelateSide;
+        display.applySettings(shown);
+    }
+
+    private boolean applyImage(EntityPlayerMP player, TileImageDisplay display) {
+        if (imageSource == IMAGE_LINK) return applyLink(player, display);
         final ImageIndex.Entry entry = ImageStorage.INDEX.get(hash);
         if (ImageStorage.INDEX.bannedPlayers.contains(player.getUniqueID())) {
             EditGate.tell(player, ImageRefusal.BANNED_PLAYER);
@@ -124,14 +124,16 @@ public class PacketUpdateImageDisplay implements IMessage {
             EditGate.tell(player, "powertoolclassic.image_display.not_on_server");
         } else {
             display.showStored(entry, player);
+            return true;
         }
+        return false;
     }
 
-    private void applyLink(EntityPlayerMP player, TileImageDisplay display) {
+    private boolean applyLink(EntityPlayerMP player, TileImageDisplay display) {
         final String problem = linkProblem(player);
         if (problem != null) {
             EditGate.tell(player, problem);
-            return;
+            return false;
         }
         final boolean known = ImageStorage.INDEX.findLink(url) != null;
         final ImageRefusal full = known ? null
@@ -142,15 +144,16 @@ public class PacketUpdateImageDisplay implements IMessage {
                 ImageDisplayConfig.serverLinkLimit);
         if (full != null) {
             EditGate.tell(player, full.key, full.args);
-            return;
+            return false;
         }
         final ImageIndex.LinkEntry entry = ImageStorage.INDEX
             .linkFor(url, player.getUniqueID(), System.currentTimeMillis());
         display.showLink(entry, width, height, player);
-        if (known) return;
+        if (known) return true;
         ImageStorage.audit(ImageAudit.SET_LINK, player, ImageStorage.linkText(entry.id), display.place());
         // Were the server killed before the next save, the id would go to another address and this display show that.
         ImageStorage.save();
+        return true;
     }
 
     private String linkProblem(EntityPlayerMP player) {

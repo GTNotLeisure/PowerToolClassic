@@ -42,6 +42,10 @@ public class ImageLimits implements IMessage {
         PowerToolClassicNetwork.CHANNEL.sendTo(configured(), player);
     }
 
+    public static void sendToAll() {
+        PowerToolClassicNetwork.CHANNEL.sendToAll(configured());
+    }
+
     public static void takeServer(ImageLimits limits) {
         server = limits;
     }

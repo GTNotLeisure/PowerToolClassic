@@ -24,7 +24,7 @@ Right-click the display to open its settings:
 - Before sending, the screen previews the processed pixel dimensions, frame count, and estimated VRAM usage. Press **Upload** to send.
 
 > [!NOTE]
-> With a link, every viewer's client contacts that website directly (revealing their IP address), and the picture changes if the site changes it. Players can disable linked images in their client settings.
+> With a link, every viewer's client contacts that website directly (revealing their IP address). If the site changes the picture, the display updates the next time a viewer joins the world or server. Players can disable linked images in their client settings.
 
 Large pictures are automatically shrunk on your computer before upload to meet server limits:
 

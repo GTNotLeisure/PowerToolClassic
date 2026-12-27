@@ -254,7 +254,7 @@
 | 配置项 | 默认值 | 取值范围 | 说明 |
 | --- | --- | --- | --- |
 | `placerCanEdit` | `true` | `true` / `false` | 是否允许放置者及其 GregTech 队友编辑展示板（管理员始终可编辑） |
-| `viewDistance` | `64` | 16–256 | 标准尺寸告示牌与展示板的最大渲染距离（格），同时限制机器状态展示板的数据同步范围 |
+| `viewDistance` | `64` | 16–256 | 标准尺寸告示牌与展示板的最大渲染距离（格）。以每位玩家自己的设置为准；服务器上的值只限制玩家接收机器状态数据的最远距离 |
 | `sharpDistance` | `16` | 0–64 | **（客户端）**画面保持完全锐利的距离（格），超出后进行平滑过滤 |
 | `canvasMemoryMegabytes` | `128` | 16–2048 | **（客户端）**配方、机器状态与物品展示板共用的显存上限（MB） |
 | `enableCraftingRecipes` | `true` | `true` / `false` | 是否注册内置合成配方（修改后需重启游戏） |
@@ -279,7 +279,7 @@
 | `allowClickCommands` | `true` | `true` / `false` | 是否允许执行 JSON 告示牌中的 `run_command` 事件 |
 | `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | 是否仅允许内容最后由管理员修改的 JSON 告示牌执行命令 |
 | `textEffectDistance` | `32` | 0–256 | **（客户端）**GTNLLib 文字特效的动画渲染距离（格）；设为 0 表示关闭特效 |
-| `linkPrefix` | 空 | 字符串 | 显示在超链接告示牌文字前的前缀（修改后需重进世界） |
+| `linkPrefix` | 空 | 字符串 | **（客户端）**显示在超链接告示牌文字前的前缀（修改后需重进世界） |
 
 #### `machine_status`（机器状态展示板）
 
@@ -290,7 +290,7 @@
 | `maxCollectsPerTick` | `20` | 1–1000 | 服务器每 tick 最多读取的机器数量上限 |
 | `coordinateInput` | `ops` | `ops` / `all` / `off` | 允许通过输入坐标绑定机器的权限范围 |
 | `gtOwnerOnly` | `false` | `true` / `false` | 是否仅允许格雷科技机器的主人（及管理员）绑定该机器 |
-| `providerBlacklist` | `squeek.wailaharvestability.` | 字符串列表 | 状态面板需要跳过的 Waila 数据提供者（按类名前缀匹配） |
+| `providerBlacklist` | `squeek.wailaharvestability.` | 字符串列表 | **（客户端）**状态面板需要跳过的 Waila 数据提供者（按类名前缀匹配） |
 
 #### `item_display`（物品展示板）
 

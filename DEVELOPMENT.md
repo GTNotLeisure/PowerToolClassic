@@ -16,8 +16,8 @@ Code is split by feature. Server-safe code of a feature sits in `com.powertoolcl
 | `panel` | The shared display layer: `BlockDisplay`, `TileDisplay`, `ItemBlockDisplay`, placement data (`PanelPlacement`, `ScreenPlacement`, `SettingsCopy`), geometry (`PanelGeometry`, `PanelMount`, `RenderBounds`), `ViewDistance`, `PlacementLimits` + `PacketLimits` (id 50), `PacketOpenEditor` (id 51), `DisplayEdits`, `SyncSize` |
 | `permission` | `EditPermission` (who may edit, GregTech teams through `GtTeams`), `EditGate` (range, rate limits, refusal messages), `EditBudget` (edits per player and second), `PacketEditRights` (id 40) |
 | `network` | The one `SimpleNetworkWrapper`, `runOnServerThread`, bounded string read/write (`PacketStrings`), `WebLinks` (http/https check) |
-| `sign` | Three holographic signs. `TileHoloSign` and its subclasses are an older, separate implementation: they do not extend `TileDisplay`. `ComponentLimits` refuses JSON lines that would expand without bound |
-| `recipe` | Recipe display block, tile, settings, update packet |
+| `sign` | Three holographic signs. `TileHoloSign` and its subclasses are an older, separate implementation: they do not extend `TileDisplay`. `ComponentLimits` refuses JSON lines that would expand without bound. `SignScores` looks up `{score:...}` and searches for the best score once per tick for all signs |
+| `recipe` | Recipe display block, tile, settings, update packet. `RecipeJson` refuses recipes that would freeze or crash whoever reads them; both sides check, since a world may hold one saved earlier |
 | `status` | Machine status display: binding, `StatusServer` (collects and caches machine data), packets 20-22; `status.waila` and `status.gregtech` hold the optional-mod bridges |
 | `itemdisplay` | Item display block, tile, `ItemCodec`, update packet |
 | `imagedisplay` | Image display block and tile, and the whole server side of pictures: `ImageStorage`, `ImageIndex`, `ImageTransfers`, `ImageLinks`, `ImageAudit`, `ImageCommand`, file format and resampling, packets 70-78 |
@@ -67,7 +67,7 @@ Do not add a second distance rule for a new display kind.
 
 ## 3. Server options on the client
 
-The client must clamp editor values the way the server will, so the server sends its options at login.
+The client must clamp editor values the way the server will, so the server sends its options at login, and again to everyone when the host of a single-player or LAN world changes the settings in game.
 
 - `PacketLimits` (id 50) carries, in this fixed order: for each slot 0-4 a `maxScale` double and a `maxOffset` double, then `signMaxLines` int, `signMaxLineLength` int. Slots are sign 0, recipe 1, status 2, item 3, image 4.
 - **The order is part of the network format. New fields are appended at the end only.** Both sides read what they know and skip the rest, which keeps 0.1.3 clients and servers compatible.
@@ -98,14 +98,15 @@ The stored format is a PNG for stills, or `PTCA` + version + width + height + fr
 4. **Transfers** (`ImageTransfers`, server thread): `PacketImageData` (id 75) in 16 KB chunks, limited per player and for the whole server per tick, thumbnails before full images, round-robin between players. The server drops requests past 128 per player, so the client keeps at most 32 open and holds the rest back itself (`ImageStore.sendRequests`). A file is read only when its transfer reaches the front of a queue, and all reads held at once stay under 64 MB.
 5. **Decode** on the image loader thread; **textures** are filled by `ImageTextures` on the render thread, about 1 MB of pixels per frame. One texture per animation frame; the frame shown is picked from system time, so all displays of one picture stay in step and nothing is uploaded per frame.
 6. **Levels.** Each picture has `ImageParts.THUMBNAIL` and `ImageParts.FULL`. Beyond `ViewDistance.reach(fullImageDistance, size, offset)` only the thumbnail is drawn. Up close the thumbnail is requested first, then the full image. A full image not drawn for 30 s is released; a thumbnail after 5 min.
-7. **`VideoBudget` is a hard cap.** `ImageTextures.allocate` calls `makeRoom`; if nothing unseen can be freed, the full image is not loaded and the thumbnail stays; it is decoded again only once enough memory can be freed. Entries drawn in the last 2 s are never freed. Image displays, thumbnails and panel canvases each have their own budget.
+7. **`VideoBudget` is a hard cap.** `ImageTextures.allocate` calls `makeRoom`; if nothing unseen can be freed, the full image is not loaded and the thumbnail stays; it is decoded again only once enough memory can be freed. Entries drawn in the last 2 s are never freed. Image displays, thumbnails and panel canvases each have their own budget. One panel canvas is also limited to `ScreenPanel.MAX_CANVAS_PIXELS`; larger content is drawn less sharply.
 
 ### Link mode
 
 - The server stores only the address in a link table (`ImageIndex.LinkEntry`, ids shown as `#n`); the tile stores the link id. Clients ask for the addresses of displays they are drawing, in batches by position (`ImageLinkTable`, packets 77/78).
 - Every viewer downloads the address itself, shrinks it to its own limits and caches the result under `SHA-256(url + "#" + pixelateSide)`. Pictures are also kept by link id so that hash is never computed per frame.
 - Redirects are followed by hand (at most 3). **Each hop** is checked again for http/https and for local addresses (`ImageLinks.isLocalHost`: loopback, site-local, link-local, multicast, the shared range 100.64.0.0/10, IPv6 unique-local). A local address is refused unless its host is listed in `linkAllowedHosts`. The allow-list itself is checked by the server on the address the player typed (`ImageLinks.problem`), not on redirect targets.
-- Banning a link keeps its entry so it stays refused.
+- A link's cached picture is shown at once. The first time it is drawn after joining, the address is downloaded again in the background, one link at a time, and the picture is replaced if it changed (`ImageStore.refreshNextLink`).
+- Banning a link keeps its entry so it stays refused. A link the server no longer knows is answered with an empty, banned link, so clients show a removed image instead of waiting forever.
 
 ### Threads
 

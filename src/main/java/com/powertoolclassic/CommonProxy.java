@@ -12,6 +12,7 @@ import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.permission.EditPermission;
 import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.sign.HoloSigns;
+import com.powertoolclassic.sign.SignScores;
 import com.powertoolclassic.sign.SignValues;
 import com.powertoolclassic.status.MachineStatus;
 
@@ -56,5 +57,6 @@ public class CommonProxy {
         EditGate.onServerStopped();
         MachineStatus.onServerStopped();
         SignValues.onServerStopped();
+        SignScores.onServerStopped();
     }
 }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 import net.minecraft.nbt.NBTTagCompound;
@@ -101,19 +102,34 @@ public class RecipePacketTest {
         return String.join("", Collections.nCopies(count, text));
     }
 
+    private static String recipeOf(int bytes, String text) {
+        final int around = "{\"a\":\"\"}".length();
+        return "{\"a\":\"" + repeat((bytes - around) / text.getBytes(StandardCharsets.UTF_8).length, text) + "\"}";
+    }
+
     @Test
     public void packetLimit() {
         final int largest = 32747;
-        assertTrue(PacketUpdateRecipeDisplay.canSend(repeat(largest, "a")), "the largest recipe that can be sent");
+        assertTrue(PacketUpdateRecipeDisplay.canSend(recipeOf(largest, "a")), "the largest recipe that can be sent");
         assertDoesNotThrow(
-            () -> new C17PacketCustomPayload("channel", payload(repeat(largest, "a"))),
+            () -> new C17PacketCustomPayload("channel", payload(recipeOf(largest, "a"))),
             "it fits in one packet");
-        assertFalse(PacketUpdateRecipeDisplay.canSend(repeat(largest + 1, "a")), "one character more is not sent");
+        assertFalse(PacketUpdateRecipeDisplay.canSend(recipeOf(largest + 1, "a")), "one character more is not sent");
         assertThrows(
             IllegalArgumentException.class,
-            () -> new C17PacketCustomPayload("channel", payload(repeat(largest + 1, "a"))),
+            () -> new C17PacketCustomPayload("channel", payload(recipeOf(largest + 1, "a"))),
             "because the game would refuse the packet");
-        assertFalse(PacketUpdateRecipeDisplay.canSend(repeat(largest / 3 + 1, "配")), "Chinese text counts by bytes");
+        assertFalse(PacketUpdateRecipeDisplay.canSend(recipeOf(largest + 3, "配")), "Chinese text counts by bytes");
+    }
+
+    @Test
+    public void unsafeRecipe() {
+        final String nested = repeat(2000, "[") + repeat(2000, "]");
+        final String recipe = "{\"result\":{\"tag\":" + nested + "}}";
+        final ByteBuf buf = Unpooled.buffer();
+        new PacketUpdateRecipeDisplay(new TileRecipeDisplay(), recipe, null, null).toBytes(buf);
+        assertTrue(read(buf).malformed, "the server refuses a recipe that would crash the clients that read it");
+        assertFalse(PacketUpdateRecipeDisplay.canSend(recipe), "and an unchanged client does not send it");
     }
 
     @Test

@@ -254,7 +254,7 @@ All settings are stored in `config/powertoolclassic.cfg`. Entries marked **(Clie
 | Key | Default | Range | Description |
 | --- | --- | --- | --- |
 | `placerCanEdit` | `true` | `true` / `false` | Allow the placer and their GregTech teammates to edit displays (operators always can) |
-| `viewDistance` | `64` | 16–256 | Distance (in blocks) at which normal-sized signs and displays stop rendering; also limits machine status data sync range |
+| `viewDistance` | `64` | 16–256 | Distance (in blocks) at which normal-sized signs and displays stop rendering. Each player's own value applies; a server's value only limits how far away players receive machine status data |
 | `sharpDistance` | `16` | 0–64 | **(Client)** Distance (in blocks) within which display textures remain completely sharp before smoothing |
 | `canvasMemoryMegabytes` | `128` | 16–2048 | **(Client)** Video memory cap (MB) shared by recipe, machine status, and item displays |
 | `enableCraftingRecipes` | `true` | `true` / `false` | Register built-in crafting recipes (requires a game restart) |
@@ -279,7 +279,7 @@ The following keys exist under each display category (`holographic_sign`, `recip
 | `allowClickCommands` | `true` | `true` / `false` | Whether `run_command` click events on JSON signs are allowed to run |
 | `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | Restrict `run_command` execution to JSON signs whose content was last changed by an operator |
 | `textEffectDistance` | `32` | 0–256 | **(Client)** Distance (in blocks) within which GTNLLib text effects animate; `0` disables them |
-| `linkPrefix` | empty | string | Prefix rendered before hyperlink sign text (requires a world restart) |
+| `linkPrefix` | empty | string | **(Client)** Prefix rendered before hyperlink sign text (requires a world restart) |
 
 #### `machine_status`
 
@@ -290,7 +290,7 @@ The following keys exist under each display category (`holographic_sign`, `recip
 | `maxCollectsPerTick` | `20` | 1–1000 | Maximum number of machines polled by the server per tick |
 | `coordinateInput` | `ops` | `ops` / `all` / `off` | Who may bind a display by entering coordinates |
 | `gtOwnerOnly` | `false` | `true` / `false` | Restrict binding to a GregTech machine's owner (and operators) |
-| `providerBlacklist` | `squeek.wailaharvestability.` | string list | Waila providers to skip on status displays, matched by class name prefix |
+| `providerBlacklist` | `squeek.wailaharvestability.` | string list | **(Client)** Waila providers to skip on status displays, matched by class name prefix |
 
 #### `item_display`
 

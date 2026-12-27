@@ -11,6 +11,7 @@ import cpw.mods.fml.common.network.simpleimpl.IMessage;
 import cpw.mods.fml.common.network.simpleimpl.IMessageHandler;
 import cpw.mods.fml.common.network.simpleimpl.MessageContext;
 import io.netty.buffer.ByteBuf;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 
 // Asks which links the displays at these places show. Only loaded places near the player are answered, so a client
@@ -49,13 +50,16 @@ public class PacketImageLinkRequest implements IMessage {
         if (!ImageStorage.isStarted()) return;
         final World world = player.worldObj;
         final List<ImageIndex.LinkEntry> found = new ObjectArrayList<>();
+        final IntOpenHashSet asked = new IntOpenHashSet();
         for (int i = 0; i + 2 < places.length; i += 3) {
             final int x = places[i], y = places[i + 1], z = places[i + 2];
             if (player.getDistanceSq(x + 0.5, y + 0.5, z + 0.5) > MAX_DISTANCE * MAX_DISTANCE) continue;
             if (!world.blockExists(x, y, z)) continue;
             if (!(world.getTileEntity(x, y, z) instanceof TileImageDisplay display) || !display.isLink()) continue;
-            final ImageIndex.LinkEntry entry = ImageStorage.INDEX.link(display.linkId);
-            if (entry != null && !found.contains(entry)) found.add(entry);
+            final int id = display.linkId;
+            if (!asked.add(id)) continue;
+            final ImageIndex.LinkEntry entry = ImageStorage.INDEX.link(id);
+            found.add(entry == null ? PacketImageLinks.missing(id) : entry);
         }
         if (!found.isEmpty()) PowerToolClassicNetwork.CHANNEL.sendTo(PacketImageLinks.table(found), player);
     }

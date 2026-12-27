@@ -17,6 +17,7 @@ import org.lwjgl.input.Keyboard;
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.client.compat.ClientMods;
 import com.powertoolclassic.client.panel.ContentSurface;
+import com.powertoolclassic.client.panel.ItemTooltips;
 import com.powertoolclassic.client.panel.NeiTooltipBox;
 import com.powertoolclassic.client.panel.OffscreenCanvas;
 import com.powertoolclassic.client.panel.PanelCache;
@@ -229,7 +230,7 @@ public class ItemDisplayPanels {
             return;
         }
         try {
-            panel.setContent(tooltipBox(item, display.settings.showAdvanced, gameSettings));
+            panel.setContent(tooltipBox(ItemTooltips.withShortLore(item), display.settings.showAdvanced, gameSettings));
         } catch (RuntimeException e) {
             panel.logFailure("Building an item display tooltip failed", e);
             panel.setContent(PlainContent.message(StatCollector.translateToLocal(ERROR_KEY)));

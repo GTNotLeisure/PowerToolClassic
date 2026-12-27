@@ -4,9 +4,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-import net.minecraft.scoreboard.Score;
-import net.minecraft.scoreboard.ScoreObjective;
-import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.MathHelper;
 import net.minecraft.world.World;
@@ -20,7 +17,6 @@ public class SignValues {
 
     public static final String SERVER_UTILITIES_MODID = "serverutilities";
 
-    private static final String ANY_HOLDER = "*";
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT);
     private static final int MAX_TICKS_PER_SECOND = 20, MILLIS_PER_SECOND = 1000;
@@ -81,19 +77,8 @@ public class SignValues {
     private static String score(World world, String argument) {
         final int separator = argument.indexOf(SignPlaceholder.SEPARATOR);
         final String holder = argument.substring(0, separator);
-        final Scoreboard scoreboard = world.getScoreboard();
-        final ScoreObjective objective = scoreboard.getObjective(argument.substring(separator + 1));
-        if (objective == null) return SignText.WRONG_ARGUMENT;
-        if (ANY_HOLDER.equals(holder)) {
-            Integer best = null;
-            for (Score score : scoreboard.func_96534_i(objective)) {
-                if (best == null || score.getScorePoints() > best) best = score.getScorePoints();
-            }
-            return best == null ? SignText.MISSING : String.valueOf(best);
-        }
-        final Score score = scoreboard.func_96510_d(holder)
-            .get(objective);
-        return score == null ? SignText.MISSING : String.valueOf(score.getScorePoints());
+        final String objective = argument.substring(separator + 1);
+        return SignScores.text(world.getScoreboard(), holder, objective, server().getTickCounter());
     }
 
     private static String redstone(TileHoloSign sign, String argument) {
