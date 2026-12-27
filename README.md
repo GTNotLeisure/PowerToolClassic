@@ -51,7 +51,7 @@ Project floating text anywhere in the world. By default, the player who placed a
 
 ![The sign editor open next to the sign being edited](docs/images/sign_editor_en.png)
 
-*The editor for a plain sign, with the sign itself on the right.*
+*The editor for a plain sign with many [placeholders](#sign-placeholders), and the sign itself on the right.*
 
 - **Plain Holographic Sign**
   - Multi-line floating text with `&` formatting and color codes (e.g., `&eyellow &lbold`).
