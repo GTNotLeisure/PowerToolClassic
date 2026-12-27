@@ -12,6 +12,7 @@ import com.powertoolclassic.permission.EditGate;
 import com.powertoolclassic.permission.EditPermission;
 import com.powertoolclassic.recipe.RecipeDisplays;
 import com.powertoolclassic.sign.HoloSigns;
+import com.powertoolclassic.sign.SignScores;
 import com.powertoolclassic.status.MachineStatus;
 
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
@@ -53,5 +54,6 @@ public class CommonProxy {
         EditPermission.onServerStopped();
         EditGate.onServerStopped();
         MachineStatus.onServerStopped();
+        SignScores.onServerStopped();
     }
 }
