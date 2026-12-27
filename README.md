@@ -19,7 +19,7 @@ English | [简体中文](README_zh.md)
 
 ![A silicon production line with a title sign, a flow chart, a recipe panel, two machine status panels, and a floating silicon ingot](docs/images/overview_en.png)
 
-*A silicon line set up with a sign, image, recipe, machine status, and item displays. Pictures here show **Base** and **Beam** turned on; both are off by default.*
+*A silicon line set up with a sign, image, recipe, machine status, and item displays. In these pictures, floating item, machine status, and image displays have **Base** and **Beam** turned on; both are off by default and never show on mounted displays.*
 
 ---
 
@@ -155,6 +155,10 @@ Displays PNG, JPG, or animated GIF images from local files or the web to all pla
 ### Face Mounting
 
 Every display and holographic sign can be mounted flush onto any block face like a cover.
+
+![A flow chart on a wall, a status panel on the front of an Electric Blast Furnace, and a sign, a recipe, and an item on two chests and a crafting table](docs/images/mounted_en.png)
+
+*An image as a wall screen, machine status on the front of the furnace, and a sign, a recipe, and an item on chests and a crafting table.*
 
 - **How to mount**: Hold the display and **sneak + right-click** a block face, or open an existing display's settings, switch **Mount** to **Face**, and choose a side.
 - **Behavior & layout**
