@@ -130,7 +130,7 @@
 
 将本地或网络上的 PNG、JPG 与 GIF 动图投影到世界中，服务器上的所有玩家均可看到。
 
-![墙上的两张静态图片和一个旋转的像素地球](docs/images/image_display.gif)
+![悬浮在展示板底座上方的两张静态图片和一个旋转的像素地球](docs/images/image_display.gif)
 
 *两张静态图和一张 GIF 动图。*
 

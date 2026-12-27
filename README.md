@@ -130,7 +130,7 @@ Displays an item in the world, with the option to keep its full tooltip visible 
 
 Displays PNG, JPG, or animated GIF images from local files or the web to all players on the server.
 
-![Two still pictures and a spinning pixel-art globe on a wall](docs/images/image_display.gif)
+![Two still pictures and a spinning pixel-art globe floating above the bases of their displays](docs/images/image_display.gif)
 
 *Two still images and an animated GIF.*
 
