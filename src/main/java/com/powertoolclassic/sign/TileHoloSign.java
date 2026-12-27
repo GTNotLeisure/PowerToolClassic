@@ -10,8 +10,6 @@ package com.powertoolclassic.sign;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTBase;
@@ -21,7 +19,6 @@ import net.minecraft.nbt.NBTTagString;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
@@ -60,9 +57,9 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     public static final int DEFAULT_COLOR = 0xFFFFFFFF;
     public static final String PLAYER_PLACEHOLDER = "{player}";
 
-    private static final String ONLINE_PLACEHOLDER = "{online}";
-    private static final Pattern SCORE_PLACEHOLDER = Pattern.compile("\\{score:([^:{}]+):([^{}]+)}");
     private static final int DATA_VERSION = 1;
+    // Lines this short fit into a sync packet whatever they are, at three bytes for every letter.
+    private static final int SURELY_FITTING_LENGTH = 7000;
     private static final double RENDER_RADIUS = 8;
     // Blocks per font pixel at scale 1.
     public static final float TEXT_SCALE = 0.025F;
@@ -103,8 +100,8 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     public boolean clientEditing;
     private NBTTagCompound heldSync;
 
-    public boolean hasPlaceholders;
     public boolean needsRefresh = true;
+    private SignText text;
 
     public abstract SignType getType();
 
@@ -169,7 +166,6 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         if (tag.hasKey(TAG_FACING)) facing = Math.floorMod(PanelMount.snapRotation(tag.getInteger(TAG_FACING)), 360);
         if (isMounted()) yRotate = PanelMount.snapRotation(yRotate);
         readContent(tag, validate);
-        hasPlaceholders = containsServerPlaceholder(getRawLines());
     }
 
     // Being edited by an operator is what lets a sign run commands. Looking at a sign or restyling it does not approve
@@ -251,10 +247,14 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
     }
 
     public NBTTagCompound writeSyncTag() {
+        return writeSyncTag(shownLines);
+    }
+
+    private NBTTagCompound writeSyncTag(List<String> shown) {
         final NBTTagCompound tag = writeEditTag();
         EditPermission.writeUuid(tag, TAG_OWNER_MOST, TAG_OWNER_LEAST, owner);
         EditPermission.writeUuid(tag, TAG_TEAM_MOST, TAG_TEAM_LEAST, EditPermission.teamOf(owner));
-        tag.setTag(TAG_SHOWN, writeLines(shownLines));
+        tag.setTag(TAG_SHOWN, writeLines(shown));
         return tag;
     }
 
@@ -311,62 +311,53 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         if (worldObj == null || worldObj.isRemote) return;
         if (needsRefresh) {
             needsRefresh = false;
-            refreshShownLines();
+            refreshPlaceholders();
             return;
         }
-        if (!hasPlaceholders) return;
+        if (text == null || !text.hasPlaceholders()) return;
         final long time = worldObj.getTotalWorldTime() + Math.abs(xCoord * 31 + zCoord * 17 + yCoord);
-        if (time % HoloSigns.placeholderRefreshTicks == 0) refreshShownLines();
+        if (time % HoloSigns.placeholderRefreshTicks == 0) refreshPlaceholders();
     }
 
     public void refreshShownLines() {
+        show(resolveLines());
+    }
+
+    // Values change after the size was checked, and one of the texts of {redstone:..} can be much longer than the
+    // other.
+    private void refreshPlaceholders() {
+        final List<String> resolved = resolveLines();
+        if (!resolved.equals(shownLines) && canShow(resolved)) show(resolved);
+    }
+
+    public boolean canShow(List<String> resolved) {
+        return lengthOf(getRawLines()) + lengthOf(resolved) <= SURELY_FITTING_LENGTH
+            || SyncSize.fits(writeSyncTag(resolved));
+    }
+
+    private static int lengthOf(List<String> lines) {
+        int length = 0;
+        for (String line : lines) length += line.length();
+        return length;
+    }
+
+    private List<String> resolveLines() {
         final List<String> raw = getRawLines();
-        final List<String> resolved = new ObjectArrayList<>(raw.size());
-        for (String line : raw) resolved.add(hasPlaceholders ? resolvePlaceholders(line) : line);
+        if (text == null || !text.isOf(raw)) text = new SignText(raw, SignValues::read);
+        return text.resolve(this, worldObj == null ? 0 : worldObj.getTotalWorldTime());
+    }
+
+    private void show(List<String> resolved) {
         if (resolved.equals(shownLines)) return;
         shownLines = resolved;
         revision++;
         if (worldObj != null && !worldObj.isRemote) worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
     }
 
-    private static boolean containsServerPlaceholder(List<String> lines) {
-        for (String line : lines) {
-            if (line.contains(ONLINE_PLACEHOLDER) || SCORE_PLACEHOLDER.matcher(line)
-                .find()) return true;
-        }
-        return false;
-    }
-
-    private String resolvePlaceholders(String line) {
-        if (line.indexOf('{') < 0) return line;
-        final MinecraftServer server = MinecraftServer.getServer();
-        String result = line;
-        if (server != null && result.contains(ONLINE_PLACEHOLDER)) {
-            result = result.replace(ONLINE_PLACEHOLDER, String.valueOf(server.getCurrentPlayerCount()));
-        }
-        final Matcher matcher = SCORE_PLACEHOLDER.matcher(result);
-        final StringBuffer buffer = new StringBuffer();
-        while (matcher.find()) {
-            final String score = SignScores.text(
-                worldObj.getScoreboard(),
-                matcher.group(1),
-                matcher.group(2),
-                server == null ? 0 : server.getTickCounter());
-            final String value = escapeValue(score);
-            matcher.appendReplacement(buffer, Matcher.quoteReplacement(value));
-        }
-        matcher.appendTail(buffer);
-        return buffer.toString();
-    }
-
     public String escapeValue(String value) {
         if (!isJsonContent()) return value;
         return value.replace("\\", "\\\\")
             .replace("\"", "\\\"");
-    }
-
-    public String withPlayerName(String line, String playerName) {
-        return line.contains(PLAYER_PLACEHOLDER) ? line.replace(PLAYER_PLACEHOLDER, escapeValue(playerName)) : line;
     }
 
     public static NBTTagList writeLines(List<String> lines) {

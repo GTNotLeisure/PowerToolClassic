@@ -22,6 +22,9 @@ import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.powertoolclassic.sign.SignPlaceholder;
+import com.powertoolclassic.sign.SignPlaceholder.Argument;
+
 public class LangFilesTest {
 
     private static final String FOLDER = "/assets/powertoolclassic/lang/";
@@ -64,6 +67,21 @@ public class LangFilesTest {
             if (other != null && placeholders(entry.getValue()) != placeholders(other)) mismatched.add(entry.getKey());
         }
         assertTrue(mismatched.isEmpty(), "placeholder counts differ: " + mismatched);
+    }
+
+    @Test
+    public void placeholderDescriptions() throws IOException {
+        final Map<String, String> english = read("en_US.lang");
+        final List<String> missing = new ArrayList<>();
+        for (SignPlaceholder placeholder : SignPlaceholder.values()) {
+            final String key = "powertoolclassic.sign.placeholder." + placeholder.written;
+            if (!english.containsKey(key)) missing.add(key);
+            final String argument = english.get(key + ".argument");
+            final boolean typed = placeholder.argument == Argument.HOLDER_AND_OBJECTIVE
+                || placeholder.argument == Argument.OPTIONAL_TEXTS;
+            if (typed != (argument != null && placeholder.argument.accepts(argument))) missing.add(key + ".argument");
+        }
+        assertTrue(missing.isEmpty(), "sign placeholders the list cannot show: " + missing);
     }
 
     @Test

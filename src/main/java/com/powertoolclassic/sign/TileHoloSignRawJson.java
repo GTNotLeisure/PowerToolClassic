@@ -51,7 +51,7 @@ public class TileHoloSignRawJson extends TileHoloSignLines {
 
     public ClickEvent findClickEvent(String playerName) {
         for (String line : shownLines) {
-            final IChatComponent component = tryParse(withPlayerName(line, playerName));
+            final IChatComponent component = tryParse(ViewerText.resolve(this, line, playerName));
             if (component == null) continue;
             final ClickEvent event = findClickEvent(component);
             if (event != null) return event;

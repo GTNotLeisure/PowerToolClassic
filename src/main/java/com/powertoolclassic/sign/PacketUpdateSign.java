@@ -55,7 +55,8 @@ public class PacketUpdateSign implements IMessage {
         final NBTTagCompound before = sign.writeEditTag();
         sign.readPlayerEdit(tag, EditPermission.isOperator(player));
         sign.refreshShownLines();
-        if (!SyncSize.fits(sign.writeSyncTag())) {
+        // Until its placeholders are read, a loaded sign is sent as written.
+        if (!SyncSize.fits(sign.writeSyncTag()) || !TileHoloSign.canSave(sign.writeEditTag())) {
             sign.readEditTag(before, false);
             sign.editedByOp = wasByOp;
             sign.refreshShownLines();

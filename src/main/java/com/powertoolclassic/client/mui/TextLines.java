@@ -26,7 +26,10 @@ public class TextLines {
                 lines.add(clip(ChatAllowedCharacters.filerAllowedCharacters(line), maxLineLength));
         }
         if (lines.isEmpty()) lines.add("");
-        caretLine = caretColumn = anchorLine = anchorColumn = 0;
+        caretLine = lines.size() - 1;
+        caretColumn = lines.get(caretLine)
+            .length();
+        setAnchor();
     }
 
     public List<String> getLines() {

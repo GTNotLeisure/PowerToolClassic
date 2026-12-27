@@ -24,6 +24,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IChatComponent;
 import net.minecraft.util.MovingObjectPosition;
+import net.minecraft.world.World;
 
 import org.lwjgl.opengl.GL11;
 
@@ -43,6 +44,7 @@ import com.powertoolclassic.sign.TileHoloSign.TextSize;
 import com.powertoolclassic.sign.TileHoloSignLink;
 import com.powertoolclassic.sign.TileHoloSignPlain;
 import com.powertoolclassic.sign.TileHoloSignRawJson;
+import com.powertoolclassic.sign.ViewerText;
 
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -102,6 +104,8 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
     private static class Cache {
 
         private final int signRevision;
+        private final boolean showsWorldTime;
+        private final long worldMinute;
         private final int resourceRevision = HoloSignRenderer.resourceRevision;
         private final List<String> effectLines = new ObjectArrayList<>(), plainLines = new ObjectArrayList<>();
         private final List<HoverEvent> hovers = new ObjectArrayList<>();
@@ -120,8 +124,10 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
         private Align meshAlign;
         private long meshUsedNanos;
 
-        private Cache(int signRevision) {
-            this.signRevision = signRevision;
+        private Cache(TileHoloSign sign, World world) {
+            this.signRevision = sign.revision;
+            this.showsWorldTime = ViewerText.showsWorldTime(sign.shownLines);
+            this.worldMinute = ViewerText.worldMinute(world);
         }
 
         private boolean meshMatches(TileHoloSign sign, FontRenderer font, int top) {
@@ -463,21 +469,23 @@ public class HoloSignRenderer extends TileEntitySpecialRenderer {
 
     private static Cache getCache(Minecraft mc, TileHoloSign sign) {
         if (sign.renderCache instanceof Cache cache && cache.signRevision == sign.revision
-            && cache.resourceRevision == HoloSignRenderer.resourceRevision) return cache;
+            && cache.resourceRevision == HoloSignRenderer.resourceRevision
+            && (!cache.showsWorldTime || cache.worldMinute == ViewerText.worldMinute(mc.theWorld))) return cache;
         if (sign.renderCache instanceof Cache old) old.freeMesh();
-        final Cache cache = new Cache(sign.revision);
+        final Cache cache = new Cache(sign, mc.theWorld);
         final String playerName = mc.thePlayer == null ? "" : mc.thePlayer.getCommandSenderName();
         if (sign instanceof TileHoloSignPlain) {
             for (String line : sign.shownLines) {
-                addLine(cache, TextEffectMarkup.colourCodes(sign.withPlayerName(line, playerName)), true);
+                addLine(cache, TextEffectMarkup.colourCodes(ViewerText.resolve(sign, line, playerName)), true);
             }
         } else if (sign instanceof TileHoloSignLink) {
             final String text = sign.shownLines.isEmpty() ? ""
-                : sign.withPlayerName(sign.shownLines.get(0), playerName);
+                : ViewerText.resolve(sign, sign.shownLines.get(0), playerName);
             addLine(cache, text.isEmpty() ? "" : HoloSigns.linkPrefix + UNDERLINE + text, false);
         } else if (sign instanceof TileHoloSignRawJson) {
             for (String line : sign.shownLines) {
-                final IChatComponent component = TileHoloSignRawJson.parseOrText(sign.withPlayerName(line, playerName));
+                final IChatComponent component = TileHoloSignRawJson
+                    .parseOrText(ViewerText.resolve(sign, line, playerName));
                 addLine(cache, TextEffectMarkup.colourCodes(component.getFormattedText()), true);
                 final HoverEvent hover = findHoverEvent(component);
                 cache.hovers.add(hover);

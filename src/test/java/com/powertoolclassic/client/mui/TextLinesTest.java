@@ -30,6 +30,13 @@ public class TextLinesTest {
     }
 
     @Test
+    public void startingCaret() {
+        final TextLines lines = lines(10, 50, "ab", "cd");
+        lines.insert("{tps}");
+        assertEquals(Arrays.asList("ab", "cd{tps}"), lines.getLines(), "before any click, text goes to the end");
+    }
+
+    @Test
     public void pasteLineLimit() {
         final TextLines lines = lines(3, 50, "a", "b");
         lines.moveCaret(1, 1, false);

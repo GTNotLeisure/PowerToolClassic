@@ -51,17 +51,14 @@
 
 ![告示牌编辑界面，旁边是正在编辑的告示牌](docs/images/sign_editor_zh.png)
 
-*普通告示牌的编辑界面，右侧就是正在编辑的告示牌。*
+*普通告示牌的编辑界面，文字里用了多种[变量](#告示牌变量)，右侧就是正在编辑的告示牌。*
 
 - **普通全息告示牌**
   - 支持多行悬浮文字与 `&` 颜色代码（例如 `&e黄色 &l加粗`）。
-  - 支持自动刷新的动态变量：
-    - `{online}`：当前在线人数
-    - `{player}`：正在查看告示牌的玩家名
-    - `{score:玩家:计分项}`：计分板数值（玩家位置填 `*` 时显示该项最高分）
+  - 支持自动刷新的[动态变量](#告示牌变量)，例如 `{online}`、`{tps}`、`{redstone:运行中:停机}`。
   - 可自定义对齐方式、文字阴影、背景底板、发光效果、双面显示与方向锁定。
 - **超链接全息告示牌**
-  - 展示一段自定义文字。其他玩家右键时，会先弹出安全确认框，确认后在浏览器中打开对应的 `http://` 或 `https://` 链接。
+  - 展示一段自定义文字，同样支持变量。其他玩家右键时，会先弹出安全确认框，确认后在浏览器中打开对应的 `http://` 或 `https://` 链接。
 - **JSON 全息告示牌**
   - 每行支持一条原版 JSON 文本组件（语法与 `/tellraw` 一致）。
   - 支持 `hoverEvent`（准星对准告示牌时在下方显示悬停提示）和 `clickEvent`。
@@ -73,6 +70,33 @@
   - 注意：特效列表中并没有名为 `rainbow` 的特效，完整名称与参数请参阅 GTNLLib 的 `TEXT_EFFECTS.md`。
 - **测试自己的告示牌**
   - 悬浮状态下，放置者**潜行 + 右键**即可触发自己的超链接或点击事件；贴面状态下，潜行 + 右键用于打开编辑界面。
+
+#### 告示牌变量
+
+三种告示牌都支持以下变量。编辑界面的**插入变量…**按钮会列出全部变量，点击即可插入。变量名区分大小写。
+
+| 变量 | 显示内容 |
+| --- | --- |
+| `{player}` | 正在查看告示牌的玩家名 |
+| `{online}`、`{maxPlayers}` | 在线人数与人数上限，如 `{online}/{maxPlayers}` 显示 `3/20` |
+| `{score:玩家:计分项}` | 计分板数值（玩家位置填 `*` 时显示该项最高分） |
+| `{worldTime}`、`{day}` | 告示牌所在维度的时间（`07:30`）与天数 |
+| `{time}`、`{date}` | 服务器的现实时间与日期 |
+| `{redstone}` | 告示牌处的红石信号强度，0–15 |
+| `{redstone:运行中:停机}` | 有红石信号时显示前一段，没有时显示后一段 |
+| `{lastSeen:玩家}` | 该玩家上次在线是多久前，如 `3天4小时前`，在线时显示 `在线`（需 ServerUtilities） |
+| `{playtime:玩家}`、`{activeTime:玩家}` | 该玩家的游玩时间，以及不含挂机的游玩时间（需 ServerUtilities） |
+| `{wirelessEU}` | 放置者的格雷无线电网存量 |
+| `{pollution}` | 所在区块的格雷污染 |
+| `{tps}`、`{mspt}` | 服务器每秒运行的 tick 数，以及每 tick 耗时（毫秒） |
+| `{uptime}` | 服务器已运行多久 |
+| `{restart}` | 距离自动重启还有多久（需 ServerUtilities） |
+
+- `{redstone}` 检测告示牌周围的方块，和红石灯一样。
+- `{wirelessEU}` 只显示放置者的无线电网：有队伍时是队伍共用的存量，没有队伍时是个人存量。所有能看到牌子的人都能看到，也不能指定其他玩家。
+- `{lastSeen}`、`{playtime}`、`{activeTime}` 按放置者的 ServerUtilities 排行榜权限显示。`{lastSeen}` 只计算服务器运行的时间；默认连续 5 分钟没有操作算挂机。
+- 不认识的变量名原样显示；参数写错或没有这个玩家时显示 `?`；暂时没有数据（例如没装对应模组）时显示 `-`。
+- 紧跟在 `&` 后面的花括号是文字特效，所以 `&{time}` 不会被当成变量。
 
 ---
 
@@ -250,7 +274,8 @@
 | --- | --- | --- | --- |
 | `maxLines` | `10` | 1–64 | 单块告示牌的最大行数 |
 | `maxLineLength` | `256` | 16–1024 | 每行最大字符数（同样适用于超链接告示牌文字） |
-| `placeholderRefreshTicks` | `20` | 5–1200 | `{online}` 与 `{score:...}` 动态变量的刷新间隔（tick） |
+| `placeholderRefreshTicks` | `20` | 5–1200 | 告示牌变量的刷新间隔（tick）。`{tps}`、`{mspt}`、`{wirelessEU}`、`{pollution}` 最快每 5 秒读取一次，`{lastSeen}`、`{playtime}`、`{activeTime}` 最快每分钟一次 |
+| `disabledPlaceholders` | 空 | 字符串列表 | 停用的告示牌变量，每行写一个名字（如 `wirelessEU`），停用后按原文显示。`{player}` 不能停用 |
 | `allowClickCommands` | `true` | `true` / `false` | 是否允许执行 JSON 告示牌中的 `run_command` 事件 |
 | `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | 是否仅允许内容最后由管理员修改的 JSON 告示牌执行命令 |
 | `textEffectDistance` | `32` | 0–256 | **（客户端）**GTNLLib 文字特效的动画渲染距离（格）；设为 0 表示关闭特效 |
@@ -300,6 +325,10 @@
 
 > 当客户端与服务器的图片尺寸/文件上限设置不一致时，上传时会自动按更严格的一方执行。
 
+### 从 0.3.1 升级须知
+
+- 告示牌支持更多[变量](#告示牌变量)。只有文字里恰好写着新变量名（如 `{time}`）的旧告示牌，显示内容才会改变。
+
 ### 从 0.1.2 升级须知
 
 - 告示牌配置分类已从 `signs` 重命名为 `holographic_sign`，`placeholderInterval` 重命名为 `placeholderRefreshTicks`。启动游戏时会自动迁移旧配置文件并保留原有数值。
@@ -314,7 +343,8 @@
   - [NotEnoughItems (GTNH)](https://github.com/GTNewHorizons/NotEnoughItems)：使用配方展示板必需
   - [Waila (GTNH)](https://github.com/GTNewHorizons/waila)：为机器状态展示板提供详细的机器信息
   - [GuideNH](https://github.com/GTNewHorizons/GuideNH)：提供内置中英文游戏内指南
-  - [GregTech 5 Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial)：支持队友共享编辑权限、扫描仪读数及可选的机器主人绑定校验
+  - [GregTech 5 Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial)：支持队友共享编辑权限、扫描仪读数、可选的机器主人绑定校验，以及告示牌变量 `{wirelessEU}`、`{pollution}`
+  - [ServerUtilities](https://github.com/GTNewHorizons/ServerUtilities)：提供告示牌变量 `{lastSeen}`、`{playtime}`、`{activeTime}`、`{restart}`
   - [GTNLLib](https://github.com/GTNotLeisure/GTNLLib)：为全息告示牌提供 `&{er}` 等动画文字特效
   - [ChromaticTooltips](https://github.com/slprime/ChromaticTooltips)：使物品展示板的提示框采用其渲染样式
 

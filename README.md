@@ -51,17 +51,14 @@ Project floating text anywhere in the world. By default, the player who placed a
 
 ![The sign editor open next to the sign being edited](docs/images/sign_editor_en.png)
 
-*The editor for a plain sign, with the sign itself on the right.*
+*The editor for a plain sign with many [placeholders](#sign-placeholders), and the sign itself on the right.*
 
 - **Plain Holographic Sign**
   - Multi-line floating text with `&` formatting and color codes (e.g., `&eyellow &lbold`).
-  - Auto-refreshing placeholders:
-    - `{online}` — current online player count
-    - `{player}` — name of the player viewing the sign
-    - `{score:player:objective}` — scoreboard value (use `*` as the player name to display the highest score)
+  - Auto-refreshing [placeholders](#sign-placeholders) such as `{online}`, `{tps}` and `{redstone:Running:Stopped}`.
   - Configurable alignment, text shadow, background plate, glow, double-sided rendering, and direction lock.
 - **Hyperlink Holographic Sign**
-  - Displays a custom line of text. When another player right-clicks it, a confirmation prompt appears before opening the `http://` or `https://` link in their browser.
+  - Displays a custom line of text, with placeholders. When another player right-clicks it, a confirmation prompt appears before opening the `http://` or `https://` link in their browser.
 - **JSON Holographic Sign**
   - Accepts one vanilla JSON text component per line (same syntax as `/tellraw`).
   - Supports `hoverEvent` (displayed below the sign while looking at it) and `clickEvent`.
@@ -73,6 +70,33 @@ Project floating text anywhere in the world. By default, the player who placed a
   - Note: There is no effect named `rainbow`; see GTNLLib's `TEXT_EFFECTS.md` for the full list of effect names and parameters.
 - **Testing your own sign**
   - While floating, **sneak + right-click** triggers your own hyperlink or click event. When mounted on a block face, sneak + right-click opens the editor instead.
+
+#### Sign placeholders
+
+All three signs fill these in. **Insert Placeholder...** in the editor lists them; click one to insert it. Names are case-sensitive.
+
+| Placeholder | Shows |
+| --- | --- |
+| `{player}` | Name of the player viewing the sign |
+| `{online}`, `{maxPlayers}` | Players online and player slots, e.g. `{online}/{maxPlayers}` shows `3/20` |
+| `{score:player:objective}` | Scoreboard value (use `*` as the player name for the highest score) |
+| `{worldTime}`, `{day}` | Time of day (`07:30`) and day number in the sign's dimension |
+| `{time}`, `{date}` | Real time and date at the server |
+| `{redstone}` | Redstone signal strength at the sign, 0–15 |
+| `{redstone:Running:Stopped}` | First text with a redstone signal, second text without |
+| `{lastSeen:player}` | How long ago the player was last online, e.g. `3d 4h ago`, or `Online` (ServerUtilities) |
+| `{playtime:player}`, `{activeTime:player}` | Time played, with and without AFK time (ServerUtilities) |
+| `{wirelessEU}` | EU in the GregTech wireless network of the player who placed the sign |
+| `{pollution}` | GregTech pollution of the chunk |
+| `{tps}`, `{mspt}` | Server ticks per second, and milliseconds per tick |
+| `{uptime}` | How long the server has been running |
+| `{restart}` | Time until the automatic restart (ServerUtilities) |
+
+- `{redstone}` looks at the blocks around the sign, like a redstone lamp does.
+- `{wirelessEU}` always shows the network of whoever placed the sign: their team's shared network, or their own if they have no team. Everyone who can see the sign can read it, and it cannot show another player's network.
+- `{lastSeen}`, `{playtime}` and `{activeTime}` follow the ServerUtilities leaderboard permissions of whoever placed the sign. `{lastSeen}` counts the time the server was running. By default, AFK time starts after 5 minutes without input.
+- A name the mod does not know stays as written, a wrong argument or an unknown player shows `?`, and a value that is not available (for example because the other mod is missing) shows `-`.
+- Directly after `&`, braces are effect markup, so `&{time}` is not a placeholder.
 
 ---
 
@@ -250,7 +274,8 @@ The following keys exist under each display category (`holographic_sign`, `recip
 | --- | --- | --- | --- |
 | `maxLines` | `10` | 1–64 | Maximum number of lines per sign |
 | `maxLineLength` | `256` | 16–1024 | Maximum characters per line (also applies to hyperlink sign text) |
-| `placeholderRefreshTicks` | `20` | 5–1200 | Interval (in ticks) between refreshes of `{online}` and `{score:...}` |
+| `placeholderRefreshTicks` | `20` | 5–1200 | Interval (in ticks) between refreshes of sign placeholders. `{tps}`, `{mspt}`, `{wirelessEU}` and `{pollution}` are read at most every 5 seconds, `{lastSeen}`, `{playtime}` and `{activeTime}` at most every minute |
+| `disabledPlaceholders` | empty | string list | Placeholders that signs do not fill in, one name per line (e.g. `wirelessEU`); signs show them as written. `{player}` cannot be disabled |
 | `allowClickCommands` | `true` | `true` / `false` | Whether `run_command` click events on JSON signs are allowed to run |
 | `clickCommandsNeedOperatorEditor` | `true` | `true` / `false` | Restrict `run_command` execution to JSON signs whose content was last changed by an operator |
 | `textEffectDistance` | `32` | 0–256 | **(Client)** Distance (in blocks) within which GTNLLib text effects animate; `0` disables them |
@@ -300,6 +325,10 @@ The following keys exist under each display category (`holographic_sign`, `recip
 
 > When a client and server have different image size limits, the stricter limit is applied during upload.
 
+### Upgrading from 0.3.1
+
+- Signs fill in more [placeholders](#sign-placeholders). An existing sign changes only if its text already contains one of the new names in braces, such as `{time}`.
+
 ### Upgrading from 0.1.2
 
 - The sign configuration category was renamed from `signs` to `holographic_sign`, and `placeholderInterval` was renamed to `placeholderRefreshTicks`. Existing config files migrate automatically on startup and keep their values.
@@ -314,7 +343,8 @@ The following keys exist under each display category (`holographic_sign`, `recip
   - [NotEnoughItems (GTNH)](https://github.com/GTNewHorizons/NotEnoughItems) — required for Recipe Display
   - [Waila (GTNH)](https://github.com/GTNewHorizons/waila) — detailed machine information on Machine Status Display
   - [GuideNH](https://github.com/GTNewHorizons/GuideNH) — built-in in-game guidebook (English & Chinese)
-  - [GregTech 5 Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial) — teammate editing permissions, scanner readout, and optional machine owner verification
+  - [GregTech 5 Unofficial](https://github.com/GTNewHorizons/GT5-Unofficial) — teammate editing permissions, scanner readout, optional machine owner verification, and the `{wirelessEU}` and `{pollution}` sign placeholders
+  - [ServerUtilities](https://github.com/GTNewHorizons/ServerUtilities) — the `{lastSeen}`, `{playtime}`, `{activeTime}` and `{restart}` sign placeholders
   - [GTNLLib](https://github.com/GTNotLeisure/GTNLLib) — animated text effects such as `&{er}` on holographic signs
   - [ChromaticTooltips](https://github.com/slprime/ChromaticTooltips) — styled tooltips for Item Display
 

@@ -68,8 +68,39 @@ powertoolclassic.sign.gui.lines=Text (& color codes, &{effect} with GTNLLib):
 powertoolclassic.sign.gui.json_lines=JSON text (one per line, &{effect} with GTNLLib):
 powertoolclassic.sign.gui.link_text=Text:
 powertoolclassic.sign.gui.link_url=URL (http/https):
-powertoolclassic.sign.gui.placeholders=Placeholders: {online} {player} {score:name:objective} (* = top score)
+powertoolclassic.sign.gui.placeholders=Insert Placeholder...
+powertoolclassic.sign.gui.placeholders.hint=Click one to insert it
 powertoolclassic.sign.gui.color=Color (hex):
+
+powertoolclassic.sign.placeholder.player=Name of whoever looks at the sign
+powertoolclassic.sign.placeholder.online=Players online
+powertoolclassic.sign.placeholder.maxPlayers=Player slots of the server
+powertoolclassic.sign.placeholder.score=Scoreboard value; * instead of a name shows the highest
+powertoolclassic.sign.placeholder.score.argument=*:objective
+powertoolclassic.sign.placeholder.worldTime=Time of day in this world, like 07:30
+powertoolclassic.sign.placeholder.day=Day number of this world
+powertoolclassic.sign.placeholder.time=Real time at the server, like 21:05
+powertoolclassic.sign.placeholder.date=Real date at the server, like 2026-12-27
+powertoolclassic.sign.placeholder.redstone=Text with and without a signal. {redstone} alone shows 0-15
+powertoolclassic.sign.placeholder.redstone.argument=Running:Stopped
+powertoolclassic.sign.placeholder.wirelessEU=Wireless EU of whoever placed the sign (GregTech)
+powertoolclassic.sign.placeholder.pollution=Pollution of this chunk (GregTech)
+powertoolclassic.sign.placeholder.lastSeen=When this player was last online (ServerUtilities)
+powertoolclassic.sign.placeholder.playtime=How long this player has played (ServerUtilities)
+powertoolclassic.sign.placeholder.activeTime=Time played without being AFK (ServerUtilities)
+powertoolclassic.sign.placeholder.tps=Server ticks per second, 20 at best
+powertoolclassic.sign.placeholder.mspt=Milliseconds the server needs per tick
+powertoolclassic.sign.placeholder.uptime=How long the server has been running
+powertoolclassic.sign.placeholder.restart=Time until the automatic restart (ServerUtilities)
+
+powertoolclassic.sign.online=Online
+powertoolclassic.duration.days_hours=%sd %sh
+powertoolclassic.duration.days=%sd
+powertoolclassic.duration.hours_minutes=%sh %sm
+powertoolclassic.duration.hours=%sh
+powertoolclassic.duration.minutes=%sm
+powertoolclassic.duration.under_minute=<1m
+powertoolclassic.duration.ago=%s ago
 
 tile.powertoolclassic.machine_status.name=Machine Status Display
 
@@ -178,7 +209,9 @@ powertoolclassic.config.holographic_sign.maxLines.tooltip=Maximum number of text
 powertoolclassic.config.holographic_sign.maxLineLength=Max line length
 powertoolclassic.config.holographic_sign.maxLineLength.tooltip=Maximum characters per line on plain signs and for hyperlink sign text.
 powertoolclassic.config.holographic_sign.placeholderRefreshTicks=Placeholder refresh (ticks)
-powertoolclassic.config.holographic_sign.placeholderRefreshTicks.tooltip=Interval (in ticks) between refreshes of {online} and {score:...} placeholders.
+powertoolclassic.config.holographic_sign.placeholderRefreshTicks.tooltip=Interval (in ticks) between refreshes of the placeholders on a sign. Some are read less often: {tps}, {mspt}, {wirelessEU} and {pollution} every 5 seconds, {lastSeen:...}, {playtime:...} and {activeTime:...} every minute.
+powertoolclassic.config.holographic_sign.disabledPlaceholders=Disabled placeholders
+powertoolclassic.config.holographic_sign.disabledPlaceholders.tooltip=Server: placeholders signs do not fill in, one name per line, e.g. tps or wirelessEU. Signs show them as written. {player} always works.
 powertoolclassic.config.holographic_sign.allowClickCommands=Allow click commands
 powertoolclassic.config.holographic_sign.allowClickCommands.tooltip=Allow run_command click events on JSON signs when right-clicked. Commands always run with the clicking player's own permissions.
 powertoolclassic.config.holographic_sign.clickCommandsNeedOperatorEditor=Click commands need operator editor
