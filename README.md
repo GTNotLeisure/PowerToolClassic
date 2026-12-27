@@ -112,9 +112,9 @@ Projects a machine's live **Waila** status or **GregTech Scanner** readout into 
 
 Displays an item in the world, with the option to keep its full tooltip visible on screen.
 
-![An enchanted diamond pickaxe with its tooltip, a machine block model, and a diamond sword tooltip](docs/images/item_display_en.png)
+![An enchanted diamond pickaxe with its tooltip, a machine block model bobbing up and down as it spins, and a diamond sword tooltip](docs/images/item_display_en.gif)
 
-*Left to right: 2D icon with tooltip, 3D model, and tooltip only.*
+*Left to right: 2D icon with tooltip, 3D model floating up and down and spinning, and tooltip only.*
 
 - **Setting the item**: Right-click the display while holding an item (the item is not consumed; only a copy is stored), or open the settings empty-handed and drag an item in from NEI.
 - **Display modes**: **2D icon**, **3D model** (optionally floating and spinning like a dropped item), or **tooltip only**.
