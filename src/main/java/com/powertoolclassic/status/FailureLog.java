@@ -6,7 +6,7 @@ import com.powertoolclassic.PowerToolClassic;
 
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
-// Other mods' code can fail on every refresh, so each failing class is logged once.
+// Other mods' code can fail on every refresh, so each failing source is logged once.
 public class FailureLog {
 
     private final Set<String> failed = new ObjectOpenHashSet<>();
@@ -17,6 +17,10 @@ public class FailureLog {
     }
 
     public void report(Class<?> source, Throwable error) {
-        if (failed.add(source.getName())) PowerToolClassic.LOG.warn(message, source.getName(), error);
+        report(source.getName(), error);
+    }
+
+    public void report(String source, Throwable error) {
+        if (failed.add(source)) PowerToolClassic.LOG.warn(message, source, error);
     }
 }

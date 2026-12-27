@@ -1,12 +1,15 @@
 package com.powertoolclassic.sign;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 
+import com.google.common.base.CharMatcher;
 import com.powertoolclassic.PowerToolClassic;
 import com.powertoolclassic.network.PowerToolClassicNetwork;
 import com.powertoolclassic.panel.PlacementLimits;
@@ -30,6 +33,7 @@ public class HoloSigns {
     public static int maxLineLength = DEFAULT_MAX_LINE_LENGTH;
     public static final int DEFAULT_PLACEHOLDER_REFRESH_TICKS = 20;
     public static int placeholderRefreshTicks = DEFAULT_PLACEHOLDER_REFRESH_TICKS;
+    public static Set<SignPlaceholder> disabledPlaceholders = EnumSet.noneOf(SignPlaceholder.class);
     public static final boolean DEFAULT_ALLOW_CLICK_COMMANDS = true;
     public static boolean allowClickCommands = DEFAULT_ALLOW_CLICK_COMMANDS;
     public static final boolean DEFAULT_CLICK_COMMANDS_NEED_OPERATOR_EDITOR = true;
@@ -54,9 +58,12 @@ public class HoloSigns {
         serverMaxLineLength = 0;
     }
 
+    private static final CharMatcher PLACEHOLDER_NAME_PADDING = CharMatcher.anyOf("{} ");
+
     private HoloSigns() {}
 
     public static void preInit() {
+        SignValues.preInit();
         for (SignType type : SignType.values()) {
             final BlockHoloSign block = new BlockHoloSign(type);
             GameRegistry.registerBlock(block, ItemBlockHoloSign.class, type.registryName);
@@ -95,7 +102,18 @@ public class HoloSigns {
             DEFAULT_PLACEHOLDER_REFRESH_TICKS,
             5,
             1200,
-            "Ticks between refreshes of {online} and {score:...} placeholders.");
+            "Ticks between refreshes of the placeholders on a sign. Those that cost more or change slowly are read less often: {tps}, {mspt}, {wirelessEU} and {pollution} every 5 seconds, {lastSeen:...}, {playtime:...} and {activeTime:...} every minute.");
+        final Set<SignPlaceholder> disabled = EnumSet.noneOf(SignPlaceholder.class);
+        for (String name : configuration.getStringList(
+            "disabledPlaceholders",
+            CONFIG_CATEGORY,
+            new String[0],
+            "Placeholders signs do not fill in, one name per line, for example tps or wirelessEU. Signs show them as they were written. {player} always works.")) {
+            final SignPlaceholder placeholder = SignPlaceholder.byName(PLACEHOLDER_NAME_PADDING.trimFrom(name));
+            if (placeholder != null) disabled.add(placeholder);
+            else PowerToolClassic.LOG.warn("disabledPlaceholders lists {}, which is no sign placeholder", name);
+        }
+        disabledPlaceholders = disabled;
         allowClickCommands = configuration.getBoolean(
             "allowClickCommands",
             CONFIG_CATEGORY,

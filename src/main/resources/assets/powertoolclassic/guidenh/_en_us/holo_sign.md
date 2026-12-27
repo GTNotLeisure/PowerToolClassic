@@ -20,13 +20,7 @@ All three signs project text into the world. The placer, their GregTech teammate
 
 Standard floating text, one entry per line, with `&` color codes such as `&eyellow &lbold`.
 
-Supports dynamic placeholders that refresh automatically:
-
-| Placeholder | Shows |
-| --- | --- |
-| `{online}` | Players online |
-| `{player}` | Name of the player looking at it |
-| `{score:player:objective}` | Scoreboard score (use `*` as the player for the highest score) |
+Supports placeholders that refresh automatically, see below.
 
 In the editor, you can also set alignment, shadow, background, glow, double-sided, and direction lock.
 
@@ -54,6 +48,33 @@ Each line is a vanilla JSON text component (same syntax as `/tellraw`):
 ```
 
 <RecipeFor id="powertoolclassic:raw_json_holographic_sign" fallbackText="PowerTool Classic crafting recipes are disabled on this server." />
+
+## Placeholders
+
+All three signs fill these in. **Insert Placeholder...** in the editor lists them; click one to insert it. Names are case-sensitive, and a server can disable some.
+
+| Placeholder | Shows |
+| --- | --- |
+| `{player}` | Name of the player viewing the sign |
+| `{online}`, `{maxPlayers}` | Players online and player slots, e.g. `{online}/{maxPlayers}` shows `3/20` |
+| `{score:player:objective}` | Scoreboard value (use `*` as the player name for the highest score) |
+| `{worldTime}`, `{day}` | Time of day (`07:30`) and day number in the sign's dimension |
+| `{time}`, `{date}` | Real time and date at the server |
+| `{redstone}` | Redstone signal strength at the sign, 0–15 |
+| `{redstone:Running:Stopped}` | First text with a redstone signal, second text without |
+| `{lastSeen:player}` | How long ago the player was last online, e.g. `3d 4h ago`, or `Online` (ServerUtilities) |
+| `{playtime:player}`, `{activeTime:player}` | Time played, with and without AFK time (ServerUtilities) |
+| `{wirelessEU}` | EU in the GregTech wireless network of the player who placed the sign |
+| `{pollution}` | GregTech pollution of the chunk |
+| `{tps}`, `{mspt}` | Server ticks per second, and milliseconds per tick |
+| `{uptime}` | How long the server has been running |
+| `{restart}` | Time until the automatic restart (ServerUtilities) |
+
+- `{redstone}` looks at the blocks around the sign, like a redstone lamp does.
+- `{wirelessEU}` always shows the network of whoever placed the sign: their team's shared network, or their own if they have no team. Everyone who can see the sign can read it, and it cannot show another player's network.
+- `{lastSeen}`, `{playtime}` and `{activeTime}` follow the ServerUtilities leaderboard permissions of whoever placed the sign. `{lastSeen}` counts the time the server was running. By default, AFK time starts after 5 minutes without input.
+- A name the mod does not know stays as written, a wrong argument or an unknown player shows `?`, and a value that is not available (for example because the other mod is missing) shows `-`.
+- Directly after `&`, braces are effect markup, so `&{time}` is not a placeholder.
 
 ## Text effects
 

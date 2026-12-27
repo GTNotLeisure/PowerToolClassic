@@ -1,7 +1,7 @@
 # Upstream interfaces
 
 What PowerTool Classic uses from other mods, and how to re-check it after a pack update.
-Verified 2026-12-19 against GTNH 2.9.2, 2.9.3 and the daily manifest by binary link check and javap.
+Verified 2026-12-19 against GTNH 2.9.2, 2.9.3 and the daily manifest by binary link check and javap. The ServerUtilities section and the wireless network and pollution rows were added later and not checked against the daily manifest.
 
 - **Link**: compiled reference. A change breaks with `NoSuchFieldError` / `NoSuchMethodError`, usually a crash.
 - **Reflect**: looked up by name at run time. A change fails soft and logs a warning.
@@ -49,7 +49,7 @@ Files: `NeiTooltips`, `NeiTooltipBox`, `RecipeSurface`, `RecipeFrame`.
 
 Files: `client/mui/*`, `client/panel/PanelControls`, `PanelEditor`, every `*Gui` class, `client/config`. Link only.
 
-Classes: `ModularScreen`, `ModularPanel`, `ModularContainer`, `UISettings`, `RecipeViewerSettingsImpl`, `ClientGUI`, `IMuiScreen`, `ITheme.getTextFieldTheme`, `IKey`, `IDrawable`, `IWidget`, `IParentWidget`, `Interactable` (+`Result`), `ModernInteractable.onTextInput`, `IFocusedWidget`, `IGuiAction$MousePressed`, `Widget`, `AbstractWidget`, `ButtonWidget`, `SliderWidget`, `TextWidget`, `Flow`, `DropdownWidget` (+`ToWidget`), `TextFieldWidget`, `RichTooltip`, `GuiDraw`, `GuiTextures.SLOT_ITEM`, `Stencil`, `UITexture.Builder`, `StyledText`, `Alignment`, `Color`, `Area`, `DoubleValue` / `ObjectValue` / `StringValue$Dynamic`, `RecipeViewerGhostIngredientSlot.handleDragAndDrop`, `ModularGuiContext`, `ModularUI$Mods.LWJGL3IFY`, `UpOrDown`. Full member list: `LIST=1 python -I tools/lc.py ...`.
+Classes: `ModularScreen`, `ModularPanel`, `ModularContainer`, `UISettings`, `RecipeViewerSettingsImpl`, `ClientGUI`, `IMuiScreen`, `ITheme.getTextFieldTheme`, `IKey`, `IDrawable`, `IWidget`, `IParentWidget`, `Interactable` (+`Result`), `ModernInteractable.onTextInput`, `IFocusedWidget`, `IGuiAction$MousePressed`, `Widget`, `AbstractWidget`, `ButtonWidget`, `SliderWidget`, `TextWidget`, `Flow`, `DropdownWidget` (+`ToWidget`), `TextFieldWidget`, `ListWidget`, `IPanelHandler`, `RichTooltip`, `GuiDraw`, `GuiTextures.SLOT_ITEM`, `Stencil`, `UITexture.Builder`, `StyledText`, `Alignment`, `Color`, `Area`, `DoubleValue` / `ObjectValue` / `StringValue$Dynamic`, `RecipeViewerGhostIngredientSlot.handleDragAndDrop`, `ModularGuiContext`, `ModularUI$Mods.LWJGL3IFY`, `UpOrDown`. Full member list: `LIST=1 python -I tools/lc.py ...`.
 
 MUI2 2.3.99 requires GTNHLib newer than 0.11.59.
 
@@ -64,7 +64,7 @@ MUI2 2.3.99 requires GTNHLib newer than 0.11.59.
 
 ## GT5-Unofficial (optional, both sides): 5.09.54.277 / .279 / daily 5.09.55.87
 
-Files: `status/gregtech/GtInfoData`, `permission/GtTeams` (only loaded when gregtech is present).
+Files: `status/gregtech/GtInfoData`, `permission/GtTeams`, `sign/GtSignValues` (only loaded when gregtech is present).
 
 | Member | Kind | Relied-on behaviour |
 |---|---|---|
@@ -72,8 +72,21 @@ Files: `status/gregtech/GtInfoData`, `permission/GtTeams` (only loaded when greg
 | `IGregTechTileEntity`: `getOwnerUuid`, `getOwnerName`, `canAccessData`, `getMetaTileEntity`; `BaseMetaPipeEntity`, `MTEMultiBlockBase`, `TTMultiblockBase` (class refs) | Link | pipes have no owner |
 | `MTEMultiBlockBase.getInfoData`, `TTMultiblockBase.getInfoData` through `MethodHandles.findSpecial` | Reflect | the non-virtual call gives the common lines to hide |
 | `common.misc.spaceprojects.SpaceProjectManager.spaceTeams` (`Map<UUID,UUID>`) | Link | read directly; `getLeader` would create entries |
+| `common.misc.WirelessNetworkManager.getUserEU(UUID)` | Link | returns the network of the player's team; creates an entry for an unknown player, so `spaceTeams` is asked first |
+| `common.pollution.Pollution.hasPollution(Chunk)` / `getPollution(Chunk)` | Link | |
 
 Upcoming break (daily): `getInfoData` becomes `void getInfoData(List<IChatComponent>)`, `getExtraInfoData` likewise, and `decode` is removed. Today that degrades to "no scanner lines" (`LinkageError` is caught), no crash. Needs a second adapter path before GTNH 2.10.
+
+## ServerUtilities (optional, server): 2.5.4 / 2.5.12
+
+File: `sign/ServerUtilitiesValues` (only loaded when serverutilities is present). Link only; a failure shows `-` on the sign and is logged once.
+
+| Member | Relied-on behaviour |
+|---|---|
+| `lib.data.Universe`: `getNullable`, `getPlayer(UUID)`, `getPlayers`, `world` | null until the server has loaded it |
+| `lib.data.ForgePlayer`: `getName`, `getId`, `hasPermission(String)`, `isOnline`, `isVanished`, `lastTimeSeen`, `stats` | `lastTimeSeen` is total world time, set at login and logout; `stats` of an offline player reads a file the first time |
+| `ServerUtilitiesPermissions.LEADERBOARD_PREFIX` + `last_seen` / `time_active` / id of the played-time statistic | the leaderboard ids of `ServerUtilitiesLeaderboards` |
+| `ServerUtilitiesStats.AFK_TIME`, `task.ShutdownTask.shutdownTime` | ticks; epoch milliseconds, 0 without an automatic restart |
 
 ## Waila (optional): 1.19.36 / 1.19.37 / daily 1.20.4
 
@@ -123,7 +136,7 @@ No API reference. Behaviour: its FontRenderer mixin draws strings holding effect
 
 ## Not used
 
-ServerUtilities (planned, see docs), StructureLib, AE2, Hodgepodge, Baubles (dev runtime only), TinkersConstruct.
+StructureLib, AE2, Hodgepodge, Baubles (dev runtime only), TinkersConstruct.
 
 ## Re-check after a pack update
 

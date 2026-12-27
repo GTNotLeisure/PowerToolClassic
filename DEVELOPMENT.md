@@ -121,7 +121,18 @@ The stored format is a PNG for stills, or `PTCA` + version + width + height + fr
 
 FML 1.7.10 queues packets and runs their handlers on the server or client thread, not on the network thread. Handlers still go through `PowerToolClassicNetwork.runOnServerThread` or `Minecraft.func_152344_a`, which run a task at once when already on that thread. Worker threads must use them to hand results back.
 
-## 5. Sign text effects and GTNLLib
+## 5. Sign placeholders, text effects and GTNLLib
+
+### Placeholders
+
+- `SignPlaceholder` lists the names, their arguments and how often each is read. `SignText` splits the lines of a sign once and keeps the last value of each placeholder. `SignValues` reads the values on the server; `GtSignValues` and `ServerUtilitiesValues` are only loaded with those mods.
+- Every viewer gets the same lines, so what depends on the viewer (language, name) or changes all the time (world time) travels as a marker such as `{@duration:130}` or `{@worldTime}`. `ViewerText` turns markers into text in the renderer, and on the server when a click command runs.
+- A sign with a world time marker rebuilds its `Cache`, and with it the retained mesh, when the shown time changes.
+- `{player}`, `{online}` and `{score:..}` keep their older rules for wrong arguments and a leading `&`, since signs in worlds rely on them (`SignPlaceholder.isOriginal`).
+- Values change after a sign was saved, so each refresh checks the packet size again (`TileHoloSign.canShow`).
+- To add one: a new `SignPlaceholder`, its case in `SignValues.read`, its description in both lang files (the editor's list is built from them), both READMEs and both guide pages.
+
+### Text effects
 
 - GTNLLib is optional (`after:gtnllib` in `@Mod`). There is no compile dependency: GTNLLib hooks the shared font renderer and animates any drawn string that contains effect markup such as `&{er}Text`.
 - `client/mui/TextEffectMarkup` is the only place that knows the markup: detect it, strip it, convert `&c` color codes, and split typed text so the editor shows markup as plain text.
@@ -146,6 +157,7 @@ GTNLLib effect lines are never captured or batched; they animate every frame thr
 Released (0.1.3, image displays in 0.2.0) and stored in worlds, configs or resource packs. Renaming any of these needs a migration (config: `Config.migrate` plus a `ConfigMigrationTest` assertion and a README upgrade note).
 
 - **Block and item registry names:** `holographic_sign`, `link_holographic_sign`, `raw_json_holographic_sign`, `recipe_display`, `machine_status`, `item_display`, `image_display`, `examine_holo_glass`. Tile entity ids are `powertoolclassic:<same name>`.
+- **Sign placeholder names** (`SignPlaceholder`): signs are saved as written.
 - **Config categories and keys.** Category name = registry name (`holographic_sign`, `recipe_display`, `machine_status`, `item_display`), plus `image_display` and `general`. `holographic_sign.textEffectDistance` is released too.
 - **NBT keys:** the `TAG_*` constants in `TileDisplay`, `PanelPlacement`, `ScreenPlacement`, `TileHoloSign` (lower-case keys such as `lock`, `bidirectional`; the Java fields were renamed, the keys were not), `TileHoloSignLink`, `TileRecipeDisplay` (including `Theme`, still read and written although themes were removed), `TileMachineStatus`, `TileItemDisplay`, `TileImageDisplay`, `ImageIndex`, `ItemExamineGlass`; the stored image file format.
 - **Packet ids:** recipe 0; sign 10, 11; status 20-22; glass 30; edit rights 40; limits 50; open editor 51; item 60; image 70-78. Add new ids, never reuse or renumber. Packet 50's field order is fixed (section 3).

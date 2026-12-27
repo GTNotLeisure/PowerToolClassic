@@ -68,6 +68,11 @@ public class MultiLineTextBox extends Widget<MultiLineTextBox>
         return text.getLines();
     }
 
+    public void insert(String inserted) {
+        text.insert(inserted);
+        changed();
+    }
+
     @Override
     protected WidgetThemeEntry<?> getWidgetThemeInternal(ITheme theme) {
         return theme.getTextFieldTheme();

@@ -723,7 +723,6 @@ public class BenchHarness {
         sign.renderBackground = bg;
         sign.dropShadow = shadow;
         sign.lockDirection = false;
-        sign.hasPlaceholders = true;
         sign.needsRefresh = true;
         sign.refreshShownLines();
         sign.markDirty();

@@ -26,6 +26,7 @@ import com.cleanroommc.modularui.api.widget.IWidget;
 import com.cleanroommc.modularui.drawable.GuiDraw;
 import com.cleanroommc.modularui.factory.ClientGUI;
 import com.cleanroommc.modularui.screen.ModularPanel;
+import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.utils.Alignment;
 import com.cleanroommc.modularui.value.StringValue;
 import com.cleanroommc.modularui.widgets.layout.Flow;
@@ -101,7 +102,8 @@ public class HoloSignGui implements EditorScreen.Listener {
     }
 
     private ModularPanel buildPanel() {
-        return new ModularPanel("powertoolclassic_holo_sign").width(WIDTH)
+        final ModularPanel panel = new ModularPanel("powertoolclassic_holo_sign");
+        return panel.width(WIDTH)
             .coverChildrenHeight()
             .padding(PADDING)
             .child(
@@ -120,7 +122,7 @@ public class HoloSignGui implements EditorScreen.Listener {
                             .crossAxisAlignment(Alignment.CrossAxis.START)
                             .childPadding(COLUMN_GAP)
                             .child(styleColumn())
-                            .child(contentColumn())));
+                            .child(contentColumn(panel))));
     }
 
     private IWidget styleColumn() {
@@ -166,16 +168,18 @@ public class HoloSignGui implements EditorScreen.Listener {
             .child(Widgets.button(LEFT_WIDTH, () -> StatCollector.translateToLocal("gui.done"), ClientGUI::close));
     }
 
-    private IWidget contentColumn() {
+    private IWidget contentColumn(ModularPanel panel) {
         final Flow column = Flow.column()
             .size(RIGHT_WIDTH, COLUMN_HEIGHT)
             .crossAxisAlignment(Alignment.CrossAxis.START)
             .childPadding(GAP);
         if (sign instanceof TileHoloSignLink) {
+            final CaretField text = linkField(TileHoloSignLink.TAG_TEXT, HoloSigns.editorMaxLineLength());
             return column.child(Widgets.label(RIGHT_WIDTH, IKey.lang("powertoolclassic.sign.gui.link_text")))
-                .child(linkField(TileHoloSignLink.TAG_TEXT, HoloSigns.editorMaxLineLength()).size(RIGHT_WIDTH, ROW))
+                .child(text.size(RIGHT_WIDTH, ROW))
                 .child(Widgets.label(RIGHT_WIDTH, IKey.lang("powertoolclassic.sign.gui.link_url")))
-                .child(linkField(TileHoloSignLink.TAG_URL, TileHoloSignLink.MAX_URL_LENGTH).size(RIGHT_WIDTH, ROW));
+                .child(linkField(TileHoloSignLink.TAG_URL, TileHoloSignLink.MAX_URL_LENGTH).size(RIGHT_WIDTH, ROW))
+                .child(PlaceholderList.button(panel, RIGHT_WIDTH, text::insertAtCaret));
         }
         final boolean json = sign instanceof TileHoloSignRawJson;
         final MultiLineTextBox box = new MultiLineTextBox(
@@ -192,20 +196,44 @@ public class HoloSignGui implements EditorScreen.Listener {
             .child(
                 box.width(RIGHT_WIDTH)
                     .expanded())
-            .child(
-                IKey.lang("powertoolclassic.sign.gui.placeholders")
-                    .asWidget()
-                    .width(RIGHT_WIDTH)
-                    .alignment(Alignment.CenterLeft));
+            .child(PlaceholderList.button(panel, RIGHT_WIDTH, box::insert));
     }
 
-    private TextFieldWidget linkField(String tag, int maxLength) {
-        return new TextFieldWidget().setMaxLength(maxLength)
-            .autoUpdateOnChange(true)
+    private CaretField linkField(String tag, int maxLength) {
+        final CaretField field = new CaretField(maxLength);
+        field.autoUpdateOnChange(true)
             .value(new StringValue.Dynamic(() -> state.getString(tag), text -> {
                 state.setString(tag, text);
                 preview();
             }));
+        return field;
+    }
+
+    // The field forgets its caret when a button takes the focus away.
+    private static class CaretField extends TextFieldWidget {
+
+        private final int maxLength;
+        private int caret = Integer.MAX_VALUE;
+
+        private CaretField(int maxLength) {
+            this.maxLength = maxLength;
+            setMaxLength(maxLength);
+        }
+
+        @Override
+        public void onRemoveFocus(ModularGuiContext context) {
+            caret = handler.getMainCursor().x;
+            super.onRemoveFocus(context);
+        }
+
+        private void insertAtCaret(String inserted) {
+            if (isFocused()) getContext().removeFocus();
+            final String text = getText();
+            if (text.length() + inserted.length() > maxLength) return;
+            final int at = Math.min(caret, text.length());
+            getStringValue().setStringValue(text.substring(0, at) + inserted + text.substring(at));
+            caret = at + inserted.length();
+        }
     }
 
     private void saveLines(List<String> lines) {
