@@ -1,5 +1,7 @@
 # PowerTool Classic
 
+![PowerTool Classic 宣传图：把信息投影到世界里，适用于 Minecraft 1.7.10 / GTNH。游戏画面里有一台工业高炉，周围是悬浮文字牌、配方展示板，以及物品、机器状态和图片展示板。](docs/images/banner_zh.png)
+
 [English](README.md) | 简体中文
 
 **PowerTool Classic** 是 TeaCon 团队 [PowerTool](https://github.com/teaconmc/PowerTool) 模组的非官方 Minecraft 1.7.10 / GT New Horizons（GTNH）移植版。它提供多种世界内全息展示工具，方便在基地中展示文字说明、NEI 配方、机器实时状态、物品详情与自定义图片，并附带用于查找隐藏方块的透视眼镜。
