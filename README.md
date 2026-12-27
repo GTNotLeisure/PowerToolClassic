@@ -19,7 +19,7 @@ English | [简体中文](README_zh.md)
 
 ![A silicon production line with a title sign, a flow chart, a recipe panel, two machine status panels, and a floating silicon ingot](docs/images/overview_en.png)
 
-*A silicon line set up with a sign, image, recipe, machine status, and item displays. In these pictures, floating item, machine status, and image displays have **Base** and **Beam** turned on; both are off by default and never show on mounted displays.*
+*A silicon line set up with a sign, image, recipe, machine status, and item displays. **Base** and **Beam** are turned on here; both are off by default.*
 
 ---
 
@@ -28,6 +28,12 @@ English | [简体中文](README_zh.md)
 ![Three empty displays showing a gem, a gear with text lines, and a picture frame above their bases](docs/images/display_icons_en.png)
 
 *Displays with nothing set yet show an icon of their type: item, machine status, and image.*
+
+**Base & beam**: Floating item, machine status, and image displays show their base and an icon while they are empty. Once content is set, only the content is shown by default. To keep the base, turn on **Base** in the settings; with the base on, you can also turn on **Beam**, a light that rises from the base to the content. The two have separate switches, but the beam only shows together with the base. Mounted displays show neither.
+
+![Three identical machine block models floating and spinning in step: one alone, one above a base, and one above a base with a beam of light](docs/images/base_and_beam.gif)
+
+*Left to right: content only (default), base only, and base with beam.*
 
 ### Holographic Signs
 
@@ -164,7 +170,7 @@ Every display and holographic sign can be mounted flush onto any block face like
 - **Behavior & layout**
   - Mounted displays render as flat, collision-free plates with **follow-player** and **double-sided** disabled. Breaking the block behind leaves the plate in place.
   - **Holographic signs & recipe displays**: Rotation snaps to 90° steps, and scale/offset are disabled.
-  - **Item, machine status & image displays**: Keep free rotation, scale (up to 16 blocks on the longest side), and offset. They can also switch **Size** between **Auto** and **Fixed** (`4–256` px, 16 px per block, up to 16×16 blocks for wall screens), and share **Background opacity** and floating **Base** stand and light **Beam** toggles.
+  - **Item, machine status & image displays**: Keep free rotation, scale (up to 16 blocks on the longest side), and offset. They can also switch **Size** between **Auto** and **Fixed** (`4–256` px, 16 px per block, up to 16×16 blocks for wall screens), and share a **Background opacity** setting.
 - **Interaction**
   - A **plain right-click** passes through to the block behind (so machine GUIs open normally; if the block behind has no GUI, the display's settings open instead).
   - **Sneak + right-click with an empty hand** always opens the display's settings.
