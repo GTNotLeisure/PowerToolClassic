@@ -54,6 +54,10 @@ public class PacketLimits implements IMessage {
         if (event.player instanceof EntityPlayerMP player) PowerToolClassicNetwork.CHANNEL.sendTo(ofThisSide(), player);
     }
 
+    public static void sendToAll() {
+        PowerToolClassicNetwork.CHANNEL.sendToAll(ofThisSide());
+    }
+
     public void apply() {
         for (int i = 0; i < placementCount; i++) {
             final PlacementLimits limits = PlacementLimits.ALL[i];
