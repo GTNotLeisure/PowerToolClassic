@@ -39,7 +39,8 @@ public class PacketUpdateRecipeDisplay implements IMessage {
 
     public static boolean canSend(String recipe) {
         return TileRecipeDisplay.isStorableRecipe(recipe)
-            && recipe.getBytes(StandardCharsets.UTF_8).length <= MAX_SENT_BYTES;
+            && recipe.getBytes(StandardCharsets.UTF_8).length <= MAX_SENT_BYTES
+            && RecipeJson.isSafe(recipe);
     }
 
     // ByteBufUtils.writeUTF8String refuses strings above 16383 bytes, which recipes with item NBT exceed.
@@ -78,7 +79,7 @@ public class PacketUpdateRecipeDisplay implements IMessage {
         final byte[] bytes = new byte[length];
         buf.readBytes(bytes);
         recipe = new String(bytes, StandardCharsets.UTF_8);
-        malformed = !TileRecipeDisplay.isStorableRecipe(recipe);
+        malformed = !TileRecipeDisplay.isStorableRecipe(recipe) || !RecipeJson.isSafe(recipe);
     }
 
     private void apply(EntityPlayerMP player) {

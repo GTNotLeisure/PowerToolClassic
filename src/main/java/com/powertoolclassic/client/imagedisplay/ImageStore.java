@@ -39,10 +39,12 @@ import com.powertoolclassic.network.PowerToolClassicNetwork;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
+import cpw.mods.fml.common.network.FMLNetworkEvent;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
 // Pictures come from memory, then the disk cache, then the server or their link. Cache files are read, written and
 // decoded on one background thread; textures are filled on the render thread a slice per frame. The maps are only
@@ -64,6 +66,8 @@ public class ImageStore {
 
     private static final Map<String, Picture> PICTURES = new Object2ObjectOpenHashMap<>();
     private static final Long2ObjectOpenHashMap<Picture> LINKED = new Long2ObjectOpenHashMap<>();
+    // Links downloaded since this player joined; a cached picture of any other link may be out of date.
+    private static final ObjectOpenHashSet<String> CHECKED_LINKS = new ObjectOpenHashSet<>();
     private static final Map<String, Download> DOWNLOADS = new Object2ObjectLinkedOpenHashMap<>();
     private static final ConcurrentLinkedQueue<Level> DECODED = new ConcurrentLinkedQueue<>();
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(
@@ -105,6 +109,10 @@ public class ImageStore {
 
         public boolean linkFailed() {
             return url != null && linkFailedAt != 0;
+        }
+
+        private boolean awaitsLink() {
+            return full.awaitsLink || thumbnail.awaitsLink;
         }
     }
 
@@ -320,8 +328,8 @@ public class ImageStore {
         return free;
     }
 
-    // A link is downloaded and shrunk once per session on the import thread; the result is cached like a server
-    // image, and both levels then load from the cache.
+    // A link is downloaded and shrunk on the import thread; the result is cached like a server image, and both levels
+    // then load from the cache.
     private static void fetchLink(Level level) {
         final Picture picture = level.picture;
         level.awaitsLink = true;
@@ -335,6 +343,24 @@ public class ImageStore {
             linkFailed(picture);
             return;
         }
+        download(picture);
+    }
+
+    // The cached picture of a link is shown at once, but the site may have changed it, so it is downloaded again once
+    // after joining. One at a time and only while no other link loads, so this never holds up new pictures.
+    private static void refreshNextLink(long now) {
+        Picture next = null;
+        for (Picture picture : PICTURES.values()) {
+            if (picture.fetching) return;
+            if (next == null && picture.url != null
+                && (picture.full.ready() || picture.thumbnail.ready())
+                && now - picture.thumbnail.lastDrawn < VideoBudget.IN_USE_MS
+                && !CHECKED_LINKS.contains(picture.key)) next = picture;
+        }
+        if (next != null) download(next);
+    }
+
+    private static void download(Picture picture) {
         picture.fetching = true;
         ImageImport.submitLink(() -> {
             if (picture.released) return;
@@ -342,12 +368,12 @@ public class ImageStore {
             try {
                 final ImageImport.Prepared prepared = ImageImport.prepareLink(picture.url, picture.pixelateSide, false);
                 submit(() -> {
-                    final boolean stored = store(picture.key, prepared);
+                    final boolean changed = differs(picture.key, prepared), stored = store(picture.key, prepared);
                     Minecraft.getMinecraft()
                         .func_152344_a(() -> {
-                            picture.fetching = false;
-                            picture.fetched = true;
-                            cached(picture, stored);
+                            if (!downloadEnded(picture)) return;
+                            picture.fetched = picture.awaitsLink();
+                            cached(picture, stored, changed);
                         });
                 });
                 ok = true;
@@ -355,11 +381,22 @@ public class ImageStore {
                 PowerToolClassic.LOG.info("Could not load the image link {}: {}", picture.url, e.getMessage());
             }
             if (!ok) Minecraft.getMinecraft()
-                .func_152344_a(() -> {
-                    picture.fetching = false;
-                    linkFailed(picture);
-                });
+                .func_152344_a(() -> { if (downloadEnded(picture) && picture.awaitsLink()) linkFailed(picture); });
         });
+    }
+
+    // False when the picture was dropped meanwhile. One loaded anew since may still show the old file, so its link is
+    // not counted as checked.
+    private static boolean downloadEnded(Picture picture) {
+        picture.fetching = false;
+        if (PICTURES.get(picture.key) != picture) return false;
+        CHECKED_LINKS.add(picture.key);
+        return true;
+    }
+
+    private static boolean differs(String key, ImageImport.Prepared prepared) {
+        return ImageDiskCache.differs(ImageDiskCache.file(key, ImageParts.FULL), prepared.image)
+            || ImageDiskCache.differs(ImageDiskCache.file(key, ImageParts.THUMBNAIL), prepared.thumbnail);
     }
 
     private static boolean store(String key, ImageImport.Prepared prepared) {
@@ -368,7 +405,14 @@ public class ImageStore {
     }
 
     // A picture the cache cannot keep has to be downloaded again, so its retries go on getting further apart.
-    private static void cached(Picture picture, boolean stored) {
+    private static void cached(Picture picture, boolean stored, boolean changed) {
+        if (stored && changed) {
+            // Its levels may be decoding the old file right now. The next frame starts anew with the new one.
+            drop(picture);
+            LINKED.values()
+                .removeIf(linked -> linked == picture);
+            return;
+        }
         picture.linkFailedAt = 0;
         if (stored) picture.linkRetryMs = LINK_RETRY_MS;
         reload(picture.full);
@@ -452,11 +496,13 @@ public class ImageStore {
     // show it try again at once.
     public static void cacheOwn(String key, ImageImport.Prepared prepared) {
         submit(() -> {
+            final boolean changed = differs(key, prepared);
             if (!store(key, prepared)) return;
             Minecraft.getMinecraft()
                 .func_152344_a(() -> {
+                    CHECKED_LINKS.add(key);
                     final Picture picture = PICTURES.get(key);
-                    if (picture != null) cached(picture, true);
+                    if (picture != null) cached(picture, true, changed);
                 });
         });
     }
@@ -547,6 +593,7 @@ public class ImageStore {
                     && picture.thumbnail.state == IDLE
                     && picture.url == null;
             });
+        refreshNextLink(now);
     }
 
     private static void sweep(Level level, long now, long releaseMs) {
@@ -583,6 +630,12 @@ public class ImageStore {
     }
 
     @SubscribeEvent
+    public void onJoin(FMLNetworkEvent.ClientConnectedToServerEvent event) {
+        Minecraft.getMinecraft()
+            .func_152344_a(CHECKED_LINKS::clear);
+    }
+
+    @SubscribeEvent
     public void onWorldUnload(WorldEvent.Unload event) {
         if (!event.world.isRemote) return;
         releaseAll();
@@ -597,16 +650,18 @@ public class ImageStore {
                 pictures.add(entry.getValue());
                 return true;
             });
-        for (Picture picture : pictures) {
-            picture.released = true;
-            freeLevel(picture.full);
-            freeLevel(picture.thumbnail);
-            PICTURES.remove(picture.key);
-            DOWNLOADS.remove(picture.key + ImageParts.FULL);
-            DOWNLOADS.remove(picture.key + ImageParts.THUMBNAIL);
-        }
+        for (Picture picture : pictures) drop(picture);
         LINKED.values()
             .removeIf(pictures::contains);
+    }
+
+    private static void drop(Picture picture) {
+        picture.released = true;
+        freeLevel(picture.full);
+        freeLevel(picture.thumbnail);
+        PICTURES.remove(picture.key);
+        DOWNLOADS.remove(picture.key + ImageParts.FULL);
+        DOWNLOADS.remove(picture.key + ImageParts.THUMBNAIL);
     }
 
     public static void releaseAll() {

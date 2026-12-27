@@ -30,6 +30,11 @@ public class ImageLinkTable {
             this.url = url;
             this.banned = banned;
         }
+
+        // The server does not know the link now, but may give its number to a new one later.
+        private boolean missing() {
+            return url.isEmpty();
+        }
     }
 
     private static final Int2ObjectOpenHashMap<Link> LINKS = new Int2ObjectOpenHashMap<>();
@@ -48,21 +53,22 @@ public class ImageLinkTable {
 
     public static Link find(TileImageDisplay display) {
         final Link link = LINKS.get(display.linkId);
-        if (link != null) return link;
+        if (link != null && !link.missing()) return link;
         final long now = Minecraft.getSystemTime();
         if (now - ASKED.get(display.linkId) < ASK_AGAIN_MS || WANTED.size() / 3 >= PacketImageLinkRequest.MAX_PLACES)
-            return null;
+            return link;
         ASKED.put(display.linkId, now);
         WANTED.add(display.xCoord);
         WANTED.add(display.yCoord);
         WANTED.add(display.zCoord);
-        return null;
+        return link;
     }
 
     public static void receive(PacketImageLinks message) {
         for (int i = 0; i < message.ids.length; i++) {
-            final Link old = LINKS.put(message.ids[i], new Link(message.links[i], message.banned[i]));
-            ASKED.remove(message.ids[i]);
+            final Link link = new Link(message.links[i], message.banned[i]);
+            final Link old = LINKS.put(message.ids[i], link);
+            if (!link.missing()) ASKED.remove(message.ids[i]);
             if (old != null && message.banned[i] && !old.banned) ImageStore.releaseLink(message.ids[i]);
         }
     }

@@ -23,6 +23,16 @@ public class PacketImageLinks implements IMessage {
 
     public PacketImageLinks() {}
 
+    // A display can outlast its link, for example when the link table was lost. An empty banned link says so, which
+    // older clients show as a removed image as well.
+    public static ImageIndex.LinkEntry missing(int id) {
+        final ImageIndex.LinkEntry entry = new ImageIndex.LinkEntry();
+        entry.id = id;
+        entry.url = "";
+        entry.banned = true;
+        return entry;
+    }
+
     public static PacketImageLinks table(ImageIndex.LinkEntry entry) {
         return table(Collections.singletonList(entry));
     }

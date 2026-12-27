@@ -35,6 +35,9 @@ public class StatusServer {
     private static final Map<TargetKey, CacheEntry> CACHE = new Object2ObjectOpenHashMap<>();
     private static final Map<UUID, RequestWindow> REQUEST_WINDOWS = new Object2ObjectOpenHashMap<>();
 
+    private static final FailureLog FAILURES = new FailureLog(
+        "Reading the status of {} failed on a status display; later failures are not logged");
+
     private static long tick;
     // Whether a display is too far depends on the display, not the machine, so it is never cached per machine.
     private static final CacheEntry TOO_FAR = new CacheEntry(PacketStatusData.STATE_TOO_FAR, null);
@@ -151,24 +154,35 @@ public class StatusServer {
             .isAir(world, x, y, z)) return new CacheEntry(PacketStatusData.STATE_REMOVED, null);
         final TileEntity tile = world.getTileEntity(x, y, z);
         if (tile == null) return new CacheEntry(PacketStatusData.STATE_OK, null);
+        final byte[] data;
+        try {
+            data = read(player, display, tile);
+        } catch (IOException | RuntimeException | LinkageError e) {
+            // Kept like any other answer, so a machine that fails is not read again for every request.
+            FAILURES.report(tile.getClass(), e);
+            return new CacheEntry(PacketStatusData.STATE_OK, null);
+        }
+        if (data == null) return new CacheEntry(PacketStatusData.STATE_OK, null);
+        if (data.length > PacketStatusData.MAX_DATA_BYTES)
+            return new CacheEntry(PacketStatusData.STATE_TOO_LARGE, null);
+        return new CacheEntry(PacketStatusData.STATE_OK, data);
+    }
+
+    private static byte[] read(EntityPlayerMP player, TileMachineStatus display, TileEntity tile) throws IOException {
         NBTTagCompound tag = null;
         if (display.settings.showsScanner() && EditPermission.gregtechLoaded) {
             tag = ScannerInfo.write(GtInfoData.collect(tile, display.settings.hidesCommonLines()));
         }
         if (tag == null && MachineStatus.wailaLoaded) {
-            tag = WailaServerBridge.collect(player, world, tile, x, y, z);
+            tag = WailaServerBridge.collect(
+                player,
+                display.getWorldObj(),
+                tile,
+                display.getTargetX(),
+                display.getTargetY(),
+                display.getTargetZ());
         }
-        if (tag == null) return new CacheEntry(PacketStatusData.STATE_OK, null);
-        final byte[] data;
-        try {
-            data = CompressedStreamTools.compress(tag);
-        } catch (IOException e) {
-            PowerToolClassic.LOG.warn("Compressing machine status at {} {} {} failed", x, y, z, e);
-            return new CacheEntry(PacketStatusData.STATE_OK, null);
-        }
-        if (data.length > PacketStatusData.MAX_DATA_BYTES)
-            return new CacheEntry(PacketStatusData.STATE_TOO_LARGE, null);
-        return new CacheEntry(PacketStatusData.STATE_OK, data);
+        return tag == null ? null : CompressedStreamTools.compress(tag);
     }
 
     private static class Request {

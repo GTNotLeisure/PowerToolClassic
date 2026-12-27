@@ -84,8 +84,8 @@ public class OffscreenCanvas implements VideoBudget.Entry {
     // and only solid text and icons keep their full colour.
     public void paint(int widthUnits, int heightUnits, int pixelsPerUnit, float fade, Runnable painter) {
         readCapabilities();
-        final int pixelsWide = Math.max(1, Math.min(maxTextureSize, widthUnits * pixelsPerUnit));
-        final int pixelsHigh = Math.max(1, Math.min(maxTextureSize, heightUnits * pixelsPerUnit));
+        final int[] pixels = pixelSize(widthUnits, heightUnits, pixelsPerUnit, maxTextureSize);
+        final int pixelsWide = pixels[0], pixelsHigh = pixels[1];
         prepareScratch(pixelsWide, pixelsHigh);
         scratch
             .setFramebufferColor(Color.getRedF(background), Color.getGreenF(background), Color.getBlueF(background), 0);
@@ -120,6 +120,15 @@ public class OffscreenCanvas implements VideoBudget.Entry {
                     .bindFramebuffer(true);
             }
         }
+    }
+
+    // The content decides the size of a canvas, and an item can come with a tooltip of any length. A canvas that would
+    // be too large is made smaller; the whole content still fits, less sharply.
+    public static int[] pixelSize(int widthUnits, int heightUnits, int pixelsPerUnit, int maxSide) {
+        final long wide = Math.max(1, Math.min(maxSide, (long) widthUnits * pixelsPerUnit));
+        final long high = Math.max(1, Math.min(maxSide, (long) heightUnits * pixelsPerUnit));
+        final double shrink = Math.min(1, Math.sqrt((double) ScreenPanel.MAX_CANVAS_PIXELS / (wide * high)));
+        return new int[] { Math.max(1, (int) (wide * shrink)), Math.max(1, (int) (high * shrink)) };
     }
 
     private static void prepareScratch(int pixelsWide, int pixelsHigh) {

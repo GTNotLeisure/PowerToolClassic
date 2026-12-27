@@ -8,7 +8,6 @@
 package com.powertoolclassic.sign;
 
 import java.io.IOException;
-import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -22,9 +21,6 @@ import net.minecraft.nbt.NBTTagString;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.server.S35PacketUpdateTileEntity;
-import net.minecraft.scoreboard.Score;
-import net.minecraft.scoreboard.ScoreObjective;
-import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.AxisAlignedBB;
@@ -66,7 +62,6 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
 
     private static final String ONLINE_PLACEHOLDER = "{online}";
     private static final Pattern SCORE_PLACEHOLDER = Pattern.compile("\\{score:([^:{}]+):([^{}]+)}");
-    private static final String MISSING_SCORE = "-", MISSING_OBJECTIVE = "?", ANY_HOLDER = "*";
     private static final int DATA_VERSION = 1;
     private static final double RENDER_RADIUS = 8;
     // Blocks per font pixel at scale 1.
@@ -352,28 +347,16 @@ public abstract class TileHoloSign extends TileEntity implements PanelMount.Moun
         final Matcher matcher = SCORE_PLACEHOLDER.matcher(result);
         final StringBuffer buffer = new StringBuffer();
         while (matcher.find()) {
-            final String value = escapeValue(getScoreText(matcher.group(1), matcher.group(2)));
+            final String score = SignScores.text(
+                worldObj.getScoreboard(),
+                matcher.group(1),
+                matcher.group(2),
+                server == null ? 0 : server.getTickCounter());
+            final String value = escapeValue(score);
             matcher.appendReplacement(buffer, Matcher.quoteReplacement(value));
         }
         matcher.appendTail(buffer);
         return buffer.toString();
-    }
-
-    private String getScoreText(String holder, String objectiveName) {
-        final Scoreboard scoreboard = worldObj.getScoreboard();
-        final ScoreObjective objective = scoreboard.getObjective(objectiveName);
-        if (objective == null) return MISSING_OBJECTIVE;
-        if (ANY_HOLDER.equals(holder)) {
-            final Collection<Score> scores = scoreboard.func_96534_i(objective);
-            Integer best = null;
-            for (Score score : scores) {
-                if (best == null || score.getScorePoints() > best) best = score.getScorePoints();
-            }
-            return best == null ? MISSING_SCORE : String.valueOf(best);
-        }
-        final Score score = scoreboard.func_96510_d(holder)
-            .get(objective);
-        return score == null ? MISSING_SCORE : String.valueOf(score.getScorePoints());
     }
 
     public String escapeValue(String value) {

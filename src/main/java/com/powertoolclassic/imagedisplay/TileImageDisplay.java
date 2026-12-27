@@ -65,6 +65,16 @@ public class TileImageDisplay extends TileDisplay<TileImageDisplay.ImageSettings
         return true;
     }
 
+    // Client only: the site may have changed a linked picture to one of another shape since the link was set. The
+    // shorter side of a thumbnail is rounded, so one pixel more or less is still the same shape. The full picture
+    // follows its thumbnail, so its size counts in the end.
+    public void takeShape(int width, int height) {
+        final long off = Math.abs((long) width * imageHeight - (long) height * imageWidth);
+        if (off <= Math.max(imageWidth, imageHeight) && width <= imageWidth) return;
+        imageWidth = width;
+        imageHeight = height;
+    }
+
     public void clearImage() {
         imageHash = null;
         linkId = 0;
