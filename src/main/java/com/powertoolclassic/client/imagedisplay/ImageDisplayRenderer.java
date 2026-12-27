@@ -83,6 +83,7 @@ public class ImageDisplayRenderer extends TileEntitySpecialRenderer {
             drawLabel(placeholder, layout);
             return;
         }
+        if (display.isLink()) display.takeShape(level.width, level.height);
         final boolean nearest = settings.sharpPixels || display.isLink() && settings.pixelateSide > 0
             || Math.max(imageWidth, imageHeight) <= ImageImport.SMALL_SIDE;
         drawImage(level, layout, nearest, plate && settings.opacity() >= 1);

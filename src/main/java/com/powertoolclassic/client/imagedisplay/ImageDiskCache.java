@@ -2,6 +2,7 @@ package com.powertoolclassic.client.imagedisplay;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Arrays;
 
 import net.minecraft.client.Minecraft;
@@ -36,6 +37,16 @@ public class ImageDiskCache {
         if (file == null || !file.isFile()) return;
         final long length = file.length();
         if (file.delete() && bytes >= 0) bytes -= length;
+    }
+
+    // Whether the file exists with other content.
+    public static boolean differs(File file, byte[] data) {
+        if (file == null || !file.isFile()) return false;
+        try {
+            return !Arrays.equals(Files.readAllBytes(file.toPath()), data);
+        } catch (IOException e) {
+            return true;
+        }
     }
 
     public static boolean write(File file, byte[] data) {
