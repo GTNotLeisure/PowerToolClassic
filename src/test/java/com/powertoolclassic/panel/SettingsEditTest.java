@@ -121,7 +121,7 @@ public class SettingsEditTest {
         final RecipeSettings before = new RecipeSettings();
         before.rotation = 30;
         final ByteBuf buf = Unpooled.buffer();
-        new PacketUpdateRecipeDisplay(new TileRecipeDisplay(), "recipe", new RecipeSettings(), before).toBytes(buf);
+        new PacketUpdateRecipeDisplay(new TileRecipeDisplay(), "{}", new RecipeSettings(), before).toBytes(buf);
         final PacketUpdateRecipeDisplay read = new PacketUpdateRecipeDisplay();
         read.fromBytes(buf);
         assertEquals(30, read.sentBefore.rotation, "after a recipe");

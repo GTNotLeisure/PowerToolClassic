@@ -14,8 +14,6 @@ import net.minecraftforge.common.MinecraftForge;
 
 import org.lwjgl.opengl.GL11;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.powertoolclassic.Config;
 import com.powertoolclassic.PowerToolClassic;
@@ -24,6 +22,7 @@ import com.powertoolclassic.client.panel.PanelDraw;
 import com.powertoolclassic.client.panel.PanelStore;
 import com.powertoolclassic.panel.PanelGeometry;
 import com.powertoolclassic.panel.PanelGeometry.Pose;
+import com.powertoolclassic.recipe.RecipeJson;
 import com.powertoolclassic.recipe.TileRecipeDisplay;
 import com.powertoolclassic.recipe.TileRecipeDisplay.RecipeSettings;
 
@@ -329,15 +328,13 @@ public class RecipePanels {
     }
 
     private static RecipeId parseRecipeId(String json) {
-        final JsonObject object;
-        try {
-            object = new JsonParser().parse(json)
-                .getAsJsonObject();
-        } catch (JsonParseException | IllegalStateException e) {
-            PowerToolClassic.LOG.warn("Stored recipe id is not valid JSON: {}", json, e);
+        if (!RecipeJson.isSafe(json)) {
+            PowerToolClassic.LOG.warn("Not reading a stored recipe id of {} characters, it is broken", json.length());
             return null;
         }
-        return RecipeId.of(object);
+        return RecipeId.of(
+            new JsonParser().parse(json)
+                .getAsJsonObject());
     }
 
     private static ItemStack storedResult(String json) {
@@ -390,7 +387,7 @@ public class RecipePanels {
                     return;
                 }
                 surface = new RecipeSurface(ref, RecipeFrame.NEI_PREVIEW);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 PowerToolClassic.LOG.error("Rebuilding recipe {} failed", recipe, e);
                 failed = true;
             }
@@ -461,7 +458,7 @@ public class RecipePanels {
                     result,
                     StatCollector.translateToLocal(UNRESOLVED_KEY),
                     PIXELS_PER_UNIT);
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | LinkageError | StackOverflowError e) {
                 PowerToolClassic.LOG.warn("Drawing the stored result of recipe {} failed", recipe, e);
                 fallbackCanvas.free();
             }
