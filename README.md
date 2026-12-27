@@ -35,6 +35,12 @@ English | [简体中文](README_zh.md)
 
 *Left to right: content only (default), base only, and base with beam.*
 
+**Direction**: In the settings, floating displays and holographic signs can be set to **Follow** the player or stay **Locked**. When following, the content turns to face each player separately. When locked, you can set the rotation yourself and turn on double-sided display. Recipe displays are locked by default; all others follow the player. Mounted displays do not follow, and a 3D model that floats and spins turns on its own instead of facing the player.
+
+![Two image displays with a smiley face, seen while walking around them: the left one keeps facing the viewer, the right one stays still](docs/images/follow_player.gif)
+
+*Left: following the player. Right: locked. As you walk around them, only the left one keeps facing you.*
+
 ### Holographic Signs
 
 Project floating text anywhere in the world. By default, the player who placed a sign, their GregTech teammates, and server operators can right-click it to open the editor.
